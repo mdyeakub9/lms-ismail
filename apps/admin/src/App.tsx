@@ -1,10 +1,49 @@
-// Placeholder only (Phase 0). Real screens are built from approved
-// requirements in docs/requirements/02-admin.md.
+import { Layout } from "./components/Layout.js";
+import { match, useLocation } from "./lib/router.js";
+import { useSession } from "./lib/session.js";
+import { AccountPage } from "./pages/AccountPage.js";
+import { AuditLogPage } from "./pages/AuditLogPage.js";
+import { DashboardPage } from "./pages/DashboardPage.js";
+import { ImportPage } from "./pages/ImportPage.js";
+import { LoginPage } from "./pages/LoginPage.js";
+import { ForgotPasswordPage, TokenPasswordPage } from "./pages/PasswordPages.js";
+import { UserDetailPage } from "./pages/UserDetailPage.js";
+import { UsersPage } from "./pages/UsersPage.js";
+import { isRolePage } from "./pages/roles.js";
+
+// Admin portal (REQ-ADM-012 to 020). The pages only hide what the API already
+// refuses; every rule is checked on the server.
 export function App() {
-  return (
-    <main>
-      <h1>Admin portal</h1>
-      <p>Phase 0 skeleton. No features yet.</p>
-    </main>
-  );
+  const { state } = useSession();
+  const { path } = useLocation();
+
+  // Pages reached from email links work with or without a login.
+  if (path === "/reset-password") return <TokenPasswordPage mode="reset" />;
+  if (path === "/set-password") return <TokenPasswordPage mode="set" />;
+
+  if (state.status === "loading") return <main className="auth-page"><p className="muted">Loading…</p></main>;
+  if (state.status === "out") {
+    if (path === "/forgot-password") return <ForgotPasswordPage />;
+    return <LoginPage idle={state.reason === "idle"} />;
+  }
+
+  const superAdmin = state.me.role === "SUPER_ADMIN";
+  return <Layout>{route(path, superAdmin)}</Layout>;
+}
+
+function route(path: string, superAdmin: boolean) {
+  if (path === "/") return <DashboardPage />;
+  if (path === "/account") return <AccountPage />;
+  if (path === "/students/import") return <ImportPage />;
+  if (path === "/audit-log" && superAdmin) return <AuditLogPage />;
+
+  const list = match("/:page", path);
+  if (list?.page && isRolePage(list.page) && (list.page !== "admins" || superAdmin)) {
+    return <UsersPage key={list.page} page={list.page} />;
+  }
+  const detail = match("/:page/:id", path);
+  if (detail?.page && detail.id && isRolePage(detail.page) && (detail.page !== "admins" || superAdmin)) {
+    return <UserDetailPage key={detail.id} page={detail.page} id={detail.id} />;
+  }
+  return <p>Page not found.</p>;
 }
