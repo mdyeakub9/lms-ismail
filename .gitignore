@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+.turbo/
+*.log
+.DS_Store
+
+# Secrets: never commit real environment files (REQ-GLB-SEC-010)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.tsbuildinfo
+next-env.d.ts
