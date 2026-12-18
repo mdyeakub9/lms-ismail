@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import request from "supertest";
-import type { Role } from "../../generated/prisma/enums.js";
-import { PASSWORD, uniqueEmail, type TestApp } from "../../test/helpers.js";
+import type { Role } from "../generated/prisma/enums.js";
+import { PASSWORD, uniqueEmail, type TestApp } from "./helpers.js";
 
-// Test helpers for the admin API. They go through the public HTTP login flow
-// only, so this module does not reach into the auth module's internals.
+// Test helpers for logged-in API calls. They go through the public HTTP login
+// flow only, so tests do not reach into the auth module's internals.
 
 let cachedHash: Promise<string> | undefined;
 
@@ -55,9 +55,12 @@ export async function loggedIn(t: TestApp, role: Role) {
 
 /** A small API client acting as one logged-in user. */
 export function as(t: TestApp, token: string) {
-  const auth = (req: request.Test) => req.set("Authorization", `Bearer ${token}`).set("User-Agent", "admin-test");
+  const auth = (req: request.Test) => req.set("Authorization", `Bearer ${token}`).set("User-Agent", "api-test");
   return {
     get: (path: string) => auth(request(t.app).get(path)),
     post: (path: string, body: object = {}) => auth(request(t.app).post(path)).send(body),
+    patch: (path: string, body: object = {}) => auth(request(t.app).patch(path)).send(body),
+    put: (path: string, body: object = {}) => auth(request(t.app).put(path)).send(body),
+    delete: (path: string) => auth(request(t.app).delete(path)),
   };
 }

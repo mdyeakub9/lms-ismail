@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { setupTestApp, uniqueEmail } from "../../test/helpers.js";
-import { as, createAccount, loggedIn } from "./users.test-utils.js";
+import { as, createAccount, loggedIn } from "../../test/accounts.js";
 
 const t = setupTestApp({ ADMIN_WRITES_PER_MINUTE: "3", IMPORT_PER_HOUR: "2" });
 
