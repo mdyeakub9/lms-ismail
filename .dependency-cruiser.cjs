@@ -73,7 +73,8 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    exclude: { path: ["(^|/)(dist|\\.next|coverage)/", "next-env\\.d\\.ts$"] },
+    // Prisma's generated client is third-party output, not our code.
+    exclude: { path: ["(^|/)(dist|\\.next|coverage)/", "next-env\\.d\\.ts$", "^apps/api/src/generated/"] },
     tsPreCompilationDeps: true,
     combinedDependencies: true,
     enhancedResolveOptions: {

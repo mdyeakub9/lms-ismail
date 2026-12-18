@@ -1,3 +1,14 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Packages allowed to run install scripts (pnpm blocks all others).
+# Prisma downloads its migration engine at install time.
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - prisma
+
+overrides:
+  # prisma@7.10.1 pins effect@3.20.0, which has a high-severity ReDoS
+  # (GHSA-7589-6fvf-x4pw). 3.22.6 is the patched release of the same major.
+  effect: 3.22.6
