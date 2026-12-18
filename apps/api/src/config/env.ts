@@ -83,6 +83,11 @@ const EnvSchema = z.object({
   ADMIN_WRITES_PER_MINUTE: int(60),
   IMPORT_PER_HOUR: int(10),
   IMPORT_MAX_ROWS: int(500),
+  // Phase 3 settings (REQ-INS-010, 011, REQ-API-020).
+  INSTRUCTOR_MAX_COURSES: int(50),
+  COURSE_MAX_SECTIONS: int(30),
+  COURSE_MAX_LESSONS: int(300),
+  INSTRUCTOR_WRITES_PER_MINUTE: int(120),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
