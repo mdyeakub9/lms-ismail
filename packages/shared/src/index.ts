@@ -1,0 +1,4 @@
+// Shared types and Zod schemas only. No UI, no business logic, no I/O.
+// Anything added here must trace to a REQ ID in docs/requirements/.
+export * from "./roles.js";
+export * from "./health.js";
