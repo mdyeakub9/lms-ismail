@@ -50,3 +50,11 @@ export function sessionReuseMail(to: string): Mail {
     text: "We saw an old login key being used again, which can mean it was copied. To be safe, that login was ended.\n\nIf you did not expect this, change your password.",
   };
 }
+
+export function invitationMail(to: string, name: string, link: string, hours: number): Mail {
+  return {
+    to,
+    subject: "Your account is ready: set your password",
+    text: `Hello ${name},\n\nAn account was created for you. Open this link to choose your password:\n\n${link}\n\nThe link works once and expires in ${hours} hours. If you did not expect this email, ignore it.`,
+  };
+}

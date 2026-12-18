@@ -10,6 +10,7 @@ import {
   RegisterRequestSchema,
   ResendVerificationRequestSchema,
   ResetPasswordRequestSchema,
+  SetPasswordRequestSchema,
   TicketCodeRequestSchema,
   TicketOnlyRequestSchema,
   VerifyEmailRequestSchema,
@@ -131,6 +132,13 @@ export function createAuthRouter(ctx: auth.AuthContext, requireRoles: RequireRol
   route(router, "post", "/password/reset", publicAccess, validate({ body: ResetPasswordRequestSchema }), handler(async (req, res) => {
     const input = res.locals.body as z.infer<typeof ResetPasswordRequestSchema>;
     await auth.resetPassword(ctx, input, requestMeta(req));
+    res.status(200).json(ACCEPTED);
+  }));
+
+  // REQ-API-017: first password of an account made by an admin.
+  route(router, "post", "/password/set", publicAccess, validate({ body: SetPasswordRequestSchema }), handler(async (req, res) => {
+    const input = res.locals.body as z.infer<typeof SetPasswordRequestSchema>;
+    await auth.setPassword(ctx, input, requestMeta(req));
     res.status(200).json(ACCEPTED);
   }));
 

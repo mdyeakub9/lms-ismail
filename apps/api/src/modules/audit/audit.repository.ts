@@ -8,6 +8,8 @@ export interface AuditEntry {
   action: AuditAction;
   /** The user the event is about, when known. */
   actorId?: string | null;
+  /** The user an admin action was done to (REQ-API-016). */
+  targetId?: string | null;
   meta?: RequestMeta;
   /** Small, non-secret details (e.g. a failure reason). Never passwords, tokens or codes. */
   details?: Record<string, string | number | boolean>;
@@ -19,6 +21,7 @@ export async function writeAudit(db: Db, entry: AuditEntry): Promise<void> {
     data: {
       action: entry.action,
       actorId: entry.actorId ?? null,
+      targetId: entry.targetId ?? null,
       ip: entry.meta?.ip ?? null,
       userAgent: entry.meta?.userAgent ?? null,
       ...(entry.details ? { meta: entry.details } : {}),
