@@ -261,7 +261,7 @@ export async function resendVerification(ctx: AuthContext, email: string, meta: 
   await ctx.limiter.hit({ name: "resend:ip", max: 5, windowMs: HOUR }, meta.ip ?? "unknown");
   await ctx.limiter.hit({ name: "resend:email", max: 3, windowMs: HOUR }, emailKey(email));
   const user = await ctx.db.user.findUnique({ where: { email } });
-  if (canUseAccount(user) && user.role === "STUDENT" && !user.emailVerifiedAt) {
+  if (canUseAccount(user) && user.role === "STUDENT" && user.passwordHash !== null && !user.emailVerifiedAt) {
     await sendVerification(ctx, user);
   }
 }
@@ -291,6 +291,11 @@ export async function login(
   if (user.lockedUntil && user.lockedUntil > now) {
     await burnPasswordCheck(input.password);
     throw await fail("locked", user.id);
+  }
+  // Invited and not yet set up: no password can match, and it does not count towards lockout.
+  if (user.passwordHash === null) {
+    await burnPasswordCheck(input.password);
+    throw await fail("no_password", user.id);
   }
 
   if (!(await verifyPassword(user.passwordHash, input.password))) {
@@ -452,7 +457,8 @@ export async function forgotPassword(ctx: AuthContext, email: string, meta: Requ
   await ctx.limiter.hit({ name: "forgot:ip", max: ctx.env.FORGOT_PER_HOUR_PER_IP, windowMs: HOUR }, meta.ip ?? "unknown");
   await ctx.limiter.hit({ name: "forgot:email", max: ctx.env.FORGOT_PER_HOUR_PER_EMAIL, windowMs: HOUR }, emailKey(email));
   const user = await ctx.db.user.findUnique({ where: { email } });
-  if (!canUseAccount(user)) return;
+  // An invited account sets its first password with the invitation link only (REQ-API-017).
+  if (!canUseAccount(user) || user.passwordHash === null) return;
   const minutes = ctx.env.PASSWORD_RESET_MINUTES;
   const token = await createOneTimeToken(ctx, user.id, "PASSWORD_RESET", minutes * MINUTE);
   const link = `${portalUrl(ctx.env, portalForRole(user.role))}/reset-password#token=${token}`;
@@ -507,6 +513,43 @@ export async function changePassword(
   await revokeSessions(ctx, user.id, "password_changed", auth.sessionId);
   await audit(ctx, { action: "PASSWORD_CHANGED", actorId: user.id, meta });
   await sendMail(ctx, mails.passwordChangedMail(user.email));
+}
+
+// ---------------------------------------------------------------- invitations (REQ-API-017)
+
+/** Emails a new "set your password" link to an invited account; older links stop working. */
+export async function sendInvitation(ctx: AuthContext, user: { id: string; email: string; name: string; role: User["role"] }): Promise<void> {
+  const hours = ctx.env.INVITE_HOURS;
+  const token = await createOneTimeToken(ctx, user.id, "ACCOUNT_SETUP", hours * HOUR);
+  const link = `${portalUrl(ctx.env, portalForRole(user.role))}/set-password#token=${token}`;
+  await sendMail(ctx, mails.invitationMail(user.email, user.name, link, hours));
+}
+
+export async function setPassword(
+  ctx: AuthContext,
+  input: { token: string; password: string },
+  meta: RequestMeta,
+): Promise<void> {
+  await ctx.limiter.hit(IP_LIMIT_TOKEN_USE, meta.ip ?? "unknown");
+  await ctx.limiter.hit({ name: "set-password:ip", max: ctx.env.FORGOT_PER_HOUR_PER_IP, windowMs: HOUR }, meta.ip ?? "unknown");
+  const record = await ctx.db.oneTimeToken.findUnique({
+    where: { tokenHash: sha256(input.token) },
+    select: { user: { select: { email: true } } },
+  });
+  // Check the password rules before using up the token, so a weak password can be retried.
+  if (record && !isPasswordAllowed(input.password, record.user.email)) throw new HttpError(400, "weak_password");
+  const passwordHash = await hashPassword(input.password);
+  const user = await consumeOneTimeToken(ctx, input.token, "ACCOUNT_SETUP");
+  if (!user) throw new HttpError(400, "invalid_token");
+
+  const now = ctx.now();
+  // Only an account that has never had a password can be set up this way.
+  const updated = await ctx.db.user.updateMany({
+    where: { id: user.id, passwordHash: null },
+    data: { passwordHash, passwordChangedAt: now, emailVerifiedAt: user.emailVerifiedAt ?? now },
+  });
+  if (updated.count !== 1) throw new HttpError(400, "invalid_token");
+  await audit(ctx, { action: "PASSWORD_SET", actorId: user.id, meta });
 }
 
 // ---------------------------------------------------------------- 2FA for logged-in students (REQ-API-012)

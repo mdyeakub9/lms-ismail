@@ -64,6 +64,9 @@ export const ResetPasswordRequestSchema = z.strictObject({
   token: OpaqueTokenSchema,
   password: PasswordSchema,
 });
+/** First password of an invited account (REQ-API-017); same shape as a reset. */
+export const SetPasswordRequestSchema = ResetPasswordRequestSchema;
+
 export const ChangePasswordRequestSchema = z.strictObject({
   currentPassword: z.string().min(1).max(128),
   newPassword: PasswordSchema,

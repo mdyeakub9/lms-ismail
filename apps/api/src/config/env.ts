@@ -78,6 +78,11 @@ const EnvSchema = z.object({
   PASSWORD_RESET_MINUTES: int(30),
   REFRESH_TOKEN_DAYS: int(30),
   STUDENT_MAX_DEVICES: int(2),
+  // Phase 2 settings (REQ-API-016 to 018).
+  INVITE_HOURS: int(72),
+  ADMIN_WRITES_PER_MINUTE: int(60),
+  IMPORT_PER_HOUR: int(10),
+  IMPORT_MAX_ROWS: int(500),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

@@ -1,4 +1,4 @@
-// Phase 1 tables only (REQ-API-007). The rest of REQ-API-003 is still draft.
+// Phase 1 tables (REQ-API-007) plus Phase 2 invitations (REQ-API-017). The rest of REQ-API-003 is still draft.
 // All IDs are UUIDs (REQ-GLB-SEC-005). Secrets are stored only as hashes or encrypted.
 
 generator client {
@@ -32,6 +32,8 @@ enum Portal {
 enum OneTimeTokenPurpose {
   EMAIL_VERIFY
   PASSWORD_RESET
+  /// Invitation link of an account made by an admin (REQ-API-017).
+  ACCOUNT_SETUP
 }
 
 enum AuditAction {
@@ -49,6 +51,13 @@ enum AuditAction {
   TWO_FACTOR_DISABLED
   RECOVERY_CODE_USED
   SUPER_ADMIN_CREATED
+  // Phase 2 admin actions (REQ-API-016 to 018)
+  PASSWORD_SET
+  USER_INVITED
+  INVITE_RESENT
+  USER_BLOCKED
+  USER_UNBLOCKED
+  STUDENTS_IMPORTED
 }
 
 model User {
@@ -56,7 +65,8 @@ model User {
   /// Always stored lower-case.
   email              String     @unique
   name               String
-  passwordHash       String     @map("password_hash")
+  /// Null until an invited user sets a password (REQ-API-017).
+  passwordHash       String?    @map("password_hash")
   role               Role
   status             UserStatus @default(ACTIVE)
   emailVerifiedAt    DateTime?  @map("email_verified_at")
@@ -79,6 +89,7 @@ model User {
   recoveryCodes RecoveryCode[]
 
   @@index([role])
+  @@index([role, createdAt])
   @@map("users")
 }
 
@@ -149,12 +160,16 @@ model AuditLog {
   id        String      @id @default(uuid()) @db.Uuid
   action    AuditAction
   actorId   String?     @map("actor_id") @db.Uuid
+  /// The user an admin action was done to (REQ-API-016).
+  targetId  String?     @map("target_id") @db.Uuid
   ip        String?
   userAgent String?     @map("user_agent")
   meta      Json?
   createdAt DateTime    @default(now()) @map("created_at")
 
   @@index([actorId])
+  @@index([targetId])
+  @@index([createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
 }

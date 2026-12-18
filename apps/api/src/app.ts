@@ -10,6 +10,7 @@ import { MINUTE, RateLimiter } from "./lib/rate-limit.js";
 import type { Redis } from "./lib/redis.js";
 import { createAuthRouter, createRequireRoles, type AuthContext } from "./modules/auth/index.js";
 import { healthRouter } from "./modules/health/index.js";
+import { IMPORT_PATH, createUsersRouter } from "./modules/users/index.js";
 
 export interface AppDeps {
   env: Env;
@@ -47,12 +48,16 @@ export function createApp(deps: AppDeps): Express {
   app.use(limiter.byIp({ name: "global:ip", max: env.RATE_LIMIT_PER_MINUTE, windowMs: MINUTE }));
 
   // REQ-GLB-SEC-006: small body limit; every route validates its own input.
-  app.use(express.json({ limit: "100kb" }));
+  // The CSV import route alone parses its body itself, after its access check,
+  // with a 1 MB limit (REQ-API-018).
+  const jsonBody = express.json({ limit: "100kb" });
+  app.use((req, res, next) => (req.path === IMPORT_PATH ? next() : jsonBody(req, res, next)));
   app.use(cookieParser());
 
   const requireRoles = createRequireRoles(ctx);
   app.use("/health", healthRouter);
   app.use("/auth", createAuthRouter(ctx, requireRoles));
+  app.use("/admin", createUsersRouter(ctx, requireRoles));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "not_found" });

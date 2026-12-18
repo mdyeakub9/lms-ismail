@@ -17,7 +17,7 @@ describe("student registration and email verification (REQ-API-008)", () => {
 
     const user = await t.db.user.findUniqueOrThrow({ where: { email } });
     expect(user.role).toBe("STUDENT");
-    expect(user.passwordHash.startsWith("$argon2id$")).toBe(true);
+    expect(user.passwordHash?.startsWith("$argon2id$")).toBe(true);
 
     expect((await login(email)).status).toBe(401);
 
