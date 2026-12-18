@@ -166,3 +166,28 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] Filter by action, by person (actor or target) and by date range.
 - [ ] Read only: nothing can be changed or deleted from here.
 
+## Phase 3: course review (REQ-ADM-021 to 022)
+
+`approved` together with REQ-INS-008 to 014. Details: [docs/features/0003-course-management-phase-3.md](../features/0003-course-management-phase-3.md). API rules: REQ-API-021.
+
+### REQ-ADM-021: Course list and read-only course view (Phase 3 part of REQ-ADM-004)
+
+- **Status:** approved
+- **Source:** REQ-ADM-004
+
+**Acceptance criteria**
+- [ ] Admin and Super Admin see a list of all courses, 25 per page, with title, instructor name, status, number of lessons and last change date. "Waiting for review" courses come first by default.
+- [ ] Search by part of the title; filter by status and by instructor.
+- [ ] Course page shows the details, sections and lessons in order, with the video preview (`youtube-nocookie.com`). Admins cannot change the course content.
+- [ ] The dashboard (REQ-ADM-014) also shows the number of courses waiting for review and published.
+
+### REQ-ADM-022: Approve, send back and unpublish (Phase 3 part of REQ-ADM-004)
+
+- **Status:** approved
+- **Source:** REQ-ADM-004 ("course approve and publish")
+
+**Acceptance criteria**
+- [ ] On a course waiting for review: "Approve" makes it published; "Send back" needs a reason (up to 500 characters) and returns it to the instructor.
+- [ ] On a published course: "Unpublish" needs a reason (up to 500 characters).
+- [ ] Every button asks for confirmation. Each action is in the audit log with the admin, the course and the reason.
+- [ ] Students cannot see any course yet (Phase 4); "published" only marks it ready.

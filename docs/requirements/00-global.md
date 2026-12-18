@@ -87,10 +87,14 @@ Peak number of students online at the same time: _to be decided by owner_.
 
 ### REQ-GLB-009: Language of the interface
 
-- **Status:** draft (waiting for owner)
-- **Source:** plan doc open question
+- **Status:** approved
+- **Source:** owner, 2026-12-18 ("language english"); plan doc open question
 
-Bangla only, English only, or both: _to be decided by owner_.
+All portals and the public website are in English.
+
+**Acceptance criteria**
+- [ ] Every screen text is in English.
+- [ ] In each frontend app, screen text is kept in one messages file (not spread through the code), so another language can be added later without rewriting screens.
 
 ## Security (all mandatory, none may be skipped)
 
