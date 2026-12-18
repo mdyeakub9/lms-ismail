@@ -1,0 +1,60 @@
+# LMS
+
+Learning management system: public website, Admin portal, Instructor portal and Student portal, backed by one API.
+
+- **Requirements (source of truth):** [`docs/requirements/`](docs/requirements/README.md)
+- **Feature discussions:** [`docs/features/`](docs/features/README.md)
+- **Decisions (why we chose X):** [`docs/decisions/`](docs/decisions/README.md)
+- **Rules for AI and contributors:** [`CLAUDE.md`](CLAUDE.md)
+
+## Structure
+
+```
+apps/
+  landing/      Next.js public site        -> www.<domain>
+  admin/        React + Vite admin portal  -> admin.<domain>
+  instructor/   React + Vite instructor    -> teach.<domain>
+  student/      React + Vite student       -> app.<domain>
+  api/          Node.js + Express API      -> api.<domain>
+packages/
+  shared/       types + Zod schemas only
+  ui/           common UI components only
+  config/       shared tsconfig
+docs/           requirements, features, decisions
+docker/         local Postgres + Redis
+```
+
+Each app builds and deploys on its own. CI blocks any import from one app into another.
+
+## Run locally
+
+Needs Node.js 22, pnpm 10 and Docker.
+
+```bash
+cp .env.example .env
+docker compose -f docker/docker-compose.yml up -d   # Postgres + Redis on 127.0.0.1 only
+pnpm install
+pnpm dev                                            # all apps
+pnpm --filter @lms/api dev                          # just one app
+pnpm check                                          # lint + boundaries + typecheck + test
+```
+
+| App | URL |
+|---|---|
+| landing | http://localhost:3000 |
+| admin | http://localhost:5173 |
+| instructor | http://localhost:5174 |
+| student | http://localhost:5175 |
+| api | http://localhost:4000/health |
+
+## One-time GitHub setup (owner)
+
+CI only blocks merges once `main` is protected. In **Settings → Rules → Rulesets → New branch ruleset**, target `main`, and turn on:
+
+1. **Require a pull request before merging** (no direct pushes to `main`).
+2. **Require status checks to pass**: `PR rules (title, REQ IDs, requirement lock)`, `Lint, boundaries, typecheck, test, build`, `Security scan`, `Dependency review`, `CodeQL (JavaScript/TypeScript, security-extended)`.
+3. **Block force pushes** and **restrict deletions**.
+
+While you are the only member, leave "required approvals" at 0: Claude opens PRs under your GitHub account, and GitHub never lets an author approve their own PR, so a required approval would block every merge. Your merge click is the approval, and `.github/CODEOWNERS` already names you for every path. When a second developer joins, set required approvals to 1 and turn on "Require review from Code Owners".
+
+Also turn on **Settings → Code security**: Dependabot alerts, Dependabot security updates, secret scanning and push protection.

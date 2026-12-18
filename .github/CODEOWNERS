@@ -1,0 +1,15 @@
+# The project owner is responsible for every path, and above all for the
+# requirements and the rules. Once a second developer joins, turn on
+# "Require review from Code Owners" for main (see README.md).
+
+# Default owner for everything
+*                         @mdyeakub9
+
+# Source of truth: requirements, rules for AI, and the process itself
+/docs/requirements/       @mdyeakub9
+/docs/decisions/          @mdyeakub9
+/CLAUDE.md                @mdyeakub9
+/apps/*/CLAUDE.md         @mdyeakub9
+/.github/                 @mdyeakub9
+/.dependency-cruiser.cjs  @mdyeakub9
+/eslint.config.js         @mdyeakub9
