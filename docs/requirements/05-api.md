@@ -25,7 +25,7 @@ Register, login, 2FA, refresh token, roles, permissions and rate limits, as requ
 
 ### REQ-API-003: Data model
 
-- **Status:** draft
+- **Status:** draft (the Phase 1, 2 and 3 parts are approved as REQ-API-007, 017 and 019)
 - **Source:** plan doc, 2026-12-18
 
 Main tables: users, roles, permissions, user_sessions, audit_logs; student and instructor profiles; courses, categories, sections, lessons, lesson_resources; enrollments, lesson_progress; quizzes, questions, options, quiz_attempts, answers; assignments, submissions, grades; payments, invoices, coupons; certificates, notices, notifications. Indexes on all foreign keys and search columns; soft delete.
@@ -222,3 +222,55 @@ All of these are `approved` together with REQ-ADM-012 to 020. Details and choice
 - [ ] The file is parsed in memory and never stored.
 - [ ] All rows are checked first; if any row is wrong, nothing is created and the answer lists line numbers and reasons. Otherwise all new students are created in one transaction; existing and repeated emails are skipped and listed.
 - [ ] Import is limited to 10 per hour per admin *(setting)*. Invitation emails are sent after the transaction; a failed email does not undo the import and can be re-sent.
+
+## Phase 3: course management (REQ-API-019 to 022)
+
+All of these are `approved` together with REQ-INS-008 to 014 and REQ-ADM-021 to 022. Details and choices: [docs/features/0003-course-management-phase-3.md](../features/0003-course-management-phase-3.md). Numbers marked *(setting)* can be changed through configuration.
+
+### REQ-API-019: Course tables
+
+- **Status:** approved
+- **Source:** REQ-API-003 (part needed for Phase 3), REQ-GLB-004, REQ-GLB-SEC-009
+
+**Acceptance criteria**
+- [ ] Tables: courses (owner instructor, title, summary, description, status, review reason, first published date), course_sections (course, title, position), lessons (section, title, YouTube video ID, notes, position). UUID IDs, Prisma only.
+- [ ] Course status is one of: DRAFT, IN_REVIEW, PUBLISHED, CHANGES_REQUESTED, UNPUBLISHED.
+- [ ] Soft delete (`deleted_at`) on all three; deleted rows never appear in any answer.
+- [ ] The video column holds only a checked 11-character YouTube ID (`[A-Za-z0-9_-]{11}`), never a full link.
+- [ ] Indexes on every foreign key and on course status, owner and last change.
+
+### REQ-API-020: Instructor course endpoints
+
+- **Status:** approved
+- **Source:** REQ-INS-010 to 014, REQ-GLB-SEC-005, 006, 012
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `instructor` portal and the role INSTRUCTOR. Each endpoint has a "not allowed" test (no token, other role, other portal, another instructor's course).
+- [ ] Ownership is checked on the server for every course, section and lesson: a record of another instructor answers "not found", the same as a missing one. A section or lesson ID is accepted only together with the course it belongs to.
+- [ ] Create, read, update and delete of courses, sections and lessons with the rules and limits of REQ-INS-010 to 014. Every input is checked with Zod; unknown fields are refused; text is stored as plain text, trimmed.
+- [ ] YouTube links are turned into the ID on the server (the hosts and forms listed in REQ-INS-012 only); anything else is refused.
+- [ ] Reorder takes the complete list of section IDs (or lesson IDs of one section) in the new order; a list with missing, extra, repeated or foreign IDs is refused. Positions are saved in one transaction.
+- [ ] Submit, cancel submission and the "no changes while in review" rule are enforced on the server, in a transaction that checks the current status (two requests at once cannot both win).
+- [ ] Lists are paginated (at most 100 per page). Every change writes an audit entry (who, which course, what action, IP, device). Reading does not.
+- [ ] Writes are limited to 120 per minute per instructor *(setting)*.
+
+### REQ-API-021: Admin course review endpoints
+
+- **Status:** approved
+- **Source:** REQ-ADM-021, 022, REQ-GLB-SEC-005, 012
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN. Each endpoint has a "not allowed" test.
+- [ ] List all courses (paginated, at most 100 per page, search with Prisma filters only) and read one course with its sections and lessons. Answers contain only what the screens need: the instructor's name and ID, never their email or account data.
+- [ ] Approve (IN_REVIEW → PUBLISHED), send back (IN_REVIEW → CHANGES_REQUESTED, reason required) and unpublish (PUBLISHED → UNPUBLISHED, reason required), each in a transaction that checks the current status.
+- [ ] Each action writes an audit entry with the admin, the course, the reason, IP and device. Writes are limited like REQ-API-016.
+- [ ] Dashboard counts include courses waiting for review and published.
+
+### REQ-API-022: Video IDs stay private
+
+- **Status:** approved
+- **Source:** REQ-GLB-004, REQ-GLB-SEC-008
+
+**Acceptance criteria**
+- [ ] The YouTube video ID is returned only to the course's own instructor (instructor endpoints) and to admins (admin endpoints). No public or student endpoint returns it in Phase 3.
+- [ ] Logs and audit entries never contain the video ID or the instructor's free text (title changes are logged as "course updated", not with the text).
