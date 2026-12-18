@@ -47,7 +47,7 @@ export const ImportStudentsRequestSchema = z.strictObject({
   csv: z.string().min(1).max(CSV_MAX_BYTES),
 });
 
-/** Every audit action the API writes (REQ-API-014, 016). */
+/** Every audit action the API writes (REQ-API-014, 016, 020, 021). */
 export const AuditActionSchema = z.enum([
   "REGISTER",
   "EMAIL_VERIFIED",
@@ -69,6 +69,22 @@ export const AuditActionSchema = z.enum([
   "USER_BLOCKED",
   "USER_UNBLOCKED",
   "STUDENTS_IMPORTED",
+  "COURSE_CREATED",
+  "COURSE_UPDATED",
+  "COURSE_DELETED",
+  "COURSE_SUBMITTED",
+  "COURSE_SUBMISSION_CANCELLED",
+  "SECTION_CREATED",
+  "SECTION_UPDATED",
+  "SECTION_DELETED",
+  "SECTIONS_REORDERED",
+  "LESSON_CREATED",
+  "LESSON_UPDATED",
+  "LESSON_DELETED",
+  "LESSONS_REORDERED",
+  "COURSE_APPROVED",
+  "COURSE_SENT_BACK",
+  "COURSE_UNPUBLISHED",
 ]);
 export type AuditActionName = z.infer<typeof AuditActionSchema>;
 
@@ -109,6 +125,8 @@ export interface Page<T> {
 export interface DashboardResponse {
   students: { active: number; blocked: number; invited: number };
   instructors: { active: number; blocked: number; invited: number };
+  /** REQ-ADM-021: courses waiting for review and published. */
+  courses: { inReview: number; published: number };
 }
 
 export type ImportSkipReason = "exists" | "duplicate";
