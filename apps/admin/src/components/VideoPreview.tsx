@@ -1,4 +1,5 @@
-import { YouTubeVideoIdSchema } from "@lms/shared";
+
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
 /**
  * Lesson video preview with YouTube's privacy-enhanced player (REQ-ADM-021,
@@ -8,11 +9,12 @@ import { YouTubeVideoIdSchema } from "@lms/shared";
  * portal sends no referrer at all.
  */
 export function VideoPreview({ videoId, title }: { videoId: string; title: string }) {
-  if (!YouTubeVideoIdSchema.safeParse(videoId).success) return null;
+  // Checked right here, so nothing but an ID can reach the player address.
+  if (!VIDEO_ID.test(videoId)) return null;
   return (
     <div className="video">
       <iframe
-        src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0`}
+        src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0`}
         title={title}
         referrerPolicy="strict-origin-when-cross-origin"
         sandbox="allow-scripts allow-same-origin allow-presentation"
