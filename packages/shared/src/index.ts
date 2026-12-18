@@ -2,3 +2,4 @@
 // Anything added here must trace to a REQ ID in docs/requirements/.
 export * from "./roles.js";
 export * from "./health.js";
+export * from "./auth.js";

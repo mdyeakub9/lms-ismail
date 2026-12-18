@@ -1,11 +1,32 @@
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import helmet from "helmet";
 import type { Env } from "./config/env.js";
+import type { Db } from "./lib/db.js";
+import { HttpError } from "./lib/errors.js";
+import type { Mailer } from "./lib/mailer.js";
+import { MINUTE, RateLimiter } from "./lib/rate-limit.js";
+import type { Redis } from "./lib/redis.js";
+import { createAuthRouter, createRequireRoles, type AuthContext } from "./modules/auth/index.js";
 import { healthRouter } from "./modules/health/index.js";
 
-export function createApp(env: Env): Express {
+export interface AppDeps {
+  env: Env;
+  db: Db;
+  redis: Redis;
+  mailer: Mailer;
+  now?: () => Date;
+}
+
+export function createApp(deps: AppDeps): Express {
+  const { env } = deps;
   const app = express();
+  const limiter = new RateLimiter(deps.redis);
+  const ctx: AuthContext = { ...deps, limiter, now: deps.now ?? (() => new Date()) };
+
+  // REQ-API-006: the client IP comes only from the configured proxies (Cloudflare / load balancer).
+  app.set("trust proxy", env.TRUSTED_PROXIES);
 
   // REQ-GLB-SEC-002: secure HTTP headers, no framework fingerprint.
   app.disable("x-powered-by");
@@ -22,24 +43,39 @@ export function createApp(env: Env): Express {
     }),
   );
 
+  // REQ-GLB-SEC-003: Redis-backed rate limit on every route, shared by all API servers.
+  app.use(limiter.byIp({ name: "global:ip", max: env.RATE_LIMIT_PER_MINUTE, windowMs: MINUTE }));
+
   // REQ-GLB-SEC-006: small body limit; every route validates its own input.
   app.use(express.json({ limit: "100kb" }));
+  app.use(cookieParser());
 
+  const requireRoles = createRequireRoles(ctx);
   app.use("/health", healthRouter);
+  app.use("/auth", createAuthRouter(ctx, requireRoles));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "not_found" });
   });
 
-  // Never leak stack traces or internal messages to clients.
+  // Generic errors only: no stack traces, SQL or internal messages (REQ-GLB-SEC-006).
   const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+    if (err instanceof HttpError) {
+      const retryAfter = (err as HttpError & { retryAfterSeconds?: number }).retryAfterSeconds;
+      if (retryAfter) res.set("Retry-After", String(retryAfter));
+      res.status(err.status).json({ error: err.code });
+      return;
+    }
     const status =
       typeof err === "object" && err !== null && "status" in err && typeof err.status === "number"
         ? err.status
         : 500;
-    if (status >= 500) console.error(err);
-    res.status(status >= 400 && status < 600 ? status : 500).json({
-      error: status >= 500 ? "internal_error" : "bad_request",
+    if (status >= 500 || status < 400) {
+      // Log the error type and stack only; never request data (REQ-API-006).
+      console.error(err instanceof Error ? (err.stack ?? err.name) : "unknown error");
+    }
+    res.status(status >= 400 && status < 500 ? status : 500).json({
+      error: status >= 400 && status < 500 ? "bad_request" : "internal_error",
     });
   };
   app.use(errorHandler);

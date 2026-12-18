@@ -32,12 +32,16 @@ Needs Node.js 22, pnpm 10 and Docker.
 
 ```bash
 cp .env.example .env
-docker compose -f docker/docker-compose.yml up -d   # Postgres + Redis on 127.0.0.1 only
-pnpm install
+docker compose -f docker/docker-compose.yml up -d   # Postgres, Redis, Mailpit on 127.0.0.1 only
+pnpm install                                        # also generates the Prisma client
+pnpm --filter @lms/api db:migrate                   # create/update database tables
 pnpm dev                                            # all apps
 pnpm --filter @lms/api dev                          # just one app
-pnpm check                                          # lint + boundaries + typecheck + test
+pnpm check                                          # lint + boundaries + typecheck + test (needs Docker services up)
+pnpm --filter @lms/api create-super-admin           # first Super Admin (asks for name, email, password)
 ```
+
+Fill `JWT_KEYS` and `DATA_ENCRYPTION_KEYS` in `.env` first (see the comments in `.env.example`). Emails sent locally appear at http://127.0.0.1:8025.
 
 | App | URL |
 |---|---|
@@ -46,6 +50,7 @@ pnpm check                                          # lint + boundaries + typech
 | instructor | http://localhost:5174 |
 | student | http://localhost:5175 |
 | api | http://localhost:4000/health |
+| mail inbox (local) | http://127.0.0.1:8025 |
 
 ## One-time GitHub setup (owner)
 
