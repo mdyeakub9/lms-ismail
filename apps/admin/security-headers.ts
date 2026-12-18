@@ -10,6 +10,8 @@ export function securityHeaders(apiUrl: string, options: { csp: boolean } = { cs
     "img-src 'self' data:",
     "font-src 'self'",
     `connect-src 'self' ${apiOrigin}`,
+    // The only frame allowed: the YouTube privacy-enhanced player for course review (REQ-ADM-021).
+    "frame-src https://www.youtube-nocookie.com",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
