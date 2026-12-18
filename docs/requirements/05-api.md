@@ -15,10 +15,13 @@ Also read [00-global.md](00-global.md): every `REQ-GLB-SEC` requirement applies 
 
 ### REQ-API-002: Auth module (Phase 1)
 
-- **Status:** draft
-- **Source:** plan doc, 2026-12-18
+- **Status:** approved
+- **Source:** plan doc, 2026-12-18; details in [docs/features/0001-auth-phase-1.md](../features/0001-auth-phase-1.md)
 
-Register, login, 2FA, refresh token, roles, permissions, rate limit, as required by REQ-GLB-SEC-003, 004 and 005. Detailed acceptance criteria to be written in a `req:` PR before Phase 1 starts.
+Register, login, 2FA, refresh token, roles, permissions and rate limits, as required by REQ-GLB-SEC-003, 004 and 005. Phase 1 is backend only (API endpoints and tests). Login and register screens in the portals come in later phases. The detailed rules are REQ-API-006 to REQ-API-015 below.
+
+**Acceptance criteria**
+- [ ] REQ-API-006 to REQ-API-015 are all met.
 
 ### REQ-API-003: Data model
 
@@ -40,3 +43,142 @@ Are courses paid, free, or both? Which gateway (SSLCommerz, bKash, other)?
 - **Source:** plan doc open question
 
 Are batch, class, section, attendance and result sheet needed?
+
+## Phase 1: authentication and core security (REQ-API-006 to 015)
+
+All of these are `approved` together with REQ-API-002. Numbers marked *(setting)* can be changed later through configuration without a code change.
+
+### REQ-API-006: Core security layer on every route
+
+- **Status:** approved
+- **Source:** REQ-GLB-SEC-002, 003, 005, 006; plan doc 2026-12-18
+
+**Acceptance criteria**
+- [ ] Helmet headers, no `X-Powered-By`, CORS only for the configured exact origins (already from Phase 0, kept).
+- [ ] Every route is rate limited per client IP, counted in Redis so all API servers share the count. Default 300 requests per minute *(setting)*.
+- [ ] The real client IP is read only from Cloudflare / the load balancer, according to a configured list of trusted proxies.
+- [ ] Request bodies over 100 KB are rejected. Unknown fields in body, params or query are rejected.
+- [ ] Errors are generic JSON (`{"error":"<code>"}`) with no stack trace, SQL or internal message.
+- [ ] Deny by default: a route is reachable only if it is declared public or declares which roles may use it. A test fails if any route has neither.
+- [ ] App logs never contain passwords, tokens, cookies, TOTP codes, email addresses or full request bodies.
+
+### REQ-API-007: Users, sessions and audit tables
+
+- **Status:** approved
+- **Source:** REQ-API-003 (part needed for Phase 1), REQ-GLB-SEC-005, 009
+
+Only the tables Phase 1 needs: users, user_sessions (refresh tokens), one-time tokens (email verification, password reset), two-factor data, audit_logs. The rest of REQ-API-003 stays draft.
+
+**Acceptance criteria**
+- [ ] All IDs are UUIDs. Database access only through Prisma.
+- [ ] Each user has exactly one role: SUPER_ADMIN, ADMIN, INSTRUCTOR or STUDENT.
+- [ ] Users have soft delete (`deleted_at`); a soft-deleted or blocked user cannot log in or refresh.
+- [ ] Email is stored lower-case and is unique.
+- [ ] Refresh tokens and one-time tokens are stored only as hashes, never in plain form.
+- [ ] TOTP secrets are encrypted at rest (AES-256-GCM, key from the environment, rotatable).
+- [ ] Indexes on every foreign key and on email.
+
+### REQ-API-008: Student self-registration and email verification
+
+- **Status:** approved
+- **Source:** plan doc ("Guest: ভর্তি/রেজিস্ট্রেশন"), REQ-GLB-SEC-004
+
+Anyone can register as a **Student** with name, email and password. Instructor, Admin and Super Admin accounts can never be created by self-registration (they are created by REQ-API-015 now, and by admins in Phase 2).
+
+**Acceptance criteria**
+- [ ] `POST /auth/register` creates a STUDENT only; any role field in the request is rejected.
+- [ ] Password: at least 10 characters, at most 128, not in a list of common passwords. Hashed with argon2id.
+- [ ] The answer is the same whether the email was new or already used (no way to find out who has an account). An existing owner gets an email instead.
+- [ ] A verification link is emailed; the token is single-use and expires in 24 hours *(setting)*.
+- [ ] A student cannot log in until the email is verified. Verification can be re-sent (rate limited).
+- [ ] Registration limited to 5 per hour per IP *(setting)*.
+
+### REQ-API-009: Login, logout and account lockout
+
+- **Status:** approved
+- **Source:** REQ-GLB-001, REQ-GLB-SEC-003, 004
+
+**Acceptance criteria**
+- [ ] `POST /auth/login` with email, password and the portal being used (`admin`, `instructor` or `student`). A user can only log in to the portal of their role (Admin portal: SUPER_ADMIN, ADMIN; Instructor portal: INSTRUCTOR; Student portal: STUDENT).
+- [ ] Wrong email, wrong password, wrong portal, unverified, blocked or locked accounts all get the same generic error and take about the same time to answer.
+- [ ] After 5 wrong passwords in a row the account is locked for 15 minutes *(setting)*; the owner gets an email saying so. A correct login resets the count.
+- [ ] Login limited to 10 tries per 15 minutes per IP and per email *(setting)*.
+- [ ] `POST /auth/logout` ends the current session. `POST /auth/logout-all` ends every session of the user.
+
+### REQ-API-010: Access token, refresh token and sessions
+
+- **Status:** approved
+- **Source:** REQ-GLB-SEC-004, REQ-GLB-007
+
+**Acceptance criteria**
+- [ ] Access token: signed JWT, valid 15 minutes, sent by the portal in the `Authorization` header. It holds only the user ID, role, session ID and portal.
+- [ ] Refresh token: random value in an `httpOnly`, `Secure`, `SameSite=Strict` cookie, valid 30 days *(setting)*, stored in the database only as a hash.
+- [ ] `POST /auth/refresh` gives a new access token and a new refresh token; the old one stops working (rotation).
+- [ ] If an old, already-used refresh token is sent again, every session in that login family is ended (reuse detection) and an audit entry is written.
+- [ ] Refresh and logout (the cookie-based requests) require a CSRF token header that matches a CSRF cookie, and an allowed `Origin`.
+- [ ] Changing or resetting the password ends all other sessions.
+- [ ] A **student** can be logged in on at most 2 devices at once *(setting)*. Logging in on a 3rd device ends the oldest session.
+- [ ] No session data is kept in API process memory.
+
+### REQ-API-011: Password reset and change
+
+- **Status:** approved
+- **Source:** REQ-GLB-SEC-003, 004
+
+**Acceptance criteria**
+- [ ] `POST /auth/password/forgot` always gives the same answer; if the account exists, a reset link is emailed.
+- [ ] Reset token: single-use, valid 30 minutes *(setting)*, stored only as a hash; asking again cancels the older token.
+- [ ] `POST /auth/password/reset` sets the new password (same password rules as REQ-API-008) and ends all sessions.
+- [ ] `POST /auth/password/change` (logged in) needs the current password.
+- [ ] Forgot-password limited to 5 per hour per IP and 3 per hour per email *(setting)*.
+- [ ] The user gets an email whenever the password is changed or reset.
+
+### REQ-API-012: Two-factor authentication (TOTP)
+
+- **Status:** approved
+- **Source:** REQ-GLB-SEC-004
+
+Works with any authenticator app (Google Authenticator, Microsoft Authenticator, Authy and others).
+
+**Acceptance criteria**
+- [ ] SUPER_ADMIN, ADMIN and INSTRUCTOR must use 2FA. Until they set it up, after the password step they can only do the 2FA setup and nothing else.
+- [ ] Setup returns a QR code / secret; 2FA is switched on only after the user enters a correct code.
+- [ ] At setup the user gets 10 single-use recovery codes (shown once, stored only as hashes) to use if the phone is lost.
+- [ ] Login for a 2FA user is two steps: password, then a 6-digit code (or a recovery code). The first step gives only a short-lived (5 minutes) ticket, not a session.
+- [ ] A code cannot be used twice. 2FA code tries are limited to 5 per ticket and 10 per 15 minutes per user *(setting)*.
+- [ ] Students may switch 2FA on or off for themselves (off needs password and a current code). Staff cannot switch it off.
+
+### REQ-API-013: Roles, permissions and "who am I"
+
+- **Status:** approved
+- **Source:** REQ-GLB-001, REQ-GLB-SEC-005
+
+**Acceptance criteria**
+- [ ] A reusable check that every later route uses: must be logged in, must have one of the listed roles, and a hook for the ownership check of the record.
+- [ ] Permissions are fixed in code per role in Phase 1 (editable roles/permissions are REQ-ADM-008, later).
+- [ ] A user whose role or status changed, or who was blocked or deleted, loses access at the next request (the session is checked, not only the token).
+- [ ] `GET /auth/me` returns the logged-in user's own ID, name, email, role and 2FA status, nothing else.
+
+### REQ-API-014: Audit log and alerts for security events
+
+- **Status:** approved
+- **Source:** REQ-GLB-SEC-012
+
+**Acceptance criteria**
+- [ ] An audit entry (who, what, when, IP, device) for: register, email verified, login success, login failure, lockout, logout, refresh-token reuse, password changed/reset, 2FA on/off, recovery code used, Super Admin created.
+- [ ] Audit entries are never changed or deleted by the API.
+- [ ] Lockout and refresh-token reuse send an email to the account owner (the first alert step; Sentry and team alerts come in Phase 8).
+
+### REQ-API-015: First Super Admin
+
+- **Status:** approved
+- **Source:** REQ-GLB-001
+
+**Acceptance criteria**
+- [ ] A command run on the server (not an API route) creates a Super Admin. It refuses if any Super Admin already exists unless told otherwise on purpose.
+- [ ] The password is typed in at the prompt, never passed on the command line or stored in a file.
+- [ ] The new Super Admin must set up 2FA at first login.
+
+### Email delivery in Phase 1
+
+Emails (verification, reset, alerts) are sent over SMTP using settings from the environment. Locally they go to a test mailbox (Mailpit in Docker). Which email provider is used in production is decided before launch.
