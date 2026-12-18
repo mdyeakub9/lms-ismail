@@ -5,5 +5,6 @@ const env = loadEnv();
 const app = createApp(env);
 
 app.listen(env.API_PORT, () => {
-  console.log(`api listening on port ${env.API_PORT}`);
+  // Log nothing derived from the environment (REQ-GLB-SEC-010).
+  console.log("api started");
 });
