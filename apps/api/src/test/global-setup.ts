@@ -7,7 +7,8 @@ import { TEST_DATABASE_URL, TEST_REDIS_URL } from "./urls.js";
 export default async function setup() {
   execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
     env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
-    stdio: "ignore",
+    // Show Prisma's error (it never prints the password) if the database is not reachable.
+    stdio: ["ignore", "ignore", "inherit"],
   });
   const redis = new Redis(TEST_REDIS_URL);
   await redis.flushdb();
