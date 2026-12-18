@@ -182,3 +182,43 @@ Works with any authenticator app (Google Authenticator, Microsoft Authenticator,
 ### Email delivery in Phase 1
 
 Emails (verification, reset, alerts) are sent over SMTP using settings from the environment. Locally they go to a test mailbox (Mailpit in Docker). Which email provider is used in production is decided before launch.
+
+## Phase 2: admin core (REQ-API-016 to 018)
+
+All of these are `approved` together with REQ-ADM-012 to 020. Details and choices: [docs/features/0002-admin-core-phase-2.md](../features/0002-admin-core-phase-2.md). Numbers marked *(setting)* can be changed through configuration.
+
+### REQ-API-016: Admin user-management endpoints
+
+- **Status:** approved
+- **Source:** REQ-ADM-014 to 020, REQ-GLB-SEC-005, 006, 012
+
+**Acceptance criteria**
+- [ ] Every endpoint is reachable only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN; admin-account and audit-log endpoints only with SUPER_ADMIN. Each has a "not allowed" test.
+- [ ] Who may act on whom is checked on the server for every request: ADMIN only on STUDENT and INSTRUCTOR accounts; SUPER_ADMIN also on ADMIN accounts; nobody on themselves or on a SUPER_ADMIN. Asking for a user outside these rules answers "not found", the same as a missing user.
+- [ ] Lists are paginated (at most 100 per page), sorted on the server, and search with Prisma filters only (no string-built SQL). Responses contain only the fields the screens need (never password hash, TOTP data, tokens or lockout counters).
+- [ ] Block ends all of the user's sessions in the same transaction. Unblock also clears a running lockout.
+- [ ] Every create, invite, re-send, block, unblock and import writes an audit entry with the acting admin, the target user, IP and device. Reading lists does not.
+- [ ] Write endpoints are limited to 60 per minute per admin *(setting)*.
+
+### REQ-API-017: Account invitation and set-password
+
+- **Status:** approved
+- **Source:** REQ-ADM-016, REQ-API-011 (same token rules)
+
+**Acceptance criteria**
+- [ ] An invited account has no usable password until the invitation is used; it cannot log in or ask for a password reset before that.
+- [ ] Invitation token: random, single-use, valid 72 hours *(setting)*, stored only as a hash; re-sending cancels the older token. The link goes to the `/set-password` page of the portal of the account's role.
+- [ ] `POST /auth/password/set` (public, rate limited like password reset) takes the token and a new password (rules of REQ-API-008), sets the password and marks the email confirmed. The answer is the same for an unknown, used or expired token.
+- [ ] Staff still have to set up 2FA at their first login (REQ-API-012).
+
+### REQ-API-018: CSV student import
+
+- **Status:** approved
+- **Source:** REQ-ADM-017, REQ-GLB-SEC-006, 007
+
+**Acceptance criteria**
+- [ ] The file is sent as text inside a JSON request with its own body limit of 1 MB; at most 500 data rows *(setting)*.
+- [ ] The content must be UTF-8 text with the exact header `name,email`; anything else (binary data, other columns) is refused. Every value is checked with the same Zod rules as the single-add form.
+- [ ] The file is parsed in memory and never stored.
+- [ ] All rows are checked first; if any row is wrong, nothing is created and the answer lists line numbers and reasons. Otherwise all new students are created in one transaction; existing and repeated emails are skipped and listed.
+- [ ] Import is limited to 10 per hour per admin *(setting)*. Invitation emails are sent after the transaction; a failed email does not undo the import and can be re-sent.

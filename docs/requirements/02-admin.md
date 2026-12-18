@@ -2,7 +2,7 @@
 
 Also read [00-global.md](00-global.md): every `REQ-GLB` and `REQ-GLB-SEC` requirement applies here.
 
-Everything below is `draft`, copied from the plan doc for discussion. **Nothing here may be built until the owner changes its status to `approved` in a `req:` PR.**
+REQ-ADM-001 to 011 are one-line `draft` items copied from the plan doc. **A draft may not be built.** The Phase 2 part of them is detailed and approved as REQ-ADM-012 to 020 below; the rest stays draft until a later `req:` PR.
 
 ### REQ-ADM-001: Dashboard (student count, income, active courses)
 
@@ -58,4 +58,111 @@ Everything below is `draft`, copied from the plan doc for discussion. **Nothing 
 
 - **Status:** draft
 - **Source:** plan doc, 2026-12-18
+
+## Phase 2: Admin core (REQ-ADM-012 to 020)
+
+All of these are `approved` together. Details and choices: [docs/features/0002-admin-core-phase-2.md](../features/0002-admin-core-phase-2.md). The API rules for them are REQ-API-016 to 018 in [05-api.md](05-api.md). The portal only hides what the API already refuses; every rule is checked on the server.
+
+### REQ-ADM-012: Admin portal login screens
+
+- **Status:** approved
+- **Source:** REQ-API-002 ("login screens come in later phases"), plan doc phase 2
+
+**Acceptance criteria**
+- [ ] Login page: email + password, always for the `admin` portal. Any failure shows one generic message.
+- [ ] Second step: 6-digit code from the authenticator app, or a recovery code.
+- [ ] First login of a staff member without 2FA: the page shows the QR code and the secret, asks for a code, then shows the 10 recovery codes once with a clear "save these now" message.
+- [ ] The QR code is drawn in the browser; the secret is never sent to any other website.
+- [ ] "Forgot password" page and the `/reset-password` page that the reset email links to.
+- [ ] `/set-password` page that the invitation email (REQ-API-017) links to.
+- [ ] "Change password" page (needs the current password).
+- [ ] "Log out" and "Log out on all devices".
+- [ ] The access token is kept only in memory (never in localStorage or sessionStorage). Reloading the page uses the refresh cookie; if that fails, the login page is shown.
+- [ ] After 30 minutes without activity the portal logs out by itself.
+- [ ] Only SUPER_ADMIN and ADMIN can get in (the API refuses other roles).
+
+### REQ-ADM-013: Admin portal security headers
+
+- **Status:** approved
+- **Source:** REQ-GLB-SEC-002 ("frontends send the same security headers")
+
+**Acceptance criteria**
+- [ ] The portal is served with: a strict Content-Security-Policy (scripts only from our own origin, API calls only to the API origin, no inline scripts), `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, HSTS.
+- [ ] No `dangerouslySetInnerHTML` anywhere (lint rule).
+- [ ] The built files contain no secret; only the public API address is configured.
+
+### REQ-ADM-014: Dashboard (Phase 2 part of REQ-ADM-001)
+
+- **Status:** approved
+- **Source:** REQ-ADM-001
+
+**Acceptance criteria**
+- [ ] Home page shows: number of students (active / blocked / waiting for password) and number of instructors (active / blocked).
+- [ ] Income and active-course numbers are not shown yet (they come with payments and courses).
+
+### REQ-ADM-015: Student list and details (Phase 2 part of REQ-ADM-002)
+
+- **Status:** approved
+- **Source:** REQ-ADM-002
+
+**Acceptance criteria**
+- [ ] List of students, 25 per page, newest first.
+- [ ] Search by part of name or email; filter by status (active, blocked, waiting for password).
+- [ ] Each row: name, email, status, email confirmed or not, 2FA on or off, created date.
+- [ ] Details page of one student with the same fields and the block / unblock / re-send invite buttons.
+
+### REQ-ADM-016: Add a student or instructor by invitation
+
+- **Status:** approved
+- **Source:** REQ-ADM-002, REQ-ADM-003
+
+**Acceptance criteria**
+- [ ] Form with name and email. The new account gets the role of the page it was made on (student or instructor) and no password.
+- [ ] The person gets an invitation email with a "set your password" link (REQ-API-017).
+- [ ] If the email already has an account, the form says so (only admins see this).
+- [ ] "Re-send invite" for an account that has not set its password yet.
+
+### REQ-ADM-017: Bulk student import from CSV
+
+- **Status:** approved
+- **Source:** REQ-ADM-002
+
+**Acceptance criteria**
+- [ ] Upload a `.csv` file with the header `name,email`; at most 500 rows and 1 MB.
+- [ ] Every row is checked first. If any row is wrong, nothing is created and the page lists each wrong row with its line number and the reason.
+- [ ] Emails that already have an account, and emails repeated inside the file, are skipped and listed.
+- [ ] After import the page shows how many students were created and skipped; each new student gets an invitation email.
+- [ ] A downloadable example file shows the format.
+
+### REQ-ADM-018: Instructor list and admin accounts (Phase 2 part of REQ-ADM-003 and REQ-ADM-008)
+
+- **Status:** approved
+- **Source:** REQ-ADM-003, REQ-ADM-008, plan doc ("Super Admin: admin তৈরি")
+
+**Acceptance criteria**
+- [ ] Instructor list and details pages, same as REQ-ADM-015 (search, status filter, 25 per page).
+- [ ] Admin list and "add admin" (by invitation) are shown only to the Super Admin.
+- [ ] An Admin cannot see or use the admin pages; the API refuses it too.
+
+### REQ-ADM-019: Block and unblock
+
+- **Status:** approved
+- **Source:** REQ-ADM-002 ("ব্লক"), REQ-ADM-003
+
+**Acceptance criteria**
+- [ ] Block and unblock buttons ask for confirmation and take an optional reason (up to 500 characters).
+- [ ] Admin can block or unblock students and instructors. Super Admin can also block or unblock admins.
+- [ ] Nobody can block themselves, and no Super Admin can be blocked from the portal.
+- [ ] A blocked person is logged out everywhere at once and cannot log in until unblocked.
+
+### REQ-ADM-020: Audit log viewer (Phase 2 part of REQ-ADM-009)
+
+- **Status:** approved
+- **Source:** REQ-ADM-009, REQ-GLB-SEC-012
+
+**Acceptance criteria**
+- [ ] Only the Super Admin can open it.
+- [ ] Shows when, what, who did it, who it was done to, and IP; 50 per page, newest first.
+- [ ] Filter by action, by person (actor or target) and by date range.
+- [ ] Read only: nothing can be changed or deleted from here.
 
