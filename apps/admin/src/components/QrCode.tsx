@@ -1,5 +1,6 @@
 import qrcode from "qrcode-generator";
 import { useMemo } from "react";
+import { text } from "../lib/messages.js";
 
 /**
  * Draws a QR code in the browser (REQ-ADM-012): the 2FA secret is never sent
@@ -19,7 +20,7 @@ export function QrCode({ value, size = 200 }: { value: string; size?: number }) 
   const total = cells.count + quiet * 2;
   const path = cells.dark.map(([x, y]) => `M${x + quiet},${y + quiet}h1v1h-1z`).join("");
   return (
-    <svg className="qr" width={size} height={size} viewBox={`0 0 ${total} ${total}`} role="img" aria-label="QR code for your authenticator app" shapeRendering="crispEdges">
+    <svg className="qr" width={size} height={size} viewBox={`0 0 ${total} ${total}`} role="img" aria-label={text.login.qrLabel} shapeRendering="crispEdges">
       <rect width={total} height={total} fill="#fff" />
       <path d={path} fill="#000" />
     </svg>

@@ -1,16 +1,24 @@
-import { AccountStatusSchema, type ManagedUser, type Page } from "@lms/shared";
-import { Button } from "@lms/ui";
+import { AccountStatusSchema, type AccountStatus, type ManagedUser, type Page } from "@lms/shared";
+import { Alert, Button, Card, Field, Icon, PageHeader, Pager, Person, SearchInput, Tabs } from "@lms/ui";
 import { useState, type FormEvent } from "react";
-import { Alert, Card, Field, StatusBadge, formatDate } from "../components/ui.js";
-import { errorText } from "../lib/messages.js";
+import { StatusBadge, formatDate } from "../components/ui.js";
+import { errorText, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 import { ROLE_PAGES, type RolePage } from "./roles.js";
 
 const PAGE_SIZE = 25;
+const t = text.people;
 
-// REQ-ADM-015, 016, 018: list with search, status filter and pages, and
+const STATUS_TABS: readonly { value: AccountStatus | ""; label: string }[] = [
+  { value: "", label: t.all },
+  { value: "active", label: text.status.active },
+  { value: "blocked", label: text.status.blocked },
+  { value: "invited", label: text.status.invited },
+];
+
+// REQ-ADM-015, 016, 018, 023: list with search, status filter and pages, and
 // "add by invitation".
 export function UsersPage({ page: rolePage }: { page: RolePage }) {
   const { api } = useSession();
@@ -20,6 +28,8 @@ export function UsersPage({ page: rolePage }: { page: RolePage }) {
   const statusParam = AccountStatusSchema.safeParse(query.get("status"));
   const status = statusParam.success ? statusParam.data : "";
   const page = Math.max(1, Number.parseInt(query.get("page") ?? "1", 10) || 1);
+  // The dashboard shortcut opens the page with the form already open.
+  const [adding, setAdding] = useState(query.get("add") === "1");
 
   const params = new URLSearchParams({ role: info.role, page: String(page), pageSize: String(PAGE_SIZE) });
   if (q) params.set("q", q);
@@ -40,74 +50,87 @@ export function UsersPage({ page: rolePage }: { page: RolePage }) {
 
   const onSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    go({ q: String(form.get("q") ?? "").trim(), status: String(form.get("status") ?? "") });
+    go({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
   };
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
     <>
-      <h1>{info.title}</h1>
-      <AddPerson rolePage={rolePage} onAdded={reload} />
-      <Card
-        title={data ? `${data.total} ${info.title.toLowerCase()}` : info.title}
-        actions={rolePage === "students" ? <Link href="/students/import" className="button">Import from CSV</Link> : undefined}
-      >
-        <form className="filters" onSubmit={onSearch} key={`${q}|${status}`}>
-          <input name="q" type="search" placeholder="Search name or email" defaultValue={q} maxLength={100} aria-label="Search" />
-          <select name="status" defaultValue={status} aria-label="Status">
-            <option value="">All</option>
-            <option value="active">Active</option>
-            <option value="blocked">Blocked</option>
-            <option value="invited">Waiting for password</option>
-          </select>
-          <Button type="submit">Search</Button>
-        </form>
-        <Alert>{error}</Alert>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Status</th>
-              <th>Email confirmed</th>
-              <th>2FA</th>
-              <th>Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.items.map((user) => (
-              <tr key={user.id}>
-                <td><Link href={`/${rolePage}/${user.id}`}>{user.name}</Link></td>
-                <td>{user.email}</td>
-                <td><StatusBadge status={user.status} /></td>
-                <td>{user.emailVerified ? "Yes" : "No"}</td>
-                <td>{user.twoFactorEnabled ? "On" : "Off"}</td>
-                <td>{formatDate(user.createdAt)}</td>
-              </tr>
-            ))}
-            {data && data.items.length === 0 ? (
-              <tr><td colSpan={6} className="muted">Nobody found.</td></tr>
+      <PageHeader
+        title={info.title}
+        count={data?.total}
+        help={t.help[rolePage]}
+        actions={
+          <>
+            {rolePage === "students" ? (
+              <Link href="/students/import" className="button"><Icon name="upload" size={18} />{t.import}</Link>
             ) : null}
-          </tbody>
-        </table>
-        {pages > 1 ? (
-          <div className="pager">
-            <Button disabled={page <= 1} onClick={() => go({ page: page - 1 })}>Previous</Button>
-            <span>Page {page} of {pages}</span>
-            <Button disabled={page >= pages} onClick={() => go({ page: page + 1 })}>Next</Button>
-          </div>
-        ) : null}
+            {adding ? null : <Button className="primary" icon="plus" onClick={() => setAdding(true)}>{t.add(info.one)}</Button>}
+          </>
+        }
+      />
+      {adding ? <AddPerson rolePage={rolePage} onAdded={reload} onClose={() => setAdding(false)} /> : null}
+      <Card flush>
+        <div className="toolbar">
+          <form className="search-form" onSubmit={onSearch} key={q}>
+            <SearchInput label={t.search} name="q" defaultValue={q} maxLength={100} />
+            <Button type="submit">{text.common.search}</Button>
+          </form>
+          <Tabs label={t.statusLabel} value={status} options={STATUS_TABS} onChange={(next) => go({ status: next })} />
+        </div>
+        <Alert>{error}</Alert>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">{t.colName}</th>
+                <th scope="col">{t.colStatus}</th>
+                <th scope="col">{t.colVerified}</th>
+                <th scope="col">{t.colTwoFactor}</th>
+                <th scope="col">{t.colCreated}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data?.items.map((user) => (
+                <tr key={user.id}>
+                  <th scope="row">
+                    <Person name={user.name} detail={user.email}>
+                      <Link href={`/${rolePage}/${user.id}`}>{user.name}</Link>
+                    </Person>
+                  </th>
+                  <td><StatusBadge status={user.status} /></td>
+                  <td><Mark on={user.emailVerified} yes={text.common.yes} no={text.common.no} /></td>
+                  <td><Mark on={user.twoFactorEnabled} yes={text.common.on} no={text.common.off} /></td>
+                  <td className="nowrap muted">{formatDate(user.createdAt)}</td>
+                </tr>
+              ))}
+              {data && data.items.length === 0 ? (
+                <tr><td colSpan={5} className="empty">{t.none}</td></tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+        <Pager
+          page={page}
+          pages={pages}
+          label={text.common.page(page, pages)}
+          previousLabel={text.common.previous}
+          nextLabel={text.common.next}
+          onPage={(next) => go({ page: next })}
+        />
       </Card>
     </>
   );
 }
 
-function AddPerson({ rolePage, onAdded }: { rolePage: RolePage; onAdded: () => void }) {
+function Mark({ on, yes, no }: { on: boolean; yes: string; no: string }) {
+  return on ? <span className="mark mark-on"><Icon name="check" size={16} />{yes}</span> : <span className="mark">{no}</span>;
+}
+
+function AddPerson({ rolePage, onAdded, onClose }: { rolePage: RolePage; onAdded: () => void; onClose: () => void }) {
   const { api } = useSession();
   const info = ROLE_PAGES[rolePage];
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
@@ -124,32 +147,25 @@ function AddPerson({ rolePage, onAdded }: { rolePage: RolePage; onAdded: () => v
       .post<ManagedUser>("/admin/users", { role: info.role, name: String(form.get("name") ?? ""), email })
       .then((user) => {
         formEl.reset();
-        setDone(`${user.name} was added. An email with a "set your password" link was sent to ${user.email}.`);
+        setDone(t.added(user.name, user.email));
         onAdded();
       })
       .catch((e: unknown) => setError(errorText(e)))
       .finally(() => setBusy(false));
   };
 
-  if (!open) {
-    return (
-      <p>
-        <Button className="primary" onClick={() => setOpen(true)}>Add {info.one}</Button>
-      </p>
-    );
-  }
   return (
-    <Card title={`Add ${info.one}`} actions={<Button onClick={() => setOpen(false)}>Close</Button>}>
-      <p className="muted">The new {info.one} gets an email with a link to choose a password. You never see or set their password.</p>
-      {rolePage === "students" ? (
-        <p className="muted">Note: the page where a student sets the password is part of the student portal, which is built in a later phase. Until then you can re-send the invitation.</p>
-      ) : null}
-      <Alert>{error}</Alert>
-      <Alert kind="success">{done}</Alert>
+    <Card title={t.add(info.one)} actions={<Button onClick={onClose}>{text.common.close}</Button>}>
+      <p className="muted">{t.addHelp(info.one)}</p>
+      {rolePage === "students" ? <p className="muted">{t.studentNote}</p> : null}
+      <div className="messages">
+        <Alert>{error}</Alert>
+        <Alert kind="success">{done}</Alert>
+      </div>
       <form onSubmit={onSubmit} className="inline-form">
-        <Field label="Full name" name="name" required maxLength={120} />
-        <Field label="Email" name="email" type="email" required maxLength={254} />
-        <Button type="submit" className="primary" disabled={busy}>Send invitation</Button>
+        <Field label={t.fullName} name="name" required maxLength={120} autoFocus />
+        <Field label={t.email} name="email" type="email" required maxLength={254} />
+        <Button type="submit" className="primary" disabled={busy}>{t.send}</Button>
       </form>
     </Card>
   );

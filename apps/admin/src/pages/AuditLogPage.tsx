@@ -1,20 +1,22 @@
 import { AuditActionSchema, UuidSchema, type AuditLogEntry, type AuditPerson, type Page } from "@lms/shared";
-import { Button } from "@lms/ui";
+import { Alert, Button, Card, PageHeader, Pager } from "@lms/ui";
 import { type FormEvent } from "react";
-import { Alert, Card, formatDate } from "../components/ui.js";
+import { formatDate } from "../components/ui.js";
+import { text } from "../lib/messages.js";
 import { navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 
 // REQ-ADM-020: read-only audit log for the Super Admin.
 
+const t = text.audit;
 const ACTIONS = AuditActionSchema.options;
 
 function person(p: AuditPerson | null) {
-  if (!p) return <span className="muted">—</span>;
+  if (!p) return <span className="muted">{t.nothing}</span>;
   return (
     <span title={p.id}>
-      {p.name || "(deleted)"} <small className="muted">{p.email}</small>
+      {p.name || t.deleted} <small className="muted">{p.email}</small>
     </span>
   );
 }
@@ -69,44 +71,56 @@ export function AuditLogPage() {
 
   return (
     <>
-      <h1>Audit log</h1>
-      <Card>
-        <form className="filters" onSubmit={onFilter} key={url}>
-          <select name="action" defaultValue={action} aria-label="Action">
-            <option value="">All actions</option>
-            {ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
-          </select>
-          <input name="userId" placeholder="Person ID" defaultValue={userId} maxLength={36} aria-label="Person ID" />
-          <input name="from" type="date" defaultValue={from} aria-label="From" />
-          <input name="to" type="date" defaultValue={to} aria-label="To" />
-          <Button type="submit">Filter</Button>
+      <PageHeader title={t.title} help={t.help} />
+      <Card flush>
+        <form className="toolbar audit-filters" onSubmit={onFilter} key={url}>
+          <label>{t.action}
+            <select name="action" defaultValue={action}>
+              <option value="">{t.allActions}</option>
+              {ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </label>
+          <label>{t.personId}<input name="userId" defaultValue={userId} maxLength={36} /></label>
+          <label>{t.from}<input name="from" type="date" defaultValue={from} /></label>
+          <label>{t.to}<input name="to" type="date" defaultValue={to} /></label>
+          <Button type="submit">{t.filter}</Button>
         </form>
         <Alert>{error}</Alert>
-        <table className="table">
-          <thead>
-            <tr><th>When</th><th>What</th><th>Who</th><th>To whom</th><th>IP</th><th>Details</th></tr>
-          </thead>
-          <tbody>
-            {data?.items.map((e) => (
-              <tr key={e.id}>
-                <td>{formatDate(e.createdAt)}</td>
-                <td><code>{e.action}</code></td>
-                <td>{person(e.actor)}</td>
-                <td>{person(e.target)}</td>
-                <td>{e.ip ?? "—"}</td>
-                <td>{e.details ? Object.entries(e.details).map(([k, v]) => `${k}: ${String(v)}`).join(", ") : ""}</td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">{t.colWhen}</th>
+                <th scope="col">{t.colWhat}</th>
+                <th scope="col">{t.colWho}</th>
+                <th scope="col">{t.colToWhom}</th>
+                <th scope="col">{t.colIp}</th>
+                <th scope="col">{t.colDetails}</th>
               </tr>
-            ))}
-            {data && data.items.length === 0 ? <tr><td colSpan={6} className="muted">No entries.</td></tr> : null}
-          </tbody>
-        </table>
-        {pages > 1 ? (
-          <div className="pager">
-            <Button disabled={page <= 1} onClick={() => go({ ...current, page: String(page - 1) })}>Newer</Button>
-            <span>Page {page} of {pages}</span>
-            <Button disabled={page >= pages} onClick={() => go({ ...current, page: String(page + 1) })}>Older</Button>
-          </div>
-        ) : null}
+            </thead>
+            <tbody>
+              {data?.items.map((e) => (
+                <tr key={e.id}>
+                  <td className="nowrap">{formatDate(e.createdAt)}</td>
+                  <td><code>{e.action}</code></td>
+                  <td>{person(e.actor)}</td>
+                  <td>{person(e.target)}</td>
+                  <td>{e.ip ?? t.nothing}</td>
+                  <td>{e.details ? Object.entries(e.details).map(([k, v]) => `${k}: ${String(v)}`).join(", ") : ""}</td>
+                </tr>
+              ))}
+              {data && data.items.length === 0 ? <tr><td colSpan={6} className="empty">{t.none}</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
+        <Pager
+          page={page}
+          pages={pages}
+          label={text.common.page(page, pages)}
+          previousLabel={text.common.newer}
+          nextLabel={text.common.older}
+          onPage={(next) => go({ ...current, page: String(next) })}
+        />
       </Card>
     </>
   );

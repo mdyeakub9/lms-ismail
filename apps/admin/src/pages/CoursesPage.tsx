@@ -1,15 +1,20 @@
 import { CourseStatusSchema, type CourseListItem, type CourseStatus, type Page } from "@lms/shared";
-import { Button } from "@lms/ui";
+import { Alert, Button, Card, PageHeader, Pager, SearchInput, Tabs } from "@lms/ui";
 import type { FormEvent } from "react";
-import { Alert, Card, CourseStatusBadge, formatDate } from "../components/ui.js";
-import { courseText as t } from "../lib/messages.js";
+import { CourseStatusBadge, formatDate } from "../components/ui.js";
+import { courseText as t, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 
 const PAGE_SIZE = 25;
 
-// REQ-ADM-021: every course, waiting-for-review first (the API sorts), with
+const STATUS_TABS: readonly { value: CourseStatus | ""; label: string }[] = [
+  { value: "", label: text.people.all },
+  ...(["IN_REVIEW", "PUBLISHED", "DRAFT", "CHANGES_REQUESTED", "UNPUBLISHED"] as const).map((value) => ({ value, label: t.status[value] })),
+];
+
+// REQ-ADM-021, 023: every course, waiting-for-review first (the API sorts), with
 // title search, status filter and pages.
 export function CoursesPage() {
   const { api } = useSession();
@@ -39,58 +44,58 @@ export function CoursesPage() {
   const onSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    go({ q: String(form.get("q") ?? "").trim(), status: String(form.get("status") ?? "") });
+    go({ q: String(form.get("q") ?? "").trim() });
   };
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
     <>
-      <h1>{t.title}</h1>
-      <Card title={data ? t.count(data.total) : t.title}>
-        <form className="filters" onSubmit={onSearch} key={`${q}|${status}`}>
-          <input name="q" type="search" placeholder={t.searchPlaceholder} defaultValue={q} maxLength={100} aria-label={t.searchPlaceholder} />
-          <select name="status" defaultValue={status} aria-label={t.colStatus}>
-            <option value="">{t.allStatuses}</option>
-            {CourseStatusSchema.options.map((s) => (
-              <option key={s} value={s}>{t.status[s]}</option>
-            ))}
-          </select>
-          <Button type="submit">{t.search}</Button>
-        </form>
+      <PageHeader title={t.title} count={data?.total} help={t.help} />
+      <Card flush>
+        <div className="toolbar">
+          <form className="search-form" onSubmit={onSearch} key={q}>
+            <SearchInput label={t.searchPlaceholder} name="q" defaultValue={q} maxLength={100} />
+            <Button type="submit">{t.search}</Button>
+          </form>
+          <Tabs label={t.colStatus} value={status} options={STATUS_TABS} onChange={(next) => go({ status: next })} />
+        </div>
         <Alert>{error}</Alert>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>{t.colTitle}</th>
-              <th>{t.colInstructor}</th>
-              <th>{t.colStatus}</th>
-              <th>{t.colLessons}</th>
-              <th>{t.colChanged}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.items.map((course) => (
-              <tr key={course.id}>
-                <td><Link href={`/courses/${course.id}`}>{course.title}</Link></td>
-                <td>{course.instructor?.name}</td>
-                <td><CourseStatusBadge status={course.status} /></td>
-                <td>{course.lessonCount}</td>
-                <td>{formatDate(course.updatedAt)}</td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">{t.colTitle}</th>
+                <th scope="col">{t.colInstructor}</th>
+                <th scope="col">{t.colStatus}</th>
+                <th scope="col">{t.colLessons}</th>
+                <th scope="col">{t.colChanged}</th>
               </tr>
-            ))}
-            {data && data.items.length === 0 ? (
-              <tr><td colSpan={5} className="muted">{t.none}</td></tr>
-            ) : null}
-          </tbody>
-        </table>
-        {pages > 1 ? (
-          <div className="pager">
-            <Button disabled={page <= 1} onClick={() => go({ page: page - 1 })}>{t.previous}</Button>
-            <span>{t.page(page, pages)}</span>
-            <Button disabled={page >= pages} onClick={() => go({ page: page + 1 })}>{t.next}</Button>
-          </div>
-        ) : null}
+            </thead>
+            <tbody>
+              {data?.items.map((course) => (
+                <tr key={course.id}>
+                  <th scope="row"><Link href={`/courses/${course.id}`} className="row-link">{course.title}</Link></th>
+                  <td>{course.instructor?.name}</td>
+                  <td><CourseStatusBadge status={course.status} /></td>
+                  <td>{course.lessonCount}</td>
+                  <td className="nowrap muted">{formatDate(course.updatedAt)}</td>
+                </tr>
+              ))}
+              {data && data.items.length === 0 ? (
+                <tr><td colSpan={5} className="empty">{t.none}</td></tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+        <Pager
+          page={page}
+          pages={pages}
+          label={t.page(page, pages)}
+          previousLabel={t.previous}
+          nextLabel={t.next}
+          onPage={(next) => go({ page: next })}
+        />
       </Card>
     </>
   );

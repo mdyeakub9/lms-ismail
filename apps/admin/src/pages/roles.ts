@@ -1,10 +1,11 @@
 import type { ManagedRole } from "@lms/shared";
+import { text } from "../lib/messages.js";
 
 /** The three people lists of the portal (REQ-ADM-015, 018). */
 export const ROLE_PAGES = {
-  students: { role: "STUDENT", title: "Students", one: "student" },
-  instructors: { role: "INSTRUCTOR", title: "Instructors", one: "instructor" },
-  admins: { role: "ADMIN", title: "Admins", one: "admin" },
+  students: { role: "STUDENT", title: text.nav.students, one: "student" },
+  instructors: { role: "INSTRUCTOR", title: text.nav.instructors, one: "instructor" },
+  admins: { role: "ADMIN", title: text.nav.admins, one: "admin" },
 } as const satisfies Record<string, { role: ManagedRole; title: string; one: string }>;
 
 export type RolePage = keyof typeof ROLE_PAGES;
