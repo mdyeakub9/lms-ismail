@@ -17,31 +17,98 @@ export function BrandMark({ size = 34 }: { size?: number }) {
   );
 }
 
-/** An open book under arches at sunrise, beside the login forms. */
+/** Eight-pointed stars in a quiet grid behind the login drawing. */
+function StarPattern() {
+  return (
+    <svg className="auth-pattern" width="100%" height="100%" aria-hidden="true">
+      <defs>
+        <pattern id="auth-stars" width="96" height="96" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="#fff" strokeWidth="1.200">
+            <path d="M30 30h36v36H30z" />
+            <path d="M48 22.500L73.500 48 48 73.500 22.500 48z" />
+            <path d="M48 0v22.500M48 73.500V96M0 48h22.500M73.500 48H96" />
+          </g>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#auth-stars)" />
+    </svg>
+  );
+}
+
+function Lantern({ x, drop }: { x: number; drop: number }) {
+  return (
+    <g transform={`translate(${x} 0)`}>
+      <path d={`M0 -600V${drop}`} stroke="#f4b740" strokeWidth="2.500" opacity="0.7" />
+      <g transform={`translate(0 ${drop})`}>
+        <circle cy="26" r="46" fill="#f4b740" opacity="0.14" />
+        <path d="M-9 0h18l5 9h-28z" fill="#d98b2b" />
+        <path d="M-16 9h32l5 20-10 18h-22l-10-18z" fill="#f9dfa3" />
+        <path d="M-5 9h10l3 20-4 18h-8l-4-18z" fill="#f4b740" />
+        <path d="M-12 47h24v6h-24z" fill="#d98b2b" />
+        <path d="M0 53v9" stroke="#d98b2b" strokeWidth="3" strokeLinecap="round" />
+      </g>
+    </g>
+  );
+}
+
+/** An open book under an arch at sunrise, beside the login forms. It is always shown whole. */
 export function LoginArt() {
   return (
-    <svg viewBox="0 0 720 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <rect width="720" height="900" fill="#0e5a4a" />
-      <path d={arch(60, 90, 600, 900)} fill="#0c4f41" />
-      <path d={arch(130, 170, 460, 800)} fill="#157060" />
-      <path d={arch(200, 250, 320, 700)} fill="#f9dfa3" />
-      <circle cx="360" cy="470" r="86" fill="#f4b740" />
-      <path d="M200 600c60-46 110-46 170-8s100 26 150-6v314H200z" fill="#7db79f" />
-      <path d="M200 668c70-30 130-18 180 4s100 14 140-6v234H200z" fill="#3e8b73" />
-      <path d="M60 760h600v140H60z" fill="#0a4438" />
-      <path d="M0 800h720v100H0z" fill="#083a30" />
-      <path d="M360 712c-62-42-140-52-226-46v128c86-6 164 6 226 46z" fill="#fff" />
-      <path d="M360 712c62-42 140-52 226-46v128c-86-6-164 6-226 46z" fill="#e9efea" />
-      <path d="M134 794c86-6 164 6 226 46 62-40 140-52 226-46v16c-86-6-164 8-226 48-62-40-140-54-226-48z" fill="#f4b740" />
-      <path d="M360 712v128" stroke="#b9c9c0" strokeWidth="3" />
-      <path
-        d="M166 696c60 0 112 10 160 34M166 724c60 0 112 10 160 34M166 752c44 0 80 5 116 17M554 696c-60 0-112 10-160 34M554 724c-60 0-112 10-160 34M554 752c-44 0-80 5-116 17"
-        stroke="#a9bdb2"
-        strokeWidth="5"
-        strokeLinecap="round"
-        fill="none"
-      />
-    </svg>
+    <>
+      <StarPattern />
+      <svg className="auth-scene" viewBox="0 0 640 680" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="auth-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fbe9c0" />
+            <stop offset="1" stopColor="#f6cf7c" />
+          </linearGradient>
+          <clipPath id="auth-window"><path d={arch(170, 90, 300, 480)} /></clipPath>
+        </defs>
+
+        <Lantern x={72} drop={118} />
+        <Lantern x={568} drop={168} />
+
+        <path d={arch(122, 42, 396, 548)} fill="#fff" opacity="0.07" />
+        <path d={arch(146, 66, 348, 524)} fill="#1b7a68" />
+        <path d={arch(170, 90, 300, 480)} fill="url(#auth-sky)" />
+        <g clipPath="url(#auth-window)">
+          <circle cx="320" cy="300" r="122" fill="#fff" opacity="0.28" />
+          <circle cx="320" cy="300" r="92" fill="#fff" opacity="0.32" />
+          <circle cx="320" cy="300" r="62" fill="#f4b740" />
+          <path d="M214 196q9-9 18 0q9-9 18 0M392 168q7-7 14 0q7-7 14 0" fill="none" stroke="#0e5a4a" strokeWidth="3" strokeLinecap="round" />
+          <path d="M150 380c60-50 110-46 170-14s110 20 170-22v260H150z" fill="#a9d1bd" />
+          <path d="M150 420c70-34 120-20 180 4s100 14 160-16v200H150z" fill="#6fae95" />
+          <path d="M150 474c60-22 110-14 170 6s110 12 170-6v140H150z" fill="#3e8b73" />
+        </g>
+
+        <ellipse cx="320" cy="622" rx="286" ry="22" fill="#052b23" opacity="0.45" />
+
+        {/* A small pile of books and a plant */}
+        <path d="M48 590h116a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H48z" fill="#e08e78" />
+        <path d="M48 596h108v18H48z" fill="#fdf6ec" />
+        <path d="M60 560h98v30H66a6 6 0 0 1-6-6z" fill="#f4b740" />
+        <path d="M72 566h86v18H72z" fill="#fdf6ec" />
+        <path d="M518 572h72l-9 44a5 5 0 0 1-5 4h-44a5 5 0 0 1-5-4z" fill="#e08e78" />
+        <path d="M512 562h84v14h-84z" fill="#f0a994" />
+        <path d="M554 562c-4-40-30-54-50-56 0 30 18 52 50 56zM554 562c2-52 26-72 48-78 6 38-12 70-48 78z" fill="#7db79f" />
+        <path d="M554 562c-12-46-4-78 8-98 18 28 16 68-8 98z" fill="#a9d1bd" />
+
+        {/* The open book */}
+        <path d="M128 600c76-8 142 0 192 32 50-32 116-40 192-32v14c-76-8-138 2-192 34-54-32-116-42-192-34z" fill="#d98b2b" />
+        <path d="M320 508c-52-36-118-44-190-38v130c72-6 138 2 190 36z" fill="#fff" />
+        <path d="M320 508c52-36 118-44 190-38v130c-72-6-138 2-190 36z" fill="#f1f5f2" />
+        <path d="M320 508c-18-12-37-21-58-27v128c21 6 40 15 58 27z" fill="#0e5a4a" opacity="0.05" />
+        <path d="M320 508v128" stroke="#c6d3cc" strokeWidth="2.500" />
+        <path
+          d="M158 500c50-1 92 7 130 26M158 526c50-1 92 7 130 26M158 552c36 0 66 4 94 13M482 500c-50-1-92 7-130 26M482 526c-50-1-92 7-130 26M482 552c-36 0-66 4-94 13"
+          stroke="#b4c6bc"
+          strokeWidth="4.500"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <path d="M420 471v62l12-10 12 11v-63z" fill="#f4b740" />
+      </svg>
+    </>
   );
 }
 

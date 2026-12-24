@@ -59,13 +59,16 @@ export function AppShell({
 }
 
 /** Login, two-step and password pages: the form beside a drawing. */
-export function AuthLayout({ brand, title, children }: { brand: string; title: string; children: ReactNode }) {
+export function AuthLayout({ brand, title, subtitle, children }: { brand: string; title: string; subtitle?: string | undefined; children: ReactNode }) {
   return (
     <div className="auth-page">
       <main>
-        <div className="brand"><BrandMark />{brand}</div>
         <div className="auth-box">
-          <h1>{title}</h1>
+          <div className="brand"><BrandMark size={44} />{brand}</div>
+          <div className="auth-title">
+            <h1>{title}</h1>
+            {subtitle ? <p>{subtitle}</p> : null}
+          </div>
           {children}
         </div>
       </main>

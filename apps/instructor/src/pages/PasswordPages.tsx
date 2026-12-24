@@ -43,11 +43,11 @@ export function ForgotPasswordPage() {
         <Alert kind="success">{text.password.forgotSent}</Alert>
       ) : (
         <form onSubmit={onSubmit}>
-          <Field label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
+          <Field icon="mail" label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
           <Button type="submit" className="primary" disabled={busy}>{text.password.sendLink}</Button>
         </form>
       )}
-      <p className="muted"><Link href="/">{text.password.backToLogin}</Link></p>
+      <p className="auth-links"><Link href="/">{text.password.backToLogin}</Link></p>
     </AuthLayout>
   );
 }
@@ -83,8 +83,8 @@ export function TokenPasswordPage({ mode }: { mode: "reset" | "set" }) {
         </>
       ) : (
         <form onSubmit={onSubmit}>
-          <Field label={text.password.newPassword} name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} hint={text.password.newPasswordHint} />
-          <Field label={text.password.again} name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
+          <Field icon="lock" label={text.password.newPassword} name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} hint={text.password.newPasswordHint} />
+          <Field icon="lock" label={text.password.again} name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
           <Button type="submit" className="primary" disabled={busy || !token}>{text.password.savePassword}</Button>
         </form>
       )}
