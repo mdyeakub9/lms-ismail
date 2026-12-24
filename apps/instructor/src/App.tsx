@@ -9,7 +9,7 @@ import { CoursesPage } from "./pages/CoursesPage.js";
 import { LoginPage } from "./pages/LoginPage.js";
 import { ForgotPasswordPage, TokenPasswordPage } from "./pages/PasswordPages.js";
 
-// Instructor portal (REQ-INS-008 to 014). The pages only hide what the API
+// Instructor portal (REQ-INS-008 to 015). The pages only hide what the API
 // already refuses; every rule is checked on the server.
 export function App() {
   const { state } = useSession();
@@ -19,7 +19,7 @@ export function App() {
   if (path === "/reset-password") return <TokenPasswordPage mode="reset" />;
   if (path === "/set-password") return <TokenPasswordPage mode="set" />;
 
-  if (state.status === "loading") return <main className="auth-page"><p className="muted">{text.common.loading}</p></main>;
+  if (state.status === "loading") return <main className="loading-page"><p className="muted">{text.common.loading}</p></main>;
   if (state.status === "out") {
     if (path === "/forgot-password") return <ForgotPasswordPage />;
     return <LoginPage idle={state.reason === "idle"} />;

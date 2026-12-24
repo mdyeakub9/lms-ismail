@@ -1,8 +1,7 @@
 import type { RecoveryCodesResponse, SessionResponse, TicketResponse, TwoFactorSetupResponse } from "@lms/shared";
-import { Button } from "@lms/ui";
+import { Alert, AuthLayout, Button, Field } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { QrCode } from "../components/QrCode.js";
-import { Alert, Field } from "../components/ui.js";
 import { PORTAL } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
@@ -71,56 +70,54 @@ export function LoginPage({ idle }: { idle?: boolean }) {
   };
 
   return (
-    <main className="auth-page">
-      <div className="auth-box">
-        <h1>{text.login.title}</h1>
-        {idle && step.kind === "password" ? <Alert kind="info">{text.login.idle}</Alert> : null}
-        <Alert>{error}</Alert>
+    <AuthLayout brand={text.nav.brand} title={text.login.title}>
+      {idle && step.kind === "password" ? <Alert kind="info">{text.login.idle}</Alert> : null}
+      <Alert>{error}</Alert>
 
-        {step.kind === "password" && (
-          <form onSubmit={onPassword}>
-            <Field label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
-            <Field label={text.login.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
-            <Button type="submit" className="primary" disabled={busy}>{text.login.submit}</Button>
-            <p className="muted"><Link href="/forgot-password">{text.login.forgot}</Link></p>
-          </form>
-        )}
+      {step.kind === "password" && (
+        <form onSubmit={onPassword}>
+          <p className="muted">{text.login.help}</p>
+          <Field label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
+          <Field label={text.login.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
+          <Button type="submit" className="primary" disabled={busy}>{text.login.submit}</Button>
+          <p className="muted"><Link href="/forgot-password">{text.login.forgot}</Link></p>
+        </form>
+      )}
 
-        {step.kind === "code" && (
-          <form onSubmit={onCode(step.ticket)}>
-            <p>{text.login.codeHelp}</p>
-            <Field label={text.login.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
-            <Button type="submit" className="primary" disabled={busy}>{text.login.continue}</Button>
-          </form>
-        )}
+      {step.kind === "code" && (
+        <form onSubmit={onCode(step.ticket)}>
+          <p>{text.login.codeHelp}</p>
+          <Field label={text.login.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
+          <Button type="submit" className="primary" disabled={busy}>{text.login.continue}</Button>
+        </form>
+      )}
 
-        {step.kind === "setup" && (
-          <form onSubmit={onSetup(step.ticket)}>
-            <p>{text.login.setupHelp}</p>
-            <div className="qr-box">
-              <QrCode value={step.setup.otpauthUri} />
-            </div>
-            <p className="muted">{text.login.cannotScan}</p>
-            <code className="secret">{step.setup.secret}</code>
-            <Field label={text.login.code} name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} />
-            <Button type="submit" className="primary" disabled={busy}>{text.login.turnOn}</Button>
-          </form>
-        )}
-
-        {step.kind === "recovery" && (
-          <div>
-            <Alert kind="info">{text.login.saveCodes}</Alert>
-            <ol className="codes">
-              {step.codes.map((code) => (
-                <li key={code}><code>{code}</code></li>
-              ))}
-            </ol>
-            <Button className="primary" disabled={busy} onClick={() => void run(() => startSession(step.accessToken))}>
-              {text.login.savedCodes}
-            </Button>
+      {step.kind === "setup" && (
+        <form onSubmit={onSetup(step.ticket)}>
+          <p>{text.login.setupHelp}</p>
+          <div className="qr-box">
+            <QrCode value={step.setup.otpauthUri} />
           </div>
-        )}
-      </div>
-    </main>
+          <p className="muted">{text.login.cannotScan}</p>
+          <code className="secret">{step.setup.secret}</code>
+          <Field label={text.login.code} name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} />
+          <Button type="submit" className="primary" disabled={busy}>{text.login.turnOn}</Button>
+        </form>
+      )}
+
+      {step.kind === "recovery" && (
+        <div>
+          <Alert kind="info">{text.login.saveCodes}</Alert>
+          <ol className="codes">
+            {step.codes.map((code) => (
+              <li key={code}><code>{code}</code></li>
+            ))}
+          </ol>
+          <Button className="primary" disabled={busy} onClick={() => void run(() => startSession(step.accessToken))}>
+            {text.login.savedCodes}
+          </Button>
+        </div>
+      )}
+    </AuthLayout>
   );
 }
