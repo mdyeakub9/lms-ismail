@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { UuidSchema } from "./admin.js";
-import type { CourseStatus } from "./courses.js";
+import { UuidSchema } from "./admin.ts";
+import type { CourseStatus } from "./courses.ts";
 
 // Request and response shapes for enrollment and the Student portal
 // (REQ-API-023 to 026, REQ-ADM-024, 025, REQ-STU-012 to 015). All request

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EmailSchema, NameSchema } from "./auth.js";
+import { EmailSchema, NameSchema } from "./auth.ts";
 
 // Request and response shapes for the admin API (REQ-API-016 to 018,
 // REQ-ADM-014 to 020). All request objects are strict (REQ-GLB-SEC-006).
