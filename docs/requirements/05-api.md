@@ -314,6 +314,7 @@ Read-only endpoints under `/public`, no login needed.
 - [ ] Courses with status PUBLISHED, newest first, paginated (at most 100 per page), with search by part of the title; and one published course with its section and lesson titles. Any other course answers "not found".
 - [ ] Answers never contain a video ID, whether a lesson has a video, lesson notes, the instructor's email, or any review data. A test checks this.
 - [ ] Rate limited like every route (REQ-API-006). The website's server sends the visitor's address with the requests it does not cache, and the API believes it only if that server is a configured trusted proxy.
+
 ## Phase 4: enrollment and student course access (REQ-API-023 to 026)
 
 All of these are `approved` together with REQ-STU-010 to 015 and REQ-ADM-024 to 025. Details and choices: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). Numbers marked *(setting)* can be changed through configuration.

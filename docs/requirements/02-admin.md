@@ -272,6 +272,7 @@ For Admin and Super Admin.
 **Acceptance criteria**
 - [ ] The Super Admin can add, edit, order and switch off payment methods (name up to 60 characters, instructions up to 1,000, plain text). An Admin can only read them.
 - [ ] The dashboard shows payments waiting, income this month and total income. This replaces the "not shown yet" note about income in REQ-ADM-014.
+
 ## Portal redesign (REQ-ADM-023)
 
 ### REQ-ADM-023: Admin portal in the shared look
