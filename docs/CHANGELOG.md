@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Requirements: payments checked by hand detailed (REQ-API-040 to 045, REQ-ADM-040 to 044, REQ-STU-040 to 041); feature discussion 0007.
 - Requirements: Phase 3 course management detailed (REQ-INS-008 to 014, REQ-ADM-021 to 022, REQ-API-019 to 022); portal language set to English (REQ-GLB-009 approved); feature discussion 0003.
 
 - Phase 2 Admin portal (REQ-ADM-012 to 020): login with 2FA (first-time setup with QR code and recovery codes), forgot/reset/set/change password, logout and logout everywhere, 30-minute idle logout, access token in memory only; dashboard counts; student, instructor and admin lists with search, filter and pages; add by invitation, re-send, block/unblock with reason; CSV student import; Super Admin audit log; strict security headers for the built portal.

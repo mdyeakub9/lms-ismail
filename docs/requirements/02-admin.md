@@ -191,3 +191,54 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] On a published course: "Unpublish" needs a reason (up to 500 characters).
 - [ ] Every button asks for confirmation. Each action is in the audit log with the admin, the course and the reason.
 - [ ] Students cannot see any course yet (Phase 4); "published" only marks it ready.
+
+## Payments (REQ-ADM-040 to 044)
+
+`approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md). This is the first part of REQ-ADM-005.
+
+### REQ-ADM-040: Course price
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24 ("payment manage korar jonno feature banabe")
+
+**Acceptance criteria**
+- [ ] The course page shows the price ("Not set", "Free" or the amount) and lets an Admin or Super Admin set, change or clear it.
+- [ ] The page says that a new price counts only for new payments.
+
+### REQ-ADM-041: Payment list and details
+
+- **Status:** approved
+- **Source:** REQ-ADM-005
+
+**Acceptance criteria**
+- [ ] List of payments, 25 per page: student, course, amount, method, transaction ID, status, date. Waiting payments are shown first by default, oldest first.
+- [ ] Filter by status; search by part of the student's name or email, or by transaction ID.
+- [ ] Details page with all fields, the reason, who decided and when, and links to the student and the course.
+
+### REQ-ADM-042: Confirm, reject and refund
+
+- **Status:** approved
+- **Source:** REQ-ADM-005 ("payments and refunds")
+
+**Acceptance criteria**
+- [ ] On a waiting payment: "Confirm" (the student gets the course) and "Reject" (needs a reason, up to 500 characters, shown to the student).
+- [ ] On a confirmed payment: "Refund" needs a reason (up to 500 characters) and says clearly that the money must be sent back by hand and that the student loses access to the course.
+- [ ] Every button asks for confirmation. If another admin was faster, the page says so and shows the new status.
+
+### REQ-ADM-043: Record a payment
+
+- **Status:** approved
+- **Source:** REQ-ADM-005
+
+**Acceptance criteria**
+- [ ] A form to record a payment received outside the portal (for example cash): student, published course, amount (the course price is filled in), method, optional transaction ID.
+- [ ] After saving, the payment is confirmed and the student is enrolled. A student who is already enrolled in the course is refused.
+
+### REQ-ADM-044: Payment methods and income
+
+- **Status:** approved
+- **Source:** REQ-ADM-001 ("income"), REQ-ADM-005
+
+**Acceptance criteria**
+- [ ] The Super Admin can add, edit, order and switch off payment methods (name up to 60 characters, instructions up to 1,000, plain text). An Admin can only read them.
+- [ ] The dashboard shows payments waiting, income this month and total income. This replaces the "not shown yet" note about income in REQ-ADM-014.
