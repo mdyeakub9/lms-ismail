@@ -70,6 +70,7 @@ export const text = {
     current: "Current password",
     newPassword: "New password",
     again: "Type the new password again",
+    wrongCurrent: "The current password is not right.",
     notSame: "The two new passwords are not the same.",
     changed: "Password changed. You were logged out on your other devices.",
     change: "Change password",
