@@ -1,8 +1,11 @@
+import { UuidSchema } from "@lms/shared";
 import { Layout } from "./components/Layout.js";
 import { match, useLocation } from "./lib/router.js";
 import { useSession } from "./lib/session.js";
 import { AccountPage } from "./pages/AccountPage.js";
 import { AuditLogPage } from "./pages/AuditLogPage.js";
+import { CourseReviewPage } from "./pages/CourseReviewPage.js";
+import { CoursesPage } from "./pages/CoursesPage.js";
 import { DashboardPage } from "./pages/DashboardPage.js";
 import { ImportPage } from "./pages/ImportPage.js";
 import { LoginPage } from "./pages/LoginPage.js";
@@ -11,7 +14,7 @@ import { UserDetailPage } from "./pages/UserDetailPage.js";
 import { UsersPage } from "./pages/UsersPage.js";
 import { isRolePage } from "./pages/roles.js";
 
-// Admin portal (REQ-ADM-012 to 020). The pages only hide what the API already
+// Admin portal (REQ-ADM-012 to 022). The pages only hide what the API already
 // refuses; every rule is checked on the server.
 export function App() {
   const { state } = useSession();
@@ -36,6 +39,9 @@ function route(path: string, superAdmin: boolean) {
   if (path === "/account") return <AccountPage />;
   if (path === "/students/import") return <ImportPage />;
   if (path === "/audit-log" && superAdmin) return <AuditLogPage />;
+  if (path === "/courses") return <CoursesPage />;
+  const course = match("/courses/:id", path);
+  if (course?.id && UuidSchema.safeParse(course.id).success) return <CourseReviewPage key={course.id} id={course.id} />;
 
   const list = match("/:page", path);
   if (list?.page && isRolePage(list.page) && (list.page !== "admins" || superAdmin)) {

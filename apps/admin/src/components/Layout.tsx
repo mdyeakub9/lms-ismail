@@ -1,5 +1,6 @@
 import { Button } from "@lms/ui";
 import type { ReactNode } from "react";
+import { courseText } from "../lib/messages.js";
 import { Link, useLocation } from "../lib/router.js";
 import { useMe, useSession } from "../lib/session.js";
 
@@ -12,6 +13,7 @@ export function Layout({ children }: { children: ReactNode }) {
     ["/", "Dashboard"],
     ["/students", "Students"],
     ["/instructors", "Instructors"],
+    ["/courses", courseText.nav],
     ...(superAdmin ? ([["/admins", "Admins"], ["/audit-log", "Audit log"]] as [string, string][]) : []),
     ["/account", "My account"],
   ];
