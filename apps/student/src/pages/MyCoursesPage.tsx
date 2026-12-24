@@ -1,5 +1,5 @@
 import type { MyCourseItem, Page } from "@lms/shared";
-import { Alert, Badge, Card, PageHeader } from "@lms/ui";
+import { Alert, Badge, Card, PhotoCredits, PageHeader } from "@lms/ui";
 import { CourseCard } from "../components/CourseCard.js";
 import { ListPager, Progress } from "../components/ui.js";
 import { text } from "../lib/messages.js";
@@ -36,6 +36,7 @@ export function MyCoursesPage() {
               </CourseCard>
             ))}
           </ul>
+          <PhotoCredits label={text.common.photos} seeds={data.items.map((c) => c.id)} />
           <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(p) => navigate(p > 1 ? `/?page=${p}` : "/")} />
         </>
       ) : null}

@@ -1,14 +1,15 @@
 import type { StudentCourseDetail } from "@lms/shared";
-import { Alert, Card, Icon, PageHeader } from "@lms/ui";
-import { PayCard } from "../components/PayCard.js";
+import { Alert, Avatar, CoverPhoto, Icon, PhotoCredits } from "@lms/ui";
+import { Outline } from "../components/Outline.js";
+import { PayInfo } from "../components/PayInfo.js";
 import { PlainText, Progress } from "../components/ui.js";
-import { nextLesson } from "../lib/course.js";
+import { nextLesson, percent } from "../lib/course.js";
 import { text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 
-// REQ-STU-013, 014: course details for everyone; lessons open only when enrolled.
+// REQ-STU-013, 014, 016: course details for everyone; lessons open only when enrolled.
 export function CoursePage({ id }: { id: string }) {
   const { api } = useSession();
   const { data: course, error } = useLoad(`course:${id}`, () => api.get<StudentCourseDetail>(`/student/courses/${id}`));
@@ -20,72 +21,51 @@ export function CoursePage({ id }: { id: string }) {
   const back = course.enrolled ? { href: "/", label: text.course.backMine } : { href: "/catalog", label: text.course.backAll };
 
   return (
-    <>
-      <PageHeader
-        title={course.title}
-        back={<Link href={back.href}><Icon name="back" size={18} />{back.label}</Link>}
-        help={`${text.myCourses.by(course.instructorName)} · ${text.common.lessons(course.lessonCount)}`}
-      />
-      <div className="with-aside">
-        <div className="stack">
-          {course.enrolled ? null : <Alert kind="info">{text.course.notEnrolled}</Alert>}
-          <Card title={text.course.content}>
-            {course.lessonCount === 0 ? <p className="muted">{text.course.noLessons}</p> : <Outline course={course} />}
-          </Card>
-        </div>
-        <div className="stack">
+    <div className="course-page">
+      <header className="course-hero">
+        <Link className="hero-back" href={back.href}><Icon name="back" size={18} />{back.label}</Link>
+        <h1>{course.title}</h1>
+        {course.summary ? <p>{course.summary}</p> : null}
+        <ul className="hero-facts">
+          <li><Avatar name={course.instructorName} /><span><small>{text.course.instructor}</small>{course.instructorName}</span></li>
+          <li><Icon name="steps" />{text.course.sections(course.sections.length)}</li>
+          <li><Icon name="video" />{text.common.lessons(course.lessonCount)}</li>
+        </ul>
+      </header>
+      <aside className="course-side">
+        <div className="course-buy">
+          <CoverPhoto seed={course.id} />
           {course.enrolled ? (
-            <Card title={text.course.progress}>
-              <div className="progress-card">
-                <Progress done={course.completedCount} all={course.lessonCount} />
-                {allDone ? <Alert kind="success">{text.course.allDone}</Alert> : null}
-                {next ? <Link href={`/courses/${course.id}/lessons/${next.id}`} className={allDone ? "button" : "button primary"}>{startLabel}</Link> : null}
+            <div className="course-buy-body">
+              <div className="progress-head">
+                <h2>{text.course.progress}</h2>
+                <strong>{text.course.percent(percent(course.completedCount, course.lessonCount))}</strong>
               </div>
-            </Card>
+              <Progress done={course.completedCount} all={course.lessonCount} />
+              {allDone ? <Alert kind="success">{text.course.allDone}</Alert> : null}
+              {next ? <Link href={`/courses/${course.id}/lessons/${next.id}`} className={allDone ? "button" : "button primary"}><Icon name="play" size={18} />{startLabel}</Link> : null}
+            </div>
           ) : (
-            <PayCard courseId={course.id} />
+            <div className="course-buy-body">
+              <PayInfo courseId={course.id} />
+              <p className="muted">{text.course.notEnrolled}</p>
+            </div>
           )}
-          {course.summary || course.description ? (
-            <Card title={text.course.about}>
-              {course.summary ? <p>{course.summary}</p> : null}
-              {course.description ? <PlainText value={course.description} /> : null}
-            </Card>
-          ) : null}
         </div>
+        <PhotoCredits label={text.common.photos} seeds={[course.id]} />
+      </aside>
+      <div className="course-main">
+        {course.description ? (
+          <section>
+            <h2>{text.course.about}</h2>
+            <PlainText value={course.description} />
+          </section>
+        ) : null}
+        <section>
+          <h2>{text.course.content}</h2>
+          {course.lessonCount === 0 ? <p className="muted">{text.course.noLessons}</p> : <Outline course={course} />}
+        </section>
       </div>
-    </>
-  );
-}
-
-/** Sections and lessons in order; `current` marks the lesson being watched. */
-export function Outline({ course, current }: { course: StudentCourseDetail; current?: string }) {
-  return (
-    <ol className="outline">
-      {course.sections.filter((s) => s.lessons.length > 0).map((s) => (
-        <li key={s.id}>
-          <h3>{s.title}</h3>
-          <ol>
-            {s.lessons.map((l) => {
-              const inside = (
-                <>
-                  <Icon name={l.completed ? "check" : "play"} size={18} />
-                  <span className="grow">{l.title}</span>
-                  {l.completed ? <span className="sr-only">{text.course.completed}</span> : null}
-                </>
-              );
-              return (
-                <li key={l.id} className={l.completed ? "is-done" : undefined}>
-                  {course.enrolled ? (
-                    <Link className="outline-lesson" href={`/courses/${course.id}/lessons/${l.id}`} {...(l.id === current ? { "aria-current": "page" as const } : {})}>{inside}</Link>
-                  ) : (
-                    <span className="outline-lesson">{inside}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </li>
-      ))}
-    </ol>
+    </div>
   );
 }

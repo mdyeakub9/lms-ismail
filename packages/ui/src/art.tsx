@@ -1,10 +1,7 @@
 import { steadyIndex } from "./display.js";
 
-// Drawings for the shared look (REQ-GLB-010). Part of the code: nothing is
-// uploaded or loaded from another site.
-
-const arch = (x: number, y: number, w: number, h: number) =>
-  `M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}z`;
+// The mark and the course photos of the shared look (REQ-GLB-010). Part of the
+// code: nothing is uploaded or loaded from another site.
 
 export function BrandMark({ size = 34 }: { size?: number }) {
   return (
@@ -16,6 +13,9 @@ export function BrandMark({ size = 34 }: { size?: number }) {
     </svg>
   );
 }
+
+const arch = (x: number, y: number, w: number, h: number) =>
+  `M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}z`;
 
 /** An open book under arches at sunrise, beside the login forms. */
 export function LoginArt() {
@@ -85,5 +85,38 @@ export function Cover({ seed }: { seed: string }) {
         </>
       )}
     </svg>
+  );
+}
+
+/** The course photos in styles.css (.photo-0 …), in order; see photos/CREDITS.md. */
+const PHOTOS = [
+  { by: "Rui Ornelas", href: "https://www.flickr.com/photos/fotos_dos_ornelas/15333680915" },
+  { by: "sizumaru", href: "https://www.flickr.com/photos/sizumaru/4893909573" },
+  { by: "Francisco Anzola", href: "https://www.flickr.com/photos/fran001/18716762465" },
+  { by: "Cofrin Library", href: "https://www.flickr.com/photos/cofrin_library/4093454459" },
+  { by: "Arian Zwegers", href: "https://www.flickr.com/photos/azwegers/6234380319" },
+  { by: "Maureen", href: "https://www.flickr.com/photos/amerune/588708366" },
+];
+
+/** A course photo picked from the course ID, so a course always keeps the same one. */
+export function CoverPhoto({ seed }: { seed: string }) {
+  return <div className={`cover-photo photo-${steadyIndex(seed, PHOTOS.length)}`} aria-hidden="true" />;
+}
+
+/** Names the photographers of the covers on a page, as the photos' licence asks. */
+export function PhotoCredits({ label, seeds }: { label: string; seeds: readonly string[] }) {
+  const shown = new Set(seeds.map((seed) => steadyIndex(seed, PHOTOS.length)));
+  const credits = PHOTOS.filter((_, index) => shown.has(index));
+  if (credits.length === 0) return null;
+  return (
+    <p className="photo-credits">
+      {label}{" "}
+      {credits.map((credit) => (
+        <span key={credit.href}>
+          <a href={credit.href} target="_blank" rel="noreferrer">{credit.by}</a>,{" "}
+        </span>
+      ))}
+      <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>
+    </p>
   );
 }
