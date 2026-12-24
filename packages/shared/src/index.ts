@@ -6,3 +6,4 @@ export * from "./website.js";
 export * from "./auth.js";
 export * from "./admin.js";
 export * from "./courses.js";
+export * from "./enrollments.js";
