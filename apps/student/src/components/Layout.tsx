@@ -13,6 +13,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const links: { href: string; label: string; icon: IconName }[] = [
     { href: "/", label: t.myCourses, icon: "book" },
     { href: "/catalog", label: t.catalog, icon: "search" },
+    { href: "/payments", label: t.payments, icon: "wallet" },
     { href: "/account", label: t.account, icon: "user" },
   ];
 
