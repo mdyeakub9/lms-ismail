@@ -37,6 +37,7 @@ export function FormModal({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
     const result = onSubmit(new FormData(event.currentTarget));
     if (typeof result === "string") return setError(result);
     setError("");
@@ -50,7 +51,8 @@ export function FormModal({
         {children}
         <Alert>{error}</Alert>
         <div className="modal-actions">
-          <Button type="submit" className={submitClassName} disabled={busy}>{submitLabel}</Button>
+          {/* Not "disabled": the browser would take the focus away, and an error needs it here. */}
+          <Button type="submit" className={submitClassName} aria-disabled={busy}>{submitLabel}</Button>
           <Button onClick={onClose}>{cancelLabel}</Button>
         </div>
       </form>

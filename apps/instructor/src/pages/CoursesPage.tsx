@@ -1,6 +1,6 @@
 import { CourseStatusSchema, COURSE_TEXT_LIMITS, type CourseDetail, type CourseListItem, type CourseStatus, type Page } from "@lms/shared";
-import { Alert, Button, Card, Cover, Field, PageHeader, Pager, Tabs, TextArea } from "@lms/ui";
-import { useState, type FormEvent } from "react";
+import { Alert, Button, Card, Cover, Field, FormModal, PageHeader, Pager, Tabs, TextArea } from "@lms/ui";
+import { useState } from "react";
 import { formatDate, StatusBadge } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
@@ -44,9 +44,9 @@ export function CoursesPage() {
         title={text.courses.title}
         count={data?.total}
         help={text.courses.help}
-        actions={showForm ? null : <Button className="primary" icon="plus" onClick={() => setShowForm(true)}>{text.courses.newCourse}</Button>}
+        actions={<Button className="primary" icon="plus" onClick={() => setShowForm(true)}>{text.courses.newCourse}</Button>}
       />
-      {showForm ? <NewCourseForm onCancel={() => setShowForm(false)} /> : null}
+      {showForm ? <NewCourseForm onClose={() => setShowForm(false)} /> : null}
       <Tabs label={text.courses.filterLabel} value={status ?? ""} options={STATUS_TABS} onChange={(next) => go({ status: next || undefined })} />
       <Alert>{error}</Alert>
       {data && data.items.length === 0 ? (
@@ -81,40 +81,31 @@ export function CoursesPage() {
   );
 }
 
-function NewCourseForm({ onCancel }: { onCancel: () => void }) {
+function NewCourseForm({ onClose }: { onClose: () => void }) {
   const { api } = useSession();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setBusy(true);
-    setError("");
+  const onSubmit = (form: FormData) =>
     api
       .post<CourseDetail>("/instructor/courses", {
         title: String(form.get("title") ?? ""),
         summary: String(form.get("summary") ?? ""),
         description: String(form.get("description") ?? ""),
       })
-      .then((course) => navigate(`/courses/${course.id}`))
-      .catch((e: unknown) => {
-        setError(errorText(e));
-        setBusy(false);
-      });
-  };
+      .then((course) => navigate(`/courses/${course.id}`));
 
   return (
-    <Card title={text.courses.newCourse}>
-      <Alert>{error}</Alert>
-      <form onSubmit={onSubmit}>
-        <CourseFields />
-        <div className="actions">
-          <Button type="submit" className="primary" disabled={busy}>{text.courses.create}</Button>
-          <Button type="button" onClick={onCancel}>{text.common.cancel}</Button>
-        </div>
-      </form>
-    </Card>
+    <FormModal
+      size="wide"
+      title={text.courses.newCourse}
+      closeLabel={text.common.close}
+      cancelLabel={text.common.cancel}
+      submitLabel={text.courses.create}
+      errorText={errorText}
+      onSubmit={onSubmit}
+      onClose={onClose}
+    >
+      <CourseFields />
+    </FormModal>
   );
 }
 
@@ -130,7 +121,6 @@ export function CourseFields({ course }: { course?: Pick<CourseDetail, "title" |
         maxLength={COURSE_TEXT_LIMITS.courseTitle.max}
         defaultValue={course?.title}
         hint={text.courses.courseTitleHint}
-        autoFocus
       />
       <Field
         label={text.courses.summary}

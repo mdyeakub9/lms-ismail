@@ -6,10 +6,9 @@ import {
   type LessonView,
   type NotReadyResponse,
   type SectionView,
-  type SubmitProblem,
 } from "@lms/shared";
-import { Alert, Badge, Button, Card, Field, Icon, IconButton, PageHeader, TextArea } from "@lms/ui";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { Alert, Badge, Button, Card, Field, FormModal, Icon, IconButton, Modal, PageHeader, TextArea, useToast } from "@lms/ui";
+import { useState, type ReactNode } from "react";
 import { Sortable } from "../components/Sortable.js";
 import { ConfirmButton, formatDate, PlainText, StatusBadge } from "../components/ui.js";
 import { VideoPreview } from "../components/VideoPreview.js";
@@ -25,39 +24,43 @@ import { CourseFields } from "./CoursesPage.js";
 // drag-and-drop order and YouTube preview), submit for review, delete.
 // The API checks every rule again; this page only hides what it refuses.
 
-type Act = (work: (api: ApiClient) => Promise<CourseDetail | void>) => Promise<boolean>;
+type Work = (api: ApiClient) => Promise<CourseDetail | void>;
+interface Actions {
+  /** Changes the course and says so in a toast. A form in a modal shows the error itself. */
+  save: (work: Work, done: string) => Promise<void>;
+  /** The same for an action without a form: an error is a toast too. */
+  act: (work: Work, done?: string) => void;
+}
 
 export function CoursePage({ id }: { id: string }) {
   const { api } = useSession();
+  const toast = useToast();
   const base = `/instructor/courses/${id}`;
   const { data: course, error, setData, reload } = useLoad(id, () => api.get<CourseDetail>(base));
-  const [actionError, setActionError] = useState("");
-  const [problems, setProblems] = useState<SubmitProblem[]>([]);
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const act: Act = async (work) => {
+  const change = async (work: Work, done?: string) => {
     setBusy(true);
-    setActionError("");
-    setProblems([]);
-    setNotice("");
     try {
       const next = await work(api);
       if (next) setData(next);
-      return true;
+      if (done) toast.success(done);
     } catch (e) {
-      if (e instanceof ApiError && e.code === "not_ready") {
-        setProblems((e.body as NotReadyResponse).problems);
-      } else {
-        setActionError(errorText(e));
-        // The course changed elsewhere (other tab, admin): show the current state.
-        if (e instanceof ApiError && (e.code === "invalid_order" || e.code === "course_in_review" || e.code === "invalid_status")) reload();
-      }
-      return false;
+      // The course changed elsewhere (other tab, admin): show the current state.
+      if (e instanceof ApiError && (e.code === "invalid_order" || e.code === "course_in_review" || e.code === "invalid_status")) reload();
+      throw e;
     } finally {
       setBusy(false);
     }
   };
+  const actions: Actions = {
+    save: change,
+    act: (work, done) => {
+      toast.clear();
+      change(work, done).catch((e: unknown) => toast.error(actionError(e)));
+    },
+  };
+  const { act } = actions;
 
   if (error) return <Alert>{error}</Alert>;
   if (!course) return <p className="muted">{text.common.loading}</p>;
@@ -79,13 +82,7 @@ export function CoursePage({ id }: { id: string }) {
               label={text.course.submit}
               question={text.course.confirmSubmit}
               disabled={busy}
-              onConfirm={() =>
-                void act(async (a) => {
-                  const next = await a.post<CourseDetail>(`${base}/submit`);
-                  setNotice(text.course.submitted);
-                  return next;
-                })
-              }
+              onConfirm={() => act((a) => a.post<CourseDetail>(`${base}/submit`), text.course.submitted)}
             />
           ) : locked ? (
             <ConfirmButton
@@ -93,7 +90,7 @@ export function CoursePage({ id }: { id: string }) {
               label={text.course.cancelSubmission}
               question={text.course.confirmCancel}
               disabled={busy}
-              onConfirm={() => void act((a) => a.post<CourseDetail>(`${base}/cancel-submission`))}
+              onConfirm={() => act((a) => a.post<CourseDetail>(`${base}/cancel-submission`), text.course.submissionCancelled)}
             />
           ) : null
         }
@@ -107,22 +104,12 @@ export function CoursePage({ id }: { id: string }) {
       ) : null}
       {locked ? <Alert kind="info">{text.course.inReviewNote}</Alert> : null}
       {course.status === "PUBLISHED" ? <Alert kind="info">{text.course.publishedNote}</Alert> : null}
-      <Alert>{actionError}</Alert>
-      <Alert kind="success">{notice}</Alert>
-      {problems.length > 0 ? (
-        <Alert>
-          {text.course.notReady}
-          <ul>
-            {problems.map((p) => <li key={p}>{text.course.problems[p]}</li>)}
-          </ul>
-        </Alert>
-      ) : null}
 
       <div className="with-aside">
-        <ContentCard course={course} locked={locked} busy={busy} act={act} base={base} />
+        <ContentCard course={course} locked={locked} busy={busy} actions={actions} base={base} />
         <div className="stack">
           {canSubmit ? <ReadyCard course={course} /> : null}
-          <DetailsCard course={course} locked={locked} busy={busy} act={act} base={base} />
+          <DetailsCard course={course} locked={locked} busy={busy} actions={actions} base={base} />
           {!locked ? (
             <Card title={text.course.deleteTitle}>
               {course.everPublished ? (
@@ -134,10 +121,10 @@ export function CoursePage({ id }: { id: string }) {
                   question={text.course.confirmDeleteCourse}
                   disabled={busy}
                   onConfirm={() =>
-                    void act(async (a) => {
+                    act(async (a) => {
                       await a.delete(base);
                       navigate("/", { replace: true });
-                    })
+                    }, text.course.deleted)
                   }
                 />
               )}
@@ -147,6 +134,13 @@ export function CoursePage({ id }: { id: string }) {
       </div>
     </>
   );
+}
+
+/** A refused submission says what is missing; the "before you submit" card shows the same points. */
+function actionError(error: unknown): string {
+  if (!(error instanceof ApiError && error.code === "not_ready")) return errorText(error);
+  const { problems } = error.body as NotReadyResponse;
+  return [text.course.notReady, ...problems.map((problem) => text.course.problems[problem])].join(" ");
 }
 
 /** What is still missing before the course can be submitted. The API makes the same checks again. */
@@ -177,52 +171,50 @@ interface PartProps {
   course: CourseDetail;
   locked: boolean;
   busy: boolean;
-  act: Act;
+  actions: Actions;
   base: string;
 }
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "");
 
-function DetailsCard({ course, locked, busy, act, base }: PartProps) {
+/** A form in a modal with this portal's fixed texts. */
+function SaveModal(props: { title: string; size?: "wide"; onSubmit: (form: FormData) => Promise<void> | string; onClose: () => void; children: ReactNode }) {
+  return <FormModal closeLabel={text.common.close} cancelLabel={text.common.cancel} submitLabel={text.common.save} errorText={errorText} {...props} />;
+}
+
+function DetailsCard({ course, locked, actions: { save }, base }: PartProps) {
   const [editing, setEditing] = useState(false);
 
-  const onSave = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void act((a) =>
-      a.patch<CourseDetail>(base, { title: field(form, "title"), summary: field(form, "summary"), description: field(form, "description") }),
-    ).then((ok) => ok && setEditing(false));
+  const onSave = async (form: FormData) => {
+    await save(
+      (a) => a.patch<CourseDetail>(base, { title: field(form, "title"), summary: field(form, "summary"), description: field(form, "description") }),
+      text.course.saved,
+    );
+    setEditing(false);
   };
 
   return (
     <Card
       title={text.course.detailsTitle}
-      actions={!locked && !editing ? <IconButton icon="edit" label={text.course.editDetails} onClick={() => setEditing(true)} /> : null}
+      actions={!locked ? <IconButton icon="edit" label={text.course.editDetails} onClick={() => setEditing(true)} /> : null}
     >
+      <PlainText value={course.summary} empty={text.course.noSummary} />
+      <PlainText value={course.description} empty={text.course.noDescription} />
       {editing ? (
-        <form onSubmit={onSave}>
+        <SaveModal size="wide" title={text.course.editDetails} onSubmit={onSave} onClose={() => setEditing(false)}>
           <CourseFields course={course} />
-          <div className="actions">
-            <Button type="submit" className="primary" disabled={busy}>{text.common.save}</Button>
-            <Button onClick={() => setEditing(false)}>{text.common.cancel}</Button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <PlainText value={course.summary} empty={text.course.noSummary} />
-          <PlainText value={course.description} empty={text.course.noDescription} />
-        </>
-      )}
+        </SaveModal>
+      ) : null}
     </Card>
   );
 }
 
-function ContentCard({ course, locked, busy, act, base }: PartProps) {
-  const onAddSection = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formEl = event.currentTarget;
-    const title = field(new FormData(formEl), "title");
-    void act((a) => a.post<CourseDetail>(`${base}/sections`, { title })).then((ok) => ok && formEl.reset());
+function ContentCard({ course, locked, busy, actions, base }: PartProps) {
+  const [adding, setAdding] = useState(false);
+
+  const onAdd = async (form: FormData) => {
+    await actions.save((a) => a.post<CourseDetail>(`${base}/sections`, { title: field(form, "title") }), text.course.added);
+    setAdding(false);
   };
 
   return (
@@ -233,19 +225,25 @@ function ContentCard({ course, locked, busy, act, base }: PartProps) {
         className="sections"
         items={course.sections}
         disabled={locked || busy}
-        onReorder={(sectionIds) => void act((a) => a.put<CourseDetail>(`${base}/section-order`, { sectionIds }))}
+        onReorder={(sectionIds) => actions.act((a) => a.put<CourseDetail>(`${base}/section-order`, { sectionIds }))}
       >
         {(section, controls) => (
-          <SectionBlock section={section} sections={course.sections} controls={controls} locked={locked} busy={busy} act={act} base={base} />
+          <SectionBlock section={section} sections={course.sections} controls={controls} locked={locked} busy={busy} actions={actions} base={base} />
         )}
       </Sortable>
       {!locked ? (
-        <form className="inline-form" onSubmit={onAddSection}>
-          <Field label={text.course.sectionTitle} name="title" required maxLength={COURSE_TEXT_LIMITS.itemTitle.max} />
-          <Button type="submit" icon="plus" disabled={busy}>{text.course.addSection}</Button>
-        </form>
+        <Button icon="plus" onClick={() => setAdding(true)}>{text.course.addSection}</Button>
       ) : null}
+      {adding ? <SectionModal title={text.course.addSection} onSubmit={onAdd} onClose={() => setAdding(false)} /> : null}
     </Card>
+  );
+}
+
+function SectionModal({ value, ...modal }: { title: string; value?: string; onSubmit: (form: FormData) => Promise<void>; onClose: () => void }) {
+  return (
+    <SaveModal {...modal}>
+      <Field label={text.course.sectionTitle} name="title" required maxLength={COURSE_TEXT_LIMITS.itemTitle.max} defaultValue={value} />
+    </SaveModal>
   );
 }
 
@@ -255,7 +253,7 @@ function SectionBlock({
   controls,
   locked,
   busy,
-  act,
+  actions,
   base,
 }: {
   section: SectionView;
@@ -263,33 +261,28 @@ function SectionBlock({
   controls: ReactNode;
   locked: boolean;
   busy: boolean;
-  act: Act;
+  actions: Actions;
   base: string;
 }) {
   const [renaming, setRenaming] = useState(false);
   const [adding, setAdding] = useState(false);
   const sectionPath = `${base}/sections/${section.id}`;
 
-  const onRename = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const title = field(new FormData(event.currentTarget), "title");
-    void act((a) => a.patch<CourseDetail>(sectionPath, { title })).then((ok) => ok && setRenaming(false));
+  const onRename = async (form: FormData) => {
+    await actions.save((a) => a.patch<CourseDetail>(sectionPath, { title: field(form, "title") }), text.course.saved);
+    setRenaming(false);
+  };
+  const onAddLesson = async (body: LessonBody) => {
+    await actions.save((a) => a.post<CourseDetail>(`${sectionPath}/lessons`, body), text.course.added);
+    setAdding(false);
   };
 
   return (
     <div className="section">
       <div className="section-head">
         {controls}
-        {renaming ? (
-          <form className="inline-form grow" onSubmit={onRename}>
-            <Field label={text.course.sectionTitle} name="title" required maxLength={COURSE_TEXT_LIMITS.itemTitle.max} defaultValue={section.title} autoFocus />
-            <Button type="submit" className="primary" disabled={busy}>{text.common.save}</Button>
-            <Button onClick={() => setRenaming(false)}>{text.common.cancel}</Button>
-          </form>
-        ) : (
-          <h3 className="grow">{section.title}</h3>
-        )}
-        {!locked && !renaming ? (
+        <h3 className="grow">{section.title}</h3>
+        {!locked ? (
           <span className="actions">
             <IconButton icon="edit" label={text.course.renameSection} onClick={() => setRenaming(true)} />
             <ConfirmButton
@@ -298,7 +291,7 @@ function SectionBlock({
               label={text.course.deleteSection}
               question={text.course.confirmDeleteSection(section.lessons.length)}
               disabled={busy}
-              onConfirm={() => void act((a) => a.delete<CourseDetail>(sectionPath))}
+              onConfirm={() => actions.act((a) => a.delete<CourseDetail>(sectionPath), text.course.deleted)}
             />
           </span>
         ) : null}
@@ -309,24 +302,16 @@ function SectionBlock({
         className="lessons"
         items={section.lessons}
         disabled={locked || busy}
-        onReorder={(lessonIds) => void act((a) => a.put<CourseDetail>(`${sectionPath}/lesson-order`, { lessonIds }))}
+        onReorder={(lessonIds) => actions.act((a) => a.put<CourseDetail>(`${sectionPath}/lesson-order`, { lessonIds }))}
       >
         {(lesson, lessonControls) => (
-          <LessonRow lesson={lesson} section={section} sections={sections} controls={lessonControls} locked={locked} busy={busy} act={act} base={base} />
+          <LessonRow lesson={lesson} section={section} sections={sections} controls={lessonControls} locked={locked} busy={busy} actions={actions} base={base} />
         )}
       </Sortable>
 
-      {!locked ? (
-        adding ? (
-          <LessonForm
-            busy={busy}
-            onCancel={() => setAdding(false)}
-            onSave={(body) => act((a) => a.post<CourseDetail>(`${sectionPath}/lessons`, body)).then((ok) => ok && setAdding(false))}
-          />
-        ) : (
-          <Button className="quiet" icon="plus" onClick={() => setAdding(true)}>{text.course.addLesson}</Button>
-        )
-      ) : null}
+      {!locked ? <Button className="quiet" icon="plus" onClick={() => setAdding(true)}>{text.course.addLesson}</Button> : null}
+      {adding ? <LessonForm onSave={onAddLesson} onClose={() => setAdding(false)} /> : null}
+      {renaming ? <SectionModal title={text.course.renameSection} value={section.title} onSubmit={onRename} onClose={() => setRenaming(false)} /> : null}
     </div>
   );
 }
@@ -338,7 +323,7 @@ function LessonRow({
   controls,
   locked,
   busy,
-  act,
+  actions,
   base,
 }: {
   lesson: LessonView;
@@ -347,25 +332,17 @@ function LessonRow({
   controls: ReactNode;
   locked: boolean;
   busy: boolean;
-  act: Act;
+  actions: Actions;
   base: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [preview, setPreview] = useState(false);
   const lessonPath = `${base}/lessons/${lesson.id}`;
 
-  if (editing) {
-    return (
-      <LessonForm
-        lesson={lesson}
-        sectionId={section.id}
-        sections={sections}
-        busy={busy}
-        onCancel={() => setEditing(false)}
-        onSave={(body) => act((a) => a.patch<CourseDetail>(lessonPath, body)).then((ok) => ok && setEditing(false))}
-      />
-    );
-  }
+  const onSave = async (body: LessonBody) => {
+    await actions.save((a) => a.patch<CourseDetail>(lessonPath, body), text.course.saved);
+    setEditing(false);
+  };
 
   return (
     <div className="lesson">
@@ -377,7 +354,7 @@ function LessonRow({
         </span>
         <span className="actions">
           {lesson.videoId ? (
-            <IconButton icon="play" label={preview ? text.course.hidePreview : text.course.preview} aria-expanded={preview} onClick={() => setPreview((p) => !p)} />
+            <IconButton icon="play" label={text.course.preview} onClick={() => setPreview(true)} />
           ) : null}
           {!locked ? (
             <>
@@ -388,14 +365,19 @@ function LessonRow({
                 label={text.course.deleteLesson}
                 question={text.course.confirmDeleteLesson}
                 disabled={busy}
-                onConfirm={() => void act((a) => a.delete<CourseDetail>(lessonPath))}
+                onConfirm={() => actions.act((a) => a.delete<CourseDetail>(lessonPath), text.course.deleted)}
               />
             </>
           ) : null}
         </span>
       </div>
       {lesson.notes ? <PlainText value={lesson.notes} empty="" /> : null}
-      {preview && lesson.videoId ? <VideoPreview videoId={lesson.videoId} title={lesson.title} /> : null}
+      {preview && lesson.videoId ? (
+        <Modal size="wide" title={lesson.title} closeLabel={text.common.close} onClose={() => setPreview(false)}>
+          <VideoPreview videoId={lesson.videoId} title={lesson.title} />
+        </Modal>
+      ) : null}
+      {editing ? <LessonForm lesson={lesson} sectionId={section.id} sections={sections} onSave={onSave} onClose={() => setEditing(false)} /> : null}
     </div>
   );
 }
@@ -411,36 +393,29 @@ function LessonForm({
   lesson,
   sectionId,
   sections,
-  busy,
   onSave,
-  onCancel,
+  onClose,
 }: {
   lesson?: LessonView;
   sectionId?: string;
   sections?: SectionView[];
-  busy: boolean;
-  onSave: (body: LessonBody) => Promise<unknown>;
-  onCancel: () => void;
+  onSave: (body: LessonBody) => Promise<void>;
+  onClose: () => void;
 }) {
   const [video, setVideo] = useState(lesson?.videoId ?? "");
-  const [videoError, setVideoError] = useState("");
   const videoId = video.trim() ? parseYouTubeVideoId(video) : null;
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (video.trim() && !videoId) return setVideoError(text.course.videoInvalid);
-    setVideoError("");
-    const form = new FormData(event.currentTarget);
+  const onSubmit = (form: FormData) => {
+    if (video.trim() && !videoId) return text.course.videoInvalid;
     const body: LessonBody = { title: field(form, "title"), video: videoId, notes: field(form, "notes") };
     const target = field(form, "sectionId");
     if (lesson && target && target !== sectionId) body.sectionId = target;
-    void onSave(body);
+    return onSave(body);
   };
 
   return (
-    <form className="lesson-form" onSubmit={onSubmit}>
-      <h4>{lesson ? text.course.editLesson : text.course.addLesson}</h4>
-      <Field label={text.course.lessonTitle} name="title" required maxLength={COURSE_TEXT_LIMITS.itemTitle.max} defaultValue={lesson?.title} autoFocus />
+    <SaveModal size="wide" title={lesson ? text.course.editLesson : text.course.addLesson} onSubmit={onSubmit} onClose={onClose}>
+      <Field label={text.course.lessonTitle} name="title" required maxLength={COURSE_TEXT_LIMITS.itemTitle.max} defaultValue={lesson?.title} />
       <Field
         label={text.course.video}
         name="video"
@@ -448,9 +423,8 @@ function LessonForm({
         onChange={(e) => setVideo(e.target.value)}
         maxLength={300}
         hint={text.course.videoHint}
-        aria-invalid={videoError ? true : undefined}
+        aria-invalid={video.trim() && !videoId ? true : undefined}
       />
-      <Alert>{videoError}</Alert>
       {videoId ? <VideoPreview videoId={videoId} title={lesson?.title ?? ""} /> : null}
       <TextArea label={text.course.notes} name="notes" maxLength={COURSE_TEXT_LIMITS.notes} defaultValue={lesson?.notes} hint={text.course.notesHint} rows={3} />
       {lesson && sections && sections.length > 1 ? (
@@ -461,10 +435,6 @@ function LessonForm({
           </select>
         </div>
       ) : null}
-      <div className="actions">
-        <Button type="submit" className="primary" disabled={busy}>{text.common.save}</Button>
-        <Button onClick={onCancel}>{text.common.cancel}</Button>
-      </div>
-    </form>
+    </SaveModal>
   );
 }

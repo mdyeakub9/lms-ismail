@@ -68,7 +68,7 @@ button, .button {
   gap: 0.5rem;
 }
 button:hover:not(:disabled), .button:hover { background: #f0f4f1; color: var(--text); }
-button:disabled { opacity: 0.55; cursor: default; }
+button:disabled, button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 button.primary, .button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
 button.primary:hover:not(:disabled), .button.primary:hover { background: var(--brand-dark); color: #fff; }
 button.danger { color: var(--danger); border-color: var(--danger-line); }
