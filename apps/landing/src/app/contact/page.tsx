@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { ContactList, hasContact } from "@lms/ui/website";
 import { notFound } from "next/navigation";
-import { ContactList, PageHead, hasContact } from "../../components/site";
+import { PageHead } from "../../components/site";
 import { getContent } from "../../lib/api";
 import { t } from "../../lib/messages";
 

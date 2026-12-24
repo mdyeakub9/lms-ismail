@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
+import { hasContact } from "@lms/ui/website";
 import { connection } from "next/server";
-import { hasContact } from "../components/site";
 import { getContent, sitemapIds } from "../lib/api";
 import { siteUrl } from "../lib/config";
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { CourseGrid, Icon } from "@lms/ui/website";
 import Link from "next/link";
-import { Icon } from "../../components/art";
-import { CourseGrid, PageHead, Pager, Unavailable } from "../../components/site";
+import { PageHead, PageLink, Pager, Unavailable } from "../../components/site";
 import { listCourses } from "../../lib/api";
 import { t } from "../../lib/messages";
 import { listHref, pageOf, searchOf } from "../../lib/query";
@@ -26,7 +26,7 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
         </form>
         {q ? <p>{t.results(total, q)} · <Link href="/courses" prefetch={false}>{t.clearSearch}</Link></p> : null}
       </PageHead>
-      {items.length > 0 ? <CourseGrid courses={items} /> : <p className="empty">{q ? t.noResults : t.noCourses}</p>}
+      {items.length > 0 ? <CourseGrid courses={items} Link={PageLink} /> : <p className="empty">{q ? t.noResults : t.noCourses}</p>}
       <Pager page={page} pages={Math.ceil(total / pageSize)} href={(n) => listHref("/courses", n, q)} />
     </div>
   );

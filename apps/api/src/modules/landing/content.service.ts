@@ -11,9 +11,10 @@ import { HttpError } from "../../lib/errors.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import { writeAudit } from "../audit/index.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
+import { fromFirstVersion } from "./first-version.js";
 import { countWrite } from "./write-limit.js";
 
-// The website's texts: one draft and one published version (REQ-API-030, 031).
+// The website's texts: one draft and one published version (REQ-API-030, 031, 033).
 
 const KEY = "landing";
 
@@ -22,7 +23,7 @@ const changedMeanwhile = () => new HttpError(409, "version_conflict");
 
 /** Stored JSON back to typed content; anything unreadable counts as not there. */
 function read(json: unknown): WebsiteContent | null {
-  const parsed = WebsiteContentSchema.safeParse(json);
+  const parsed = WebsiteContentSchema.safeParse(fromFirstVersion(json));
   return parsed.success ? parsed.data : null;
 }
 
@@ -53,10 +54,11 @@ export async function getWebsite(ctx: AuthContext): Promise<AdminWebsiteResponse
   return toAdmin(await load(ctx));
 }
 
-/** Only the published texts; a draft is never returned (REQ-API-032). */
+/** Only the published texts; a draft or a hidden section is never returned (REQ-API-032, 033). */
 export async function getPublicWebsite(ctx: AuthContext): Promise<PublicWebsiteResponse> {
   const row = await ctx.db.websiteContent.findUnique({ where: { key: KEY }, select: { published: true } });
-  return { content: read(row?.published) };
+  const content = read(row?.published);
+  return { content: content && { ...content, sections: content.sections.filter((section) => !section.hidden) } };
 }
 
 /** Creates the row for the first save or publish; two at once cannot both win. */

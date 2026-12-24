@@ -1,10 +1,11 @@
-import "@fontsource-variable/figtree/wght.css";
+import "@lms/ui/website.css";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
-import { Footer, Header } from "../components/site";
+import { Footer, Header } from "@lms/ui/website";
+import { PageLink } from "../components/site";
 import { getContent } from "../lib/api";
-import { siteUrl } from "../lib/config";
+import { loginUrl, registerUrl, siteUrl } from "../lib/config";
 import { t } from "../lib/messages";
 import "./globals.css";
 
@@ -25,11 +26,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const content = await getContent();
   return (
     <html lang="en">
-      <body>
+      <body className={`theme-${content.theme}`}>
         <a className="skip" href="#content">{t.skip}</a>
-        <Header content={content} />
+        <Header content={content} Link={PageLink} loginUrl={loginUrl()} registerUrl={registerUrl()} />
         <main id="content">{children}</main>
-        <Footer content={content} />
+        <Footer content={content} Link={PageLink} />
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { NoticeList, PageHead, Pager, Unavailable } from "../../components/site";
+import { NoticeList } from "@lms/ui/website";
+import { PageHead, PageLink, Pager, Unavailable } from "../../components/site";
 import { listNotices } from "../../lib/api";
 import { t } from "../../lib/messages";
 import { listHref, pageOf } from "../../lib/query";
@@ -15,7 +16,7 @@ export default async function NoticesPage({ searchParams }: PageProps<"/notices"
   return (
     <div className="wrap page narrow">
       <PageHead title={t.notices} intro={t.noticesIntro} />
-      {items.length > 0 ? <NoticeList notices={items} /> : <p className="empty">{t.noNotices}</p>}
+      {items.length > 0 ? <NoticeList notices={items} Link={PageLink} /> : <p className="empty">{t.noNotices}</p>}
       <Pager page={page} pages={Math.ceil(total / pageSize)} href={(n) => listHref("/notices", n)} />
     </div>
   );

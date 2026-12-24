@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./website": "./src/website/index.ts",
+    "./website.css": "./src/website/website.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -19,6 +21,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource-variable/figtree": "^5.3.1"
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@lms/shared": "workspace:*"
   }
 }

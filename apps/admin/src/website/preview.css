@@ -1,0 +1,9 @@
+/* The preview frame of the website builder (REQ-ADM-032): the website's own styles, and the marks for its parts. */
+@import "@lms/ui/website.css";
+[data-part] { cursor: pointer; }
+[data-part]:hover { outline: 2px dashed #f4b740; outline-offset: -2px; }
+[data-part][data-selected] { outline: 4px solid #f4b740; outline-offset: -4px; }
+/* The frame scrolls to a chosen part. */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.site { display: contents; }

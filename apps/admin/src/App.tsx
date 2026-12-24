@@ -10,7 +10,6 @@ import { CoursesPage } from "./pages/CoursesPage.js";
 import { DashboardPage } from "./pages/DashboardPage.js";
 import { ImportPage } from "./pages/ImportPage.js";
 import { LoginPage } from "./pages/LoginPage.js";
-import { NoticePage } from "./pages/NoticePage.js";
 import { NoticesPage } from "./pages/NoticesPage.js";
 import { ForgotPasswordPage, TokenPasswordPage } from "./pages/PasswordPages.js";
 import { PaymentDetailPage } from "./pages/PaymentDetailPage.js";
@@ -56,9 +55,6 @@ function route(path: string, superAdmin: boolean) {
 
   if (path === "/website") return <WebsitePage />;
   if (path === "/notices") return <NoticesPage />;
-  if (path === "/notices/new") return <NoticePage key="new" id={null} />;
-  const notice = match("/notices/:id", path);
-  if (notice?.id && UuidSchema.safeParse(notice.id).success) return <NoticePage key={notice.id} id={notice.id} />;
 
   const list = match("/:page", path);
   if (list?.page && isRolePage(list.page) && (list.page !== "admins" || superAdmin)) {

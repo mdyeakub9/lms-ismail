@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { Cover, Icon } from "@lms/ui/website";
 import { notFound } from "next/navigation";
-import { Cover, Icon } from "../../../components/art";
 import { Unavailable } from "../../../components/site";
 import { getCourse } from "../../../lib/api";
 import { enrollUrl } from "../../../lib/config";
