@@ -20,6 +20,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import type { Role } from "../../generated/prisma/enums.js";
 import { writeAudit } from "../audit/index.js";
 import { courseCounts } from "../courses/index.js";
+import { paymentTotals } from "../payments/index.js";
 import { sendInvitation, type AuthContext, type AuthInfo } from "../auth/index.js";
 import { parseStudentCsv } from "./csv.js";
 
@@ -102,7 +103,7 @@ async function loadManageable(ctx: AuthContext, actor: AuthInfo, id: string): Pr
 export async function dashboard(ctx: AuthContext): Promise<DashboardResponse> {
   const count = (role: Role, status: AccountStatus) =>
     ctx.db.user.count({ where: { role, deletedAt: null, ...statusWhere(status) } });
-  const [sa, sb, si, ia, ib, ii, courses] = await Promise.all([
+  const [sa, sb, si, ia, ib, ii, courses, payments] = await Promise.all([
     count("STUDENT", "active"),
     count("STUDENT", "blocked"),
     count("STUDENT", "invited"),
@@ -110,11 +111,13 @@ export async function dashboard(ctx: AuthContext): Promise<DashboardResponse> {
     count("INSTRUCTOR", "blocked"),
     count("INSTRUCTOR", "invited"),
     courseCounts(ctx.db),
+    paymentTotals(ctx),
   ]);
   return {
     students: { active: sa, blocked: sb, invited: si },
     instructors: { active: ia, blocked: ib, invited: ii },
     courses,
+    payments,
   };
 }
 

@@ -238,7 +238,7 @@ describe("lists, details and dashboard (REQ-ADM-014, 015, 018)", () => {
     const after = (await as(t, admin.token).get("/admin/dashboard")).body;
     expect(after.students.active).toBe(before.students.active + 1);
     expect(after.instructors.invited).toBe(before.instructors.invited + 1);
-    expect(Object.keys(after).sort()).toEqual(["courses", "instructors", "students"]);
+    expect(Object.keys(after).sort()).toEqual(["courses", "instructors", "payments", "students"]);
   });
 });
 

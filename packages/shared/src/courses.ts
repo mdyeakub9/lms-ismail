@@ -22,7 +22,7 @@ function hasControlChars(text: string, multiLine: boolean): boolean {
 }
 
 /** One line of text (titles), trimmed. */
-const singleLine = (min: number, max: number) =>
+export const singleLine = (min: number, max: number) =>
   z
     .string()
     .trim()
@@ -31,7 +31,7 @@ const singleLine = (min: number, max: number) =>
     .refine((s) => !hasControlChars(s, false));
 
 /** Plain text with line breaks (descriptions, notes), trimmed. */
-const multiLine = (max: number) =>
+export const multiLine = (max: number) =>
   z
     .string()
     .transform((s) => s.replace(/\r\n?/g, "\n").trim())
