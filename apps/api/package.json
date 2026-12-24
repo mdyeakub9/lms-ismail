@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "postinstall": "prisma generate",
-    "dev": "tsx watch --conditions=development --env-file-if-exists=../../.env src/server.ts",
+    "dev": "node --watch --watch-preserve-output --conditions=development --env-file-if-exists=../../.env --import tsx src/server.ts",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
