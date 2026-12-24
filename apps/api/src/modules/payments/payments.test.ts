@@ -294,11 +294,11 @@ describe("prices, methods and income (REQ-API-044, 045)", () => {
     const boss = await login("SUPER_ADMIN");
     const made = await boss.api.post("/admin/payment-methods", { name: "Bank", instructions: "Account 998877" });
     expect(made.status).toBe(201);
-    const items = made.body.items as { id: string; name: string; instructions: string }[];
-    const mine = items[items.length - 1]?.instructions === "Account 998877" ? items[items.length - 1] : items.find((m) => m.instructions === "Account 998877");
-    const id = mine?.id ?? "";
-    const off = await boss.api.patch(`/admin/payment-methods/${id}`, { active: false, instructions: "Account 112233" });
-    expect(off.body.items.find((m: { id: string }) => m.id === id)).toMatchObject({ active: false, instructions: "Account 112233" });
+    expect(Object.keys(made.body.items[0]).sort()).toEqual(["active", "id", "instructions", "name"]);
+    // Read from the database: the shared test database can hold more methods than one answer lists.
+    const { id } = await t.db.paymentMethod.findFirstOrThrow({ where: { instructions: "Account 998877" }, orderBy: { createdAt: "desc" } });
+    expect((await boss.api.patch(`/admin/payment-methods/${id}`, { active: false, instructions: "Account 112233" })).status).toBe(200);
+    expect(await t.db.paymentMethod.findUnique({ where: { id } })).toMatchObject({ name: "Bank", active: false, instructions: "Account 112233" });
     expect((await boss.api.patch(`/admin/payment-methods/${id}`, {})).status).toBe(400);
     expect((await boss.api.patch(`/admin/payment-methods/${ZERO}`, { active: true })).status).toBe(404);
     expect((await boss.api.put("/admin/payment-method-order", { methodIds: [id, id] })).body).toEqual({ error: "invalid_order" });
