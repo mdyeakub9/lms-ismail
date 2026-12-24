@@ -1,4 +1,4 @@
-// Phase 1 tables (REQ-API-007), Phase 2 invitations (REQ-API-017), Phase 3 courses (REQ-API-019) and Phase 4 enrollment (REQ-API-023). The rest of REQ-API-003 is still draft.
+// Phase 1 tables (REQ-API-007), Phase 2 invitations (REQ-API-017), Phase 3 courses (REQ-API-019) and Phase 4 enrollment (REQ-API-023). Payments: REQ-API-040. The rest of REQ-API-003 is still draft.
 // All IDs are UUIDs (REQ-GLB-SEC-005). Secrets are stored only as hashes or encrypted.
 
 generator client {
@@ -86,6 +86,17 @@ enum AuditAction {
   // Phase 4 enrollment (REQ-API-024)
   STUDENT_ENROLLED
   ENROLLMENT_REMOVED
+  // Payments (REQ-API-045). Details hold IDs and amounts only, never transaction IDs.
+  COURSE_PRICE_CHANGED
+  PAYMENT_METHOD_CREATED
+  PAYMENT_METHOD_UPDATED
+  PAYMENT_METHODS_REORDERED
+  PAYMENT_SENT
+  PAYMENT_CANCELLED
+  PAYMENT_CONFIRMED
+  PAYMENT_REJECTED
+  PAYMENT_RECORDED
+  PAYMENT_REFUNDED
 }
 
 model User {
@@ -120,6 +131,10 @@ model User {
   enrollments      Enrollment[]     @relation("EnrolledStudent")
   enrollmentsGiven Enrollment[]     @relation("EnrolledBy")
   lessonProgress   LessonProgress[]
+
+  payments         Payment[] @relation("StudentPayments")
+  paymentsDecided  Payment[] @relation("DecidedPayments")
+  paymentsRefunded Payment[] @relation("RefundedPayments")
 
   @@index([role])
   @@index([role, createdAt])
@@ -263,6 +278,8 @@ model Course {
   /// Reason of the last "send back" or "unpublish" (REQ-ADM-022).
   reviewReason     String?      @map("review_reason")
   firstPublishedAt DateTime?    @map("first_published_at")
+  /// Smallest currency unit. Null = price not set, 0 = free (REQ-API-040).
+  priceMinor       Int?         @map("price_minor")
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @default(now()) @map("updated_at")
   deletedAt        DateTime?    @map("deleted_at")
@@ -271,6 +288,7 @@ model Course {
   sections    CourseSection[]
   lessons     Lesson[]
   enrollments Enrollment[]
+  payments    Payment[]
 
   @@index([instructorId, deletedAt, updatedAt])
   @@index([status, updatedAt])
@@ -324,9 +342,10 @@ enum EnrollmentStatus {
   REMOVED
 }
 
-/// Who gave the access. Payments will add its own value.
+/// Who gave the access: an admin, or a confirmed payment (REQ-API-043).
 enum EnrollmentSource {
   ADMIN
+  PAYMENT
 }
 
 /// One row per student and course. An ACTIVE row is what lets a student open lessons (REQ-API-025).
@@ -365,4 +384,79 @@ model LessonProgress {
   @@unique([studentId, lessonId])
   @@index([lessonId])
   @@map("lesson_progress")
+}
+
+// ---------------------------------------------------------------- Payments (REQ-API-040)
+
+/// Postgres sorts by declaration order: waiting payments come first in admin lists (REQ-ADM-041).
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  REFUNDED
+}
+
+/// Who confirms a payment. MANUAL = an admin; a gateway can be added later.
+enum PaymentProvider {
+  MANUAL
+}
+
+/// Ways to send money, shown to students. Switched off, never deleted (REQ-API-044).
+model PaymentMethod {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  /// Plain text only.
+  instructions String
+  active       Boolean  @default(true)
+  position     Int
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  payments Payment[]
+
+  @@index([active, position])
+  @@map("payment_methods")
+}
+
+/// Never deleted. Amount, currency and method name are copied when the payment is made.
+model Payment {
+  id            String          @id @default(uuid()) @db.Uuid
+  studentId     String          @map("student_id") @db.Uuid
+  courseId      String          @map("course_id") @db.Uuid
+  methodId      String          @map("method_id") @db.Uuid
+  methodName    String          @map("method_name")
+  provider      PaymentProvider @default(MANUAL)
+  amountMinor   Int             @map("amount_minor")
+  currency      String          @db.VarChar(3)
+  transactionId String?         @map("transaction_id")
+  status        PaymentStatus   @default(PENDING)
+  /// Reason of a rejection or refund, shown to the student.
+  reason        String?
+  decidedById   String?         @map("decided_by_id") @db.Uuid
+  /// When it was confirmed or rejected.
+  decidedAt     DateTime?       @map("decided_at")
+  refundedById  String?         @map("refunded_by_id") @db.Uuid
+  refundedAt    DateTime?       @map("refunded_at")
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  /// "student:course" while PENDING, else null: one waiting payment per student and course.
+  pendingKey     String? @unique @map("pending_key")
+  /// "method:TRANSACTION ID" while the ID counts as used, else null.
+  transactionKey String? @unique @map("transaction_key")
+
+  student    User          @relation("StudentPayments", fields: [studentId], references: [id])
+  course     Course        @relation(fields: [courseId], references: [id])
+  method     PaymentMethod @relation(fields: [methodId], references: [id])
+  decidedBy  User?         @relation("DecidedPayments", fields: [decidedById], references: [id])
+  refundedBy User?         @relation("RefundedPayments", fields: [refundedById], references: [id])
+
+  @@index([studentId, createdAt])
+  @@index([courseId])
+  @@index([methodId])
+  @@index([decidedById])
+  @@index([refundedById])
+  @@index([status, createdAt])
+  @@index([status, currency, decidedAt])
+  @@map("payments")
 }

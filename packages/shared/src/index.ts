@@ -7,3 +7,4 @@ export * from "./auth.js";
 export * from "./admin.js";
 export * from "./courses.js";
 export * from "./enrollments.js";
+export * from "./payments.js";

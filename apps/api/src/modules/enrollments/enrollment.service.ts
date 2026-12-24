@@ -1,3 +1,4 @@
+import type { Db } from "../../lib/db.js";
 import { HttpError } from "../../lib/errors.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -69,4 +70,9 @@ export async function endEnrollment(tx: Tx, input: Omit<EnrollInput, "source">):
     details: { courseId },
   });
   return true;
+}
+
+/** True when the student has access to the course now. */
+export async function isEnrolled(db: Db | Tx, studentId: string, courseId: string): Promise<boolean> {
+  return (await db.enrollment.count({ where: { studentId, courseId, status: "ACTIVE" } })) > 0;
 }

@@ -47,7 +47,7 @@ export const ImportStudentsRequestSchema = z.strictObject({
   csv: z.string().min(1).max(CSV_MAX_BYTES),
 });
 
-/** Every audit action the API writes (REQ-API-014, 016, 020, 021). */
+/** Every audit action the API writes (REQ-API-014, 016, 020, 021, 045). */
 export const AuditActionSchema = z.enum([
   "REGISTER",
   "EMAIL_VERIFIED",
@@ -94,6 +94,16 @@ export const AuditActionSchema = z.enum([
   "COURSE_UNPUBLISHED",
   "STUDENT_ENROLLED",
   "ENROLLMENT_REMOVED",
+  "COURSE_PRICE_CHANGED",
+  "PAYMENT_METHOD_CREATED",
+  "PAYMENT_METHOD_UPDATED",
+  "PAYMENT_METHODS_REORDERED",
+  "PAYMENT_SENT",
+  "PAYMENT_CANCELLED",
+  "PAYMENT_CONFIRMED",
+  "PAYMENT_REJECTED",
+  "PAYMENT_RECORDED",
+  "PAYMENT_REFUNDED",
 ]);
 export type AuditActionName = z.infer<typeof AuditActionSchema>;
 
@@ -136,6 +146,8 @@ export interface DashboardResponse {
   instructors: { active: number; blocked: number; invited: number };
   /** REQ-ADM-021: courses waiting for review and published. */
   courses: { inReview: number; published: number };
+  /** REQ-API-045: amounts are in the smallest unit of `currency`. */
+  payments: { pending: number; incomeThisMonthMinor: number; incomeTotalMinor: number; currency: string };
 }
 
 export type ImportSkipReason = "exists" | "duplicate";

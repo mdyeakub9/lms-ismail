@@ -40,6 +40,15 @@ function keyRing(minBytes: number, encoding: "utf8" | "base64") {
 
 const int = (fallback: number) => z.coerce.number().int().positive().default(fallback);
 
+function isTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -90,6 +99,11 @@ const EnvSchema = z.object({
   INSTRUCTOR_WRITES_PER_MINUTE: int(120),
   // Phase 4 settings (REQ-API-025).
   STUDENT_WRITES_PER_MINUTE: int(120),
+  // Payment settings (REQ-API-040, 041, 044, 045).
+  PAYMENT_CURRENCY: z.string().regex(/^[A-Z]{3}$/).default("BDT"),
+  PAYMENT_TIME_ZONE: z.string().refine(isTimeZone).default("Asia/Dhaka"),
+  PAYMENTS_PER_HOUR: int(10),
+  PAYMENT_MAX_METHODS: int(20),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
