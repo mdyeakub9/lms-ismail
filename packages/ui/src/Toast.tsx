@@ -32,11 +32,11 @@ export function useToast(): Toaster {
   return toaster;
 }
 
-type Change = { kind: ToastKind; text: string } | { remove: number } | { clear: true };
+type Change = { kind: ToastKind; text: string } | { remove: number } | { clear: ToastKind };
 
 function reduce(state: { toasts: ToastItem[]; added: number }, change: Change) {
   if ("remove" in change) return { ...state, toasts: state.toasts.filter((toast) => toast.id !== change.remove) };
-  if ("clear" in change) return { ...state, toasts: state.toasts.filter((toast) => toast.kind !== "error") };
+  if ("clear" in change) return { ...state, toasts: state.toasts.filter((toast) => toast.kind !== change.clear) };
   const id = state.added + 1;
   return { toasts: addToast(state.toasts, { id, kind: change.kind, text: change.text }), added: id };
 }
@@ -49,7 +49,7 @@ export function ToastProvider({ closeLabel, children }: { closeLabel: string; ch
     () => ({
       success: (text) => dispatch({ kind: "success", text }),
       error: (text) => dispatch({ kind: "error", text }),
-      clear: () => dispatch({ clear: true }),
+      clear: () => dispatch({ clear: "error" }),
     }),
     [],
   );
@@ -60,6 +60,8 @@ export function ToastProvider({ closeLabel, children }: { closeLabel: string; ch
       closeLabel,
       remove: (id) => dispatch({ remove: id }),
       modalOpened: (id) => {
+        // A new action starts: the good news about the last one must not cover its buttons.
+        dispatch({ clear: "success" });
         setModals((list) => [...list, id]);
         return () => setModals((list) => list.filter((item) => item !== id));
       },

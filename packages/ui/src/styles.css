@@ -278,4 +278,5 @@ dialog.modal-full[open] { width: 100vw; height: 100dvh; max-height: none; border
   .modal-body { padding-inline: 1.1rem; }
   .modal-actions > button { flex: 1 1 auto; }
   .toasts { inset: auto 0.5rem 0.5rem; width: auto; }
+  .toast:not(:last-child) { display: none; }
 }
