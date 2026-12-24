@@ -1,0 +1,165 @@
+import { DEFAULT_WEBSITE_CONTENT } from "@lms/shared";
+import request from "supertest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { as, loggedIn } from "../../test/accounts.js";
+import { setupTestApp } from "../../test/helpers.js";
+
+const t = setupTestApp();
+const ZERO = "00000000-0000-4000-8000-000000000000";
+const TEXT = { ...DEFAULT_WEBSITE_CONTENT, siteName: "Ismail Academy", heroTitle: "Study with us", contactPhone: "+880 1711-000000" };
+
+const admin = async (role: "ADMIN" | "SUPER_ADMIN" = "ADMIN") => as(t, (await loggedIn(t, role)).token);
+const visitor = (path: string) => request(t.app).get(path);
+
+// Only this file uses these two tables.
+beforeEach(async () => {
+  await t.db.websiteContent.deleteMany();
+  await t.db.notice.deleteMany();
+});
+
+describe("access to landing page management (REQ-API-031)", () => {
+  const routes = [
+    ["get", "/admin/website"],
+    ["put", "/admin/website/draft"],
+    ["post", "/admin/website/publish"],
+    ["get", "/admin/notices"],
+    ["post", "/admin/notices"],
+    ["get", `/admin/notices/${ZERO}`],
+    ["put", `/admin/notices/${ZERO}`],
+    ["post", `/admin/notices/${ZERO}/publish`],
+    ["post", `/admin/notices/${ZERO}/unpublish`],
+    ["delete", `/admin/notices/${ZERO}`],
+  ] as const;
+
+  type Client = Record<"get" | "put" | "post" | "delete", (path: string) => request.Test>;
+  const call = (client: Client, method: keyof Client, path: string): request.Test => {
+    if (method === "get") return client.get(path);
+    if (method === "put") return client.put(path);
+    return method === "post" ? client.post(path) : client.delete(path);
+  };
+
+  it("not allowed: without a login every route answers 401", async () => {
+    for (const [method, path] of routes) expect((await call(request(t.app), method, path)).status, path).toBe(401);
+  });
+
+  it("not allowed: students and instructors get 403", async () => {
+    for (const role of ["STUDENT", "INSTRUCTOR"] as const) {
+      const api = as(t, (await loggedIn(t, role)).token);
+      for (const [method, path] of routes) expect((await call(api, method, path)).status, `${role} ${path}`).toBe(403);
+    }
+  });
+});
+
+describe("website texts (REQ-ADM-030, REQ-API-031, 032)", () => {
+  it("keeps a draft private until it is published", async () => {
+    const api = await admin();
+    expect((await api.get("/admin/website")).body).toMatchObject({ version: 0, published: null, unpublishedChanges: true });
+    expect((await visitor("/public/website")).body).toEqual({ content: null });
+
+    const saved = await api.put("/admin/website/draft", { version: 0, content: TEXT });
+    expect(saved.status).toBe(200);
+    expect(saved.body).toMatchObject({ version: 1, draft: TEXT, published: null, unpublishedChanges: true });
+    expect((await visitor("/public/website")).body).toEqual({ content: null });
+
+    const live = await api.post("/admin/website/publish", { version: 1 });
+    expect(live.status).toBe(200);
+    expect(live.body).toMatchObject({ published: TEXT, unpublishedChanges: false });
+    expect((await visitor("/public/website")).body).toEqual({ content: TEXT });
+
+    const next = await api.put("/admin/website/draft", { version: live.body.version, content: { ...TEXT, heroTitle: "Secret plan" } });
+    expect(next.body.unpublishedChanges).toBe(true);
+    expect((await visitor("/public/website")).body).toEqual({ content: TEXT });
+  });
+
+  it("refuses to overwrite another admin's change", async () => {
+    const [a, b] = [await admin(), await admin("SUPER_ADMIN")];
+    const first = await Promise.all([a, b].map((api) => api.put("/admin/website/draft", { version: 0, content: TEXT })));
+    expect(first.map((r) => r.status).sort()).toEqual([200, 409]);
+
+    expect((await a.put("/admin/website/draft", { version: 1, content: TEXT })).status).toBe(200);
+    const late = await b.put("/admin/website/draft", { version: 1, content: { ...TEXT, heroTitle: "Late" } });
+    expect(late.status).toBe(409);
+    expect(late.body).toEqual({ error: "version_conflict" });
+    expect((await b.post("/admin/website/publish", { version: 1 })).status).toBe(409);
+    expect((await a.get("/admin/website")).body.draft.heroTitle).toBe(TEXT.heroTitle);
+  });
+
+  it("refuses wrong input", async () => {
+    const api = await admin();
+    const bad = [
+      { ...TEXT, siteName: " " },
+      { ...TEXT, heroTitle: "x".repeat(121) },
+      { ...TEXT, contactEmail: "nope" },
+      { ...TEXT, contactPhone: "javascript:alert(1)" },
+      { ...TEXT, html: "<b>" },
+    ];
+    for (const content of bad) expect((await api.put("/admin/website/draft", { version: 0, content })).status).toBe(400);
+    expect((await api.put("/admin/website/draft", { content: TEXT })).status).toBe(400);
+  });
+});
+
+describe("notices (REQ-ADM-031, REQ-API-031, 032)", () => {
+  it("shows only published notices to visitors", async () => {
+    const api = await admin();
+    const made = await api.post("/admin/notices", { title: " Exam dates ", body: "Line 1\r\nLine 2" });
+    expect(made.status).toBe(201);
+    expect(made.body).toMatchObject({ title: "Exam dates", body: "Line 1\nLine 2", publishedAt: null });
+    const id = made.body.id as string;
+
+    expect((await visitor("/public/notices")).body.items).toEqual([]);
+    expect((await visitor(`/public/notices/${id}`)).status).toBe(404);
+
+    expect((await api.post(`/admin/notices/${id}/publish`)).body.publishedAt).toEqual(expect.any(String));
+    expect((await api.post(`/admin/notices/${id}/publish`)).body).toEqual({ error: "invalid_status" });
+    expect((await visitor(`/public/notices/${id}`)).body).toEqual({
+      id,
+      title: "Exam dates",
+      body: "Line 1\nLine 2",
+      publishedAt: expect.any(String),
+    });
+
+    await api.put(`/admin/notices/${id}`, { title: "New dates", body: "B" });
+    expect((await visitor("/public/notices")).body).toMatchObject({ total: 1, items: [{ title: "New dates" }] });
+
+    await api.post(`/admin/notices/${id}/unpublish`);
+    expect((await visitor(`/public/notices/${id}`)).status).toBe(404);
+
+    await api.post(`/admin/notices/${id}/publish`);
+    expect((await api.delete(`/admin/notices/${id}`)).status).toBe(204);
+    expect((await visitor(`/public/notices/${id}`)).status).toBe(404);
+    expect((await api.get(`/admin/notices/${id}`)).status).toBe(404);
+    expect((await api.get("/admin/notices")).body.total).toBe(0);
+  });
+
+  it("checks input and answers not found for a missing notice", async () => {
+    const api = await admin();
+    expect((await api.post("/admin/notices", { title: "", body: "x" })).status).toBe(400);
+    expect((await api.post("/admin/notices", { title: "x", body: "  " })).status).toBe(400);
+    expect((await api.post("/admin/notices", { title: "x", body: "y", publishedAt: "now" })).status).toBe(400);
+    expect((await api.put(`/admin/notices/${ZERO}`, { title: "x", body: "y" })).status).toBe(404);
+    expect((await api.post(`/admin/notices/${ZERO}/publish`)).status).toBe(404);
+    expect((await visitor("/public/notices?pageSize=101")).status).toBe(400);
+  });
+
+  it("writes audit entries without the text", async () => {
+    const login = await loggedIn(t, "ADMIN");
+    const api = as(t, login.token);
+    await api.put("/admin/website/draft", { version: 0, content: { ...TEXT, heroTitle: "Hidden words" } });
+    const id = (await api.post("/admin/notices", { title: "Hidden words", body: "Hidden words" })).body.id as string;
+    await api.delete(`/admin/notices/${id}`);
+    const entries = await t.db.auditLog.findMany({ where: { actorId: login.user.id } });
+    const actions = entries.map((e) => e.action);
+    for (const action of ["WEBSITE_DRAFT_SAVED", "NOTICE_CREATED", "NOTICE_DELETED"]) expect(actions).toContain(action);
+    expect(entries.find((e) => e.action === "NOTICE_CREATED")?.meta).toEqual({ noticeId: id });
+    expect(JSON.stringify(entries)).not.toContain("Hidden words");
+  });
+});
+
+describe("write limit (REQ-API-031)", () => {
+  const limited = setupTestApp({ ADMIN_WRITES_PER_MINUTE: "2" });
+  it("limits changes per admin", async () => {
+    const api = as(limited, (await loggedIn(limited, "ADMIN")).token);
+    const send = () => api.post("/admin/notices", { title: "x", body: "y" });
+    expect([(await send()).status, (await send()).status, (await send()).status]).toEqual([201, 201, 429]);
+  });
+});

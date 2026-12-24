@@ -58,6 +58,14 @@ enum AuditAction {
   USER_BLOCKED
   USER_UNBLOCKED
   STUDENTS_IMPORTED
+  // Landing page management (REQ-API-031). Details hold IDs only, never the text.
+  WEBSITE_DRAFT_SAVED
+  WEBSITE_PUBLISHED
+  NOTICE_CREATED
+  NOTICE_UPDATED
+  NOTICE_PUBLISHED
+  NOTICE_UNPUBLISHED
+  NOTICE_DELETED
   // Phase 3 course actions (REQ-API-020, 021). Details hold IDs only, never course text or video IDs (REQ-API-022).
   COURSE_CREATED
   COURSE_UPDATED
@@ -190,6 +198,40 @@ model AuditLog {
   @@index([createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------- Landing page management (REQ-API-030)
+
+/// The website's texts: one row with key "landing". The JSON is checked with WebsiteContentSchema.
+model WebsiteContent {
+  id               String    @id @default(uuid()) @db.Uuid
+  key              String    @unique
+  draft            Json
+  /// What visitors see. Null until the first publish.
+  published        Json?
+  /// Goes up with every save and publish, so two admins cannot overwrite each other.
+  version          Int       @default(1)
+  /// The version that is live; lower than `version` when there are unpublished changes.
+  publishedVersion Int?      @map("published_version")
+  updatedAt        DateTime  @map("updated_at")
+  publishedAt      DateTime? @map("published_at")
+
+  @@map("website_content")
+}
+
+/// A notice on the public website. Plain text only. Draft while `publishedAt` is null.
+model Notice {
+  id          String    @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  publishedAt DateTime? @map("published_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([deletedAt, publishedAt])
+  @@index([deletedAt, createdAt])
+  @@map("notices")
 }
 
 // ---------------------------------------------------------------- Phase 3: courses (REQ-API-019)
