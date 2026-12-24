@@ -286,7 +286,7 @@ describe("prices, methods and income (REQ-API-044, 045)", () => {
     expect((await admin.api.put(path, { priceMinor: null })).body.priceMinor).toBeNull();
     for (const priceMinor of [-1, 1.5, 100_000_001, "5"]) expect((await admin.api.put(path, { priceMinor })).status).toBe(400);
     expect((await admin.api.put(`/admin/courses/${ZERO}/price`, { priceMinor: 1 })).status).toBe(404);
-    const audit = await t.db.auditLog.findFirstOrThrow({ where: { actorId: admin.user.id, action: "COURSE_PRICE_CHANGED" } });
+    const audit = await t.db.auditLog.findFirstOrThrow({ where: { actorId: admin.user.id, action: "COURSE_PRICE_CHANGED" }, orderBy: { createdAt: "asc" } });
     expect(audit.meta).toMatchObject({ courseId: s.course.id, oldPriceMinor: PRICE, newPriceMinor: 5 });
   });
 
