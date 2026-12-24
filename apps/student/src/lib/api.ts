@@ -111,13 +111,25 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   /** A call with the access token; when the login ended it refreshes once and tries again. */
-  async function call<T>(method: string, path: string, body?: Json): Promise<T> {
+  async function answer(method: string, path: string, body?: Json): Promise<Response> {
     let res = await send(method, path, body, false);
     if ((await loginEnded(res)) && accessToken !== null) {
       if (await refresh()) res = await send(method, path, body, false);
     }
     if (await loginEnded(res)) setToken(null);
-    return parse<T>(res);
+    return res;
+  }
+
+  const call = async <T>(method: string, path: string, body?: Json): Promise<T> => parse<T>(await answer(method, path, body));
+
+  /** A picture behind the login, as a data: address: an <img> cannot send the access token. */
+  async function picture(path: string): Promise<string> {
+    const res = await answer("GET", path);
+    if (!res.ok) return parse<string>(res);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return `data:image/jpeg;base64,${btoa(binary)}`;
   }
 
   /**
@@ -135,6 +147,7 @@ export function createApiClient(options: ApiClientOptions) {
     put: <T>(path: string, body: Json) => call<T>("PUT", path, body),
     delete: <T>(path: string) => call<T>("DELETE", path),
     publicPost: publicCall,
+    picture,
     refresh,
     setAccessToken: (token: string) => setToken(token),
     isLoggedIn: () => accessToken !== null,

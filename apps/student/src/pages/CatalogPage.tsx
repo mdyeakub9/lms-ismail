@@ -1,5 +1,5 @@
 import type { CatalogItem, Page } from "@lms/shared";
-import { Alert, Badge, Button, PageHeader, SearchInput } from "@lms/ui";
+import { Alert, Badge, Button, CoverCredits, PageHeader, SearchInput } from "@lms/ui";
 import type { FormEvent } from "react";
 import { CourseCard } from "../components/CourseCard.js";
 import { ListPager } from "../components/ui.js";
@@ -53,6 +53,7 @@ export function CatalogPage() {
               </CourseCard>
             ))}
           </ul>
+          <CoverCredits label={text.common.photos} seeds={data.items.map((c) => c.id)} />
           <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(p) => go(q, p)} />
         </>
       ) : null}

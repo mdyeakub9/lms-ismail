@@ -9,6 +9,7 @@ const ICONS = {
   shield: <><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4" /></>,
   log: <><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c.6-4.500 3.500-7 8-7s7.400 2.500 8 7" /></>,
+  lock: <><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3M12 14.500v2" /></>,
   logout: <><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4" /></>,
   plus: <><path d="M12 5v14M5 12h14" /></>,
   search: <><circle cx="11" cy="11" r="6.500" /><path d="M16 16l5 5" /></>,

@@ -6,6 +6,7 @@ import { ApiError } from "./api.js";
 
 export const text = {
   common: {
+    photos: "Photos:",
     loading: "Loading…",
     pageNotFound: "Page not found.",
     save: "Save",

@@ -1,5 +1,5 @@
 import { Button } from "@lms/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { text } from "../lib/messages.js";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -12,7 +12,7 @@ const MOVE_EVERY_MS = 15_000;
  * and picture-in-picture are off, because they would leave the watermark
  * behind; our button enlarges the video and the watermark together.
  */
-export function VideoPlayer({ videoId, title, watermark }: { videoId: string; title: string; watermark: string }) {
+export function VideoPlayer({ videoId, title, watermark, links }: { videoId: string; title: string; watermark: string; /** Shown beside the full screen button. */ links: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState(0);
   const [large, setLarge] = useState(false);
@@ -57,7 +57,10 @@ export function VideoPlayer({ videoId, title, watermark }: { videoId: string; ti
         />
         <span className={`watermark watermark-${place}`} aria-hidden="true">{watermark}</span>
       </div>
-      <Button className="player-toggle" onClick={toggle}>{large ? text.lesson.exitFullScreen : text.lesson.fullScreen}</Button>
+      <div className="player-bar">
+        {large ? null : links}
+        <Button className="player-toggle" onClick={toggle}>{large ? text.lesson.exitFullScreen : text.lesson.fullScreen}</Button>
+      </div>
     </div>
   );
 }

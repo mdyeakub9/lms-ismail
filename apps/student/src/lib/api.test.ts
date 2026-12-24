@@ -90,6 +90,24 @@ describe("API client (REQ-STU-010)", () => {
     expect(error).toMatchObject({ status: 400, code: "invalid_rows", body });
   });
 
+  it("loads a picture with the token and gives it as a data: address (REQ-STU-016)", async () => {
+    const calls: Call[] = [];
+    const fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), init: init ?? {} });
+      return new Response(new Uint8Array([0xff, 0xd8, 0xff]));
+    }) as typeof globalThis.fetch;
+    const api = createApiClient({ baseUrl: "https://api.test", fetch, readCookies: () => "" });
+    api.setAccessToken("token-1");
+    expect(await api.picture("/student/courses/c/lessons/l/picture")).toBe("data:image/jpeg;base64,/9j/");
+    expect(header(calls[0], "Authorization")).toBe("Bearer token-1");
+  });
+
+  it("not allowed: no picture for a lesson the student may not open", async () => {
+    const server = fakeServer(() => ({ status: 404, body: { error: "not_found" } }));
+    const api = createApiClient({ baseUrl: "https://api.test", fetch: server.fetch, readCookies: () => "" });
+    await expect(api.picture("/student/courses/c/lessons/l/picture")).rejects.toBeInstanceOf(ApiError);
+  });
+
   it("logout forgets the token even if the server cannot be reached", async () => {
     const fetch = vi.fn(async () => {
       throw new TypeError("network");

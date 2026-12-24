@@ -2,7 +2,7 @@ import { Cover } from "@lms/ui";
 import type { ReactNode } from "react";
 import { Link } from "../lib/router.js";
 
-/** A course in a list: drawn cover, title, and what the page adds. Without `href` it cannot be opened. */
+/** A course in a list: cover photo, title, and what the page adds. Without `href` it cannot be opened. */
 export function CourseCard({ id, title, href, children }: { id: string; title: string; href?: string; children: ReactNode }) {
   return (
     <li className={href ? "course-card" : "course-card course-card-off"}>

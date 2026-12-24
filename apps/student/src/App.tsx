@@ -35,8 +35,16 @@ export function App() {
     return <LoginPage />;
   }
 
+  // A lesson takes the whole window, without the side menu (REQ-STU-014).
+  const lesson = match("/courses/:courseId/lessons/:lessonId", path);
+  if (isId(lesson?.courseId) && isId(lesson.lessonId)) {
+    return <LessonPage key={lesson.lessonId} courseId={lesson.courseId} lessonId={lesson.lessonId} />;
+  }
+
   return <Layout>{route(path)}</Layout>;
 }
+
+const isId = (id: string | undefined): id is string => UuidSchema.safeParse(id).success;
 
 const LOGGED_OUT_PAGES = ["/login", "/register", "/resend-confirmation", "/forgot-password"];
 
@@ -46,15 +54,10 @@ function route(path: string) {
   if (path === "/payments") return <MyPaymentsPage />;
   if (path === "/account") return <AccountPage />;
   if (LOGGED_OUT_PAGES.includes(path)) return <GoHome />;
-  const isId = (id: string | undefined): id is string => UuidSchema.safeParse(id).success;
   const course = match("/courses/:id", path);
   if (isId(course?.id)) return <CoursePage key={course.id} id={course.id} />;
   const pay = match("/courses/:id/pay", path);
   if (isId(pay?.id)) return <PayPage key={pay.id} id={pay.id} />;
-  const lesson = match("/courses/:courseId/lessons/:lessonId", path);
-  if (isId(lesson?.courseId) && isId(lesson.lessonId)) {
-    return <LessonPage key={lesson.lessonId} courseId={lesson.courseId} lessonId={lesson.lessonId} />;
-  }
   return <p>{text.common.pageNotFound}</p>;
 }
 
