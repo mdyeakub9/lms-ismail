@@ -30,9 +30,17 @@ describe("public courses (REQ-API-032)", () => {
     expect(list.body).toEqual({ items: [item], total: 1, page: 1, pageSize: 12 });
 
     const one = await request(t.app).get(`/public/courses/${live.id}`);
-    expect(one.body).toEqual({ ...item, description: "Long", sections: [{ title: "Basics", lessons: [{ title: "Lesson one" }] }] });
+    expect(one.body).toEqual({ ...item, description: "Long", priceMinor: null, currency: "BDT", sections: [{ title: "Basics", lessons: [{ title: "Lesson one" }] }] });
     for (const secret of [VIDEO, "Private notes", live.email, "video"]) {
       expect(JSON.stringify([list.body, one.body])).not.toContain(secret);
+    }
+  });
+
+  it("sends the price: not set, an amount, or 0 for free", async () => {
+    const { id } = await course("Priced", true);
+    for (const priceMinor of [150_000, 0, null]) {
+      await t.db.course.update({ where: { id }, data: { priceMinor } });
+      expect((await request(t.app).get(`/public/courses/${id}`)).body).toMatchObject({ priceMinor, currency: "BDT" });
     }
   });
 

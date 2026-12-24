@@ -1,3 +1,5 @@
+import { formatMoney } from "@lms/shared";
+
 // All fixed text of the website (REQ-GLB-009). The texts admins can change
 // come from the API (REQ-ADM-030).
 export const t = {
@@ -31,6 +33,8 @@ export const t = {
   aboutCourse: "About this course",
   contents: "What you will learn",
   instructor: "Instructor",
+  price: "Price",
+  free: "Free",
   enroll: "Enroll in this course",
   locked: "Lessons open after you enroll. You need a student account.",
   noLessons: "No lessons in this section yet.",
@@ -53,6 +57,12 @@ export const t = {
   goHome: "Go to the home page",
   illustration: "An open book under a row of arches at sunrise",
 };
+
+/** Null when the price is not set, so the page shows no price at all (REQ-LND-010). */
+export function priceText(priceMinor: number | null, currency: string): string | null {
+  if (priceMinor === null) return null;
+  return priceMinor === 0 ? t.free : formatMoney(priceMinor, currency);
+}
 
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

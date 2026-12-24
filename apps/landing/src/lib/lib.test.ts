@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contentSecurityPolicy } from "./csp";
 import { memo } from "./memo";
+import { priceText } from "./messages";
 import { excerpt, listHref, pageOf, searchOf } from "./query";
 
 describe("Content-Security-Policy (REQ-LND-015)", () => {
@@ -9,6 +10,14 @@ describe("Content-Security-Policy (REQ-LND-015)", () => {
     expect(csp).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic';");
     expect(csp).not.toContain("unsafe");
     expect(csp).toContain("frame-ancestors 'none'");
+  });
+});
+
+describe("course price (REQ-LND-010)", () => {
+  it("shows an amount or Free, and nothing when the price is not set", () => {
+    expect(priceText(150_000, "BDT")).toBe("BDT 1,500.00");
+    expect(priceText(0, "BDT")).toBe("Free");
+    expect(priceText(null, "BDT")).toBeNull();
   });
 });
 

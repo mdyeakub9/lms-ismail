@@ -20,6 +20,7 @@ const ordered = [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }] as co
 const detailSelect = {
   ...listSelect,
   description: true,
+  priceMinor: true,
   sections: {
     where: { deletedAt: null },
     orderBy: [...ordered],
@@ -68,6 +69,8 @@ export async function getPublicCourse(ctx: AuthContext, courseId: string): Promi
   return {
     ...toItem(row),
     description: row.description,
+    priceMinor: row.priceMinor,
+    currency: ctx.env.PAYMENT_CURRENCY,
     sections: row.sections.map((s) => ({ title: s.title, lessons: s.lessons.map((l) => ({ title: l.title })) })),
   };
 }
