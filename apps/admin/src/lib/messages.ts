@@ -15,6 +15,7 @@ const TEXTS: Record<string, string> = {
   forbidden: "You are not allowed to do this.",
   unauthorized: "Your login has ended. Please log in again.",
   invalid_input: "Some of the information is not valid. Please check it.",
+  course_not_published: "Only a published course can be given to a student.",
   invalid_status: "The course's status changed in the meantime. The page was reloaded.",
 };
 
@@ -123,8 +124,7 @@ export const text = {
     colCreated: "Created",
     none: "Nobody found.",
     addHelp: (one: string) => `The new ${one} gets an email with a link to choose a password. You never see or set their password.`,
-    studentNote:
-      "Note: the page where a student sets the password is part of the student portal, which is built in a later phase. Until then you can re-send the invitation.",
+    studentNote: "To give the student a course, open the student's page after adding them.",
     fullName: "Full name",
     email: "Email",
     send: "Send invitation",
@@ -274,4 +274,27 @@ export const courseText = {
   dashboardTitle: "Courses",
   dashboardInReview: "Waiting for review",
   dashboardPublished: "Published",
+};
+
+// Enrollment (REQ-ADM-024, 025).
+export const enrollmentText = {
+  studentTitle: "Enrolled courses",
+  enroll: "Enroll in a course",
+  studentNone: "Not enrolled in any course yet.",
+  colCourse: "Course",
+  colStudent: "Student",
+  colStatus: "Status",
+  colSince: "Enrolled on",
+  searchCourse: "Search course title",
+  noCourse: "No published course found.",
+  moreCourses: "There are more courses. Search by title to find the right one.",
+  pick: "Enroll",
+  enrollIn: (course: string) => `Enroll in ${course}`,
+  enrolled: (student: string, course: string) => `${student} is enrolled in ${course}.`,
+  remove: "Remove",
+  confirmRemove: "Remove from this course? The lessons close at once; progress is kept.",
+  removed: (student: string, course: string) => `${student} was removed from ${course}.`,
+  courseTitle: (n: number) => (n === 1 ? "1 enrolled student" : `${n} enrolled students`),
+  courseTitleLoading: "Enrolled students",
+  courseNone: "Nobody is enrolled yet. Enroll a student from the student's page.",
 };

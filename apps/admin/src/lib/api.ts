@@ -100,13 +100,23 @@ export function createApiClient(options: ApiClientOptions) {
     return refreshing;
   }
 
-  /** A call with the access token; on 401 it refreshes once and tries again. */
+  /**
+   * True when the login itself is over. Other 401 answers (a wrong current
+   * password or 2FA code on the account page) must not log the person out.
+   */
+  async function loginEnded(res: Response): Promise<boolean> {
+    if (res.status !== 401) return false;
+    const body: unknown = await res.clone().json().catch(() => null);
+    return !(body && typeof body === "object" && "error" in body && typeof body.error === "string" && body.error !== "unauthorized");
+  }
+
+  /** A call with the access token; when the login ended it refreshes once and tries again. */
   async function call<T>(method: string, path: string, body?: Json): Promise<T> {
     let res = await send(method, path, body, false);
-    if (res.status === 401 && accessToken !== null) {
+    if ((await loginEnded(res)) && accessToken !== null) {
       if (await refresh()) res = await send(method, path, body, false);
     }
-    if (res.status === 401) setToken(null);
+    if (await loginEnded(res)) setToken(null);
     return parse<T>(res);
   }
 

@@ -60,6 +60,16 @@ describe("API client (REQ-ADM-012)", () => {
     expect(refreshCalls[0]?.init.body).toBe(JSON.stringify({ portal: "admin" }));
   });
 
+  it("a wrong password or 2FA code on the account page does not end the login", async () => {
+    const server = fakeServer(() => ({ status: 401, body: { error: "invalid_code" } }));
+    const api = createApiClient({ baseUrl: "https://api.test", fetch: server.fetch, readCookies: () => "" });
+    api.setAccessToken("t");
+    await expect(api.post("/auth/2fa/confirm", { code: "000000" })).rejects.toMatchObject({ code: "invalid_code" });
+    expect(api.isLoggedIn()).toBe(true);
+    // The try is sent once: no refresh, no second guess counted by the server.
+    expect(server.calls).toHaveLength(1);
+  });
+
   it("not allowed: when the refresh fails the client is logged out and tells listeners", async () => {
     const server = fakeServer(() => ({ status: 401, body: { error: "unauthorized" } }));
     const api = createApiClient({ baseUrl: "https://api.test", fetch: server.fetch, readCookies: () => "" });

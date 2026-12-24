@@ -9,6 +9,8 @@
 - Phase 3 API: course management (REQ-API-019 to 022): course, section and lesson tables with soft delete and a database check that only YouTube IDs are stored; instructor endpoints for courses, sections, lessons, drag-and-drop order, moving lessons, submit and cancel review, with ownership on every query, a course lock while in review, limits per instructor and per course, per-instructor write limit and an audit entry for every change; admin endpoints to list and view courses and approve, send back or unpublish with a reason; dashboard course counts.
 - Phase 4 API: enrollment and student course access (REQ-API-023 to 026): admins enroll and remove students, students see the catalog, their courses and progress, and a lesson with its video ID only while enrolled in a published course.
 - Phase 4 Student portal (REQ-STU-010 to 015): register, email check, login with optional 2FA, set and reset password, My courses, catalog with search, course page, lesson page with the video player and watermark, progress, and My account.
+- Phase 4 Admin portal enrollment (REQ-ADM-024, 025): enroll and remove a student on the student's page, and the enrolled students on the course page.
+- Fix: a wrong current password or 2FA code on the Admin account page no longer logs the admin out (REQ-ADM-012).
 - Redesigned Instructor portal in the shared look, with a list of what is missing before a course can be submitted (REQ-GLB-010, REQ-INS-015).
 - Shared look for the portals in `packages/ui` and the redesigned Admin portal (REQ-GLB-010, REQ-ADM-023).
 - Requirements: shared look for the Admin and Instructor portals (REQ-GLB-010, REQ-ADM-023, REQ-INS-015); feature discussion 0004.
