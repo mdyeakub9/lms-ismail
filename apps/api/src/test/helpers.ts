@@ -12,7 +12,12 @@ import { TEST_DATABASE_URL, TEST_REDIS_URL } from "./urls.js";
 export const ORIGIN = "https://app.example.com";
 
 export function testEnv(overrides: Record<string, string> = {}): Env {
-  return loadEnv({
+  return loadEnv(testEnvVars(overrides));
+}
+
+/** The raw environment variables the tests run with. */
+export function testEnvVars(overrides: Record<string, string> = {}): Record<string, string> {
+  return {
     NODE_ENV: "test",
     CORS_ORIGINS: `${ORIGIN},https://admin.example.com`,
     DATABASE_URL: TEST_DATABASE_URL,
@@ -30,7 +35,7 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     LOGIN_PER_15MIN: "100000",
     FORGOT_PER_HOUR_PER_IP: "100000",
     ...overrides,
-  });
+  };
 }
 
 export interface TestApp {

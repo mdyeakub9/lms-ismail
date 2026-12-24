@@ -301,7 +301,7 @@ All of these are `approved` together with REQ-ADM-040 to 044 and REQ-STU-040 to 
 **Acceptance criteria**
 - [ ] Reachable only with an access token from the `student` portal and the role STUDENT. Each endpoint has a "not allowed" test, and a student asking for another student's payment gets "not found".
 - [ ] Read what is needed to pay for one course: title, price, currency, active payment methods, and the student's own state for it (enrolled, waiting payment). Only for a published course; anything else is "not found". Never contains lessons or video IDs.
-- [ ] Send a payment: course, method and transaction ID. The amount is taken from the course on the server; an amount in the request is refused. The page's price is sent along only to be compared: if it changed, the answer says so and nothing is stored.
+- [ ] Send a payment: course, method and transaction ID. The amount is always taken from the course on the server. The price the student saw is sent along only to be compared: if it changed, the answer says so and nothing is stored.
 - [ ] Refused when the course has no price or is free, the student is already enrolled, a payment is already waiting, the method is not active, or the transaction ID was already used.
 - [ ] A student can cancel their own payment while it is PENDING.
 - [ ] List of the student's own payments, paginated (at most 100 per page).
@@ -316,7 +316,7 @@ All of these are `approved` together with REQ-ADM-040 to 044 and REQ-STU-040 to 
 - [ ] Reachable only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN. Each endpoint has a "not allowed" test.
 - [ ] List (paginated, at most 100 per page, filters and search with Prisma only) and read one payment.
 - [ ] Confirm (PENDING → CONFIRMED), reject (PENDING → REJECTED, reason required) and refund (CONFIRMED → REFUNDED, reason required), each in a transaction that checks the current status: two requests at once cannot both win.
-- [ ] Record a payment for a student: student, course, amount, method, optional transaction ID. It is CONFIRMED at once.
+- [ ] Record a payment for a student: student, course, amount, method, optional transaction ID. It is CONFIRMED at once. Refused when the student is already enrolled or has a PENDING payment for that course.
 - [ ] Writes are limited like REQ-API-016.
 
 ### REQ-API-043: Payment and enrollment change together
@@ -326,7 +326,7 @@ All of these are `approved` together with REQ-ADM-040 to 044 and REQ-STU-040 to 
 
 **Acceptance criteria**
 - [ ] Confirming or recording a payment enrolls the student in the same database transaction. If the enrollment fails, the payment is not confirmed.
-- [ ] Refunding ends the enrollment in the same database transaction.
+- [ ] Refunding ends the enrollment in the same database transaction, unless another confirmed payment of the same student for the same course exists.
 - [ ] A PENDING, REJECTED or CANCELLED payment never gives access to a course.
 - [ ] Confirming goes through one function that does not depend on the provider, so a gateway can use it later.
 

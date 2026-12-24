@@ -1,4 +1,4 @@
-// Phase 1 tables (REQ-API-007) plus Phase 2 invitations (REQ-API-017). The rest of REQ-API-003 is still draft.
+// Phase 1 tables (REQ-API-007), Phase 2 invitations (REQ-API-017) and Phase 3 courses (REQ-API-019). The rest of REQ-API-003 is still draft.
 // All IDs are UUIDs (REQ-GLB-SEC-005). Secrets are stored only as hashes or encrypted.
 
 generator client {
@@ -58,6 +58,23 @@ enum AuditAction {
   USER_BLOCKED
   USER_UNBLOCKED
   STUDENTS_IMPORTED
+  // Phase 3 course actions (REQ-API-020, 021). Details hold IDs only, never course text or video IDs (REQ-API-022).
+  COURSE_CREATED
+  COURSE_UPDATED
+  COURSE_DELETED
+  COURSE_SUBMITTED
+  COURSE_SUBMISSION_CANCELLED
+  SECTION_CREATED
+  SECTION_UPDATED
+  SECTION_DELETED
+  SECTIONS_REORDERED
+  LESSON_CREATED
+  LESSON_UPDATED
+  LESSON_DELETED
+  LESSONS_REORDERED
+  COURSE_APPROVED
+  COURSE_SENT_BACK
+  COURSE_UNPUBLISHED
 }
 
 model User {
@@ -87,6 +104,7 @@ model User {
   sessions      UserSession[]
   oneTimeTokens OneTimeToken[]
   recoveryCodes RecoveryCode[]
+  courses       Course[]
 
   @@index([role])
   @@index([role, createdAt])
@@ -172,4 +190,78 @@ model AuditLog {
   @@index([createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------- Phase 3: courses (REQ-API-019)
+
+/// Postgres sorts by declaration order: courses waiting for review come first in admin lists (REQ-ADM-021).
+enum CourseStatus {
+  IN_REVIEW
+  DRAFT
+  CHANGES_REQUESTED
+  PUBLISHED
+  UNPUBLISHED
+}
+
+/// Owned by one instructor. Text is plain text only. Soft delete (REQ-GLB-SEC-009).
+model Course {
+  id               String       @id @default(uuid()) @db.Uuid
+  instructorId     String       @map("instructor_id") @db.Uuid
+  title            String
+  summary          String       @default("")
+  description      String       @default("")
+  status           CourseStatus @default(DRAFT)
+  /// Reason of the last "send back" or "unpublish" (REQ-ADM-022).
+  reviewReason     String?      @map("review_reason")
+  firstPublishedAt DateTime?    @map("first_published_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @default(now()) @map("updated_at")
+  deletedAt        DateTime?    @map("deleted_at")
+
+  instructor User            @relation(fields: [instructorId], references: [id])
+  sections   CourseSection[]
+  lessons    Lesson[]
+
+  @@index([instructorId, deletedAt, updatedAt])
+  @@index([status, updatedAt])
+  @@index([updatedAt])
+  @@map("courses")
+}
+
+model CourseSection {
+  id        String    @id @default(uuid()) @db.Uuid
+  courseId  String    @map("course_id") @db.Uuid
+  title     String
+  position  Int
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  course  Course   @relation(fields: [courseId], references: [id])
+  lessons Lesson[]
+
+  @@index([courseId, deletedAt, position])
+  @@map("course_sections")
+}
+
+/// `courseId` is kept next to `sectionId` so ownership and limits are one lookup.
+model Lesson {
+  id             String    @id @default(uuid()) @db.Uuid
+  courseId       String    @map("course_id") @db.Uuid
+  sectionId      String    @map("section_id") @db.Uuid
+  title          String
+  /// Only a checked 11-character YouTube ID, never a link (REQ-GLB-004).
+  youtubeVideoId String?   @map("youtube_video_id") @db.VarChar(11)
+  notes          String    @default("")
+  position       Int
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  course  Course        @relation(fields: [courseId], references: [id])
+  section CourseSection @relation(fields: [sectionId], references: [id])
+
+  @@index([courseId, deletedAt])
+  @@index([sectionId, deletedAt, position])
+  @@map("lessons")
 }
