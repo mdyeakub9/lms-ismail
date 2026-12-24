@@ -191,3 +191,20 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] On a published course: "Unpublish" needs a reason (up to 500 characters).
 - [ ] Every button asks for confirmation. Each action is in the audit log with the admin, the course and the reason.
 - [ ] Students cannot see any course yet (Phase 4); "published" only marks it ready.
+
+## Portal redesign (REQ-ADM-023)
+
+### REQ-ADM-023: Admin portal in the shared look
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0004-portal-redesign.md](../features/0004-portal-redesign.md)
+
+All Admin portal screens use the look of REQ-GLB-010. Every rule in REQ-ADM-012 to 022 still applies.
+
+**Acceptance criteria**
+- [ ] Light side menu with an icon for each page, and the person's name, role and "Log out" at the bottom.
+- [ ] Log in, 2FA and password pages show the form beside an illustration; on a phone the form comes first.
+- [ ] Dashboard: the total and a bar by status for students and for instructors, each status linking to the filtered list; the course numbers of REQ-ADM-021; and shortcuts to add a student, import from CSV and review courses.
+- [ ] Student, instructor and admin lists show initials with name and email together, and the status filter as tabs.
+- [ ] Course review shows the lesson and its video beside the decision and the lesson list.
+- [ ] Every action that asks for confirmation or a reason today still does.
