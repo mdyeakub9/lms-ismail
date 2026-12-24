@@ -1,5 +1,6 @@
 import { Alert, Button, Card, Field, PageHeader } from "@lms/ui";
 import { useState, type FormEvent } from "react";
+import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
 import { useMe, useSession } from "../lib/session.js";
 
@@ -26,7 +27,9 @@ export function AccountPage() {
         formEl.reset();
         setDone(text.account.changed);
       })
-      .catch((e: unknown) => setError(errorText(e)))
+      .catch((e: unknown) =>
+        setError(e instanceof ApiError && e.code === "invalid_credentials" ? text.account.wrongCurrent : errorText(e)),
+      )
       .finally(() => setBusy(false));
   };
 

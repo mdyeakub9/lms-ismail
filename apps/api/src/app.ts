@@ -9,10 +9,11 @@ import type { Mailer } from "./lib/mailer.js";
 import { MINUTE, RateLimiter } from "./lib/rate-limit.js";
 import type { Redis } from "./lib/redis.js";
 import { createAuthRouter, createRequireRoles, type AuthContext } from "./modules/auth/index.js";
-import { createAdminCoursesRouter, createInstructorCoursesRouter } from "./modules/courses/index.js";
+import { createAdminCoursesRouter, createInstructorCoursesRouter, createPublicCoursesRouter } from "./modules/courses/index.js";
 import { createAdminEnrollmentsRouter, createStudentCoursesRouter } from "./modules/enrollments/index.js";
 import { healthRouter } from "./modules/health/index.js";
 import { createAdminPaymentsRouter, createStudentPaymentsRouter } from "./modules/payments/index.js";
+import { createAdminLandingRouter, createPublicLandingRouter } from "./modules/landing/index.js";
 import { IMPORT_PATH, createUsersRouter } from "./modules/users/index.js";
 
 export interface AppDeps {
@@ -59,6 +60,9 @@ export function createApp(deps: AppDeps): Express {
 
   const requireRoles = createRequireRoles(ctx);
   app.use("/health", healthRouter);
+  app.use("/public", createPublicLandingRouter(ctx));
+  app.use("/public", createPublicCoursesRouter(ctx));
+  app.use("/admin", createAdminLandingRouter(ctx, requireRoles));
   app.use("/auth", createAuthRouter(ctx, requireRoles));
   app.use("/admin", createUsersRouter(ctx, requireRoles));
   app.use("/admin", createAdminCoursesRouter(ctx, requireRoles));

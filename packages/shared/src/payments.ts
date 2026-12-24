@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { UuidSchema } from "./admin.js";
-import { COURSE_TEXT_LIMITS, multiLine, singleLine } from "./courses.js";
+import { COURSE_TEXT_LIMITS } from "./courses.js";
+import { multiLine, singleLine } from "./text.js";
 
 // Request and response shapes for payments (REQ-API-040 to 045, REQ-ADM-040
 // to 044, REQ-STU-040 to 041). All request objects are strict

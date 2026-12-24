@@ -1,0 +1,52 @@
+/* Student portal only. The shared look is in @lms/ui/styles.css (REQ-GLB-010). */
+
+.narrow { max-width: 460px; }
+.auth-links { list-style: none; margin: 0; padding: 0; color: var(--muted); }
+.auth-links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Course cards (REQ-STU-012, 013) */
+.course-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 1.25rem; }
+.course-card { position: relative; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
+.course-card:has(a:hover) { border-color: var(--brand); }
+.course-card:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.course-card-body { flex: 1; display: flex; flex-direction: column; gap: 0.45rem; padding: 1.1rem 1.25rem 1.25rem; }
+.course-card-body p { margin: 0; overflow-wrap: anywhere; }
+.course-card h2 { overflow-wrap: anywhere; }
+.course-card h2 a { color: var(--text); text-decoration: none; outline: none; }
+/* The whole card opens the course. */
+.course-card h2 a::after { content: ""; position: absolute; inset: 0; }
+.course-card .badge { align-self: flex-start; }
+.course-card-off .cover { filter: grayscale(1); opacity: 0.6; }
+.course-card .course-progress { margin-top: auto; padding-top: 0.5rem; }
+.course-progress { display: grid; gap: 0.4rem; }
+.course-progress progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 99px; background: var(--neutral-bg); overflow: hidden; }
+.course-progress progress::-webkit-progress-bar { background: var(--neutral-bg); }
+.course-progress progress::-webkit-progress-value { background: var(--brand); border-radius: 99px; }
+.course-progress progress::-moz-progress-bar { background: var(--brand); border-radius: 99px; }
+.search-form { display: flex; gap: 0.5rem; max-width: 460px; }
+.search-form button { min-height: 48px; }
+
+/* Course and lesson pages (REQ-STU-013 to 015) */
+.progress-card { display: grid; gap: 1.1rem; }
+.outline, .outline ol { list-style: none; margin: 0; padding: 0; }
+.outline > li + li { margin-top: 1.1rem; }
+.outline h3 { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.3rem; }
+.outline-lesson { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; padding: 0.4rem 0.7rem; border-radius: var(--radius); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.outline-lesson svg { color: var(--muted); }
+a.outline-lesson:hover { background: #eef4f0; color: var(--text); }
+a.outline-lesson[aria-current="page"] { background: var(--brand-soft); font-weight: 700; }
+.is-done .outline-lesson svg { color: var(--ok); }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; }
+
+/* Player with watermark (REQ-STU-014, REQ-GLB-SEC-008) */
+.player { display: grid; gap: 0.6rem; justify-items: end; }
+.player .video { background: #000; border-radius: var(--radius-card); overflow: hidden; }
+.watermark { position: absolute; max-width: 90%; padding: 0.15rem 0.5rem; border-radius: 6px; background: rgb(0 0 0 / 35%); color: rgb(255 255 255 / 75%); font-size: 0.8rem; line-height: 1.4; overflow-wrap: anywhere; pointer-events: none; user-select: none; }
+.watermark-0 { top: 14%; left: 4%; }
+.watermark-1 { bottom: 24%; right: 4%; }
+.watermark-2 { top: 45%; left: 30%; }
+.watermark-3 { top: 16%; right: 4%; }
+.watermark-4 { bottom: 26%; left: 4%; }
+.player-large { position: fixed; inset: 0; z-index: 10; background: #000; padding: 0.6rem; grid-template-rows: minmax(0, 1fr) auto; }
+.player-large .video { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.player-large .video iframe { border-radius: 0; }

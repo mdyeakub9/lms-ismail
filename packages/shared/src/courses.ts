@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { UuidSchema } from "./admin.js";
+import { hasControlChars, multiLine, singleLine } from "./text.js";
 
 // Request and response shapes for course management (REQ-API-019 to 022,
 // REQ-INS-010 to 014, REQ-ADM-021 to 022). All request objects are strict
@@ -10,37 +11,6 @@ export type CourseStatus = z.infer<typeof CourseStatusSchema>;
 
 /** Statuses from which a course can be submitted for review (REQ-INS-013). */
 export const SUBMITTABLE_STATUSES: readonly CourseStatus[] = ["DRAFT", "CHANGES_REQUESTED", "UNPUBLISHED"];
-
-/** True when the text has a control character; tab and line feed are allowed only when `multiLine`. */
-function hasControlChars(text: string, multiLine: boolean): boolean {
-  for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i);
-    if (code === 0x7f) return true;
-    if (code < 0x20 && !(multiLine && (code === 0x09 || code === 0x0a))) return true;
-  }
-  return false;
-}
-
-/** One line of text (titles), trimmed. */
-export const singleLine = (min: number, max: number) =>
-  z
-    .string()
-    .trim()
-    .min(min)
-    .max(max)
-    .refine((s) => !hasControlChars(s, false));
-
-/** Plain text with line breaks (descriptions, notes), trimmed. */
-export const multiLine = (max: number) =>
-  z
-    .string()
-    .transform((s) => s.replace(/\r\n?/g, "\n").trim())
-    .pipe(
-      z
-        .string()
-        .max(max)
-        .refine((s) => !hasControlChars(s, true)),
-    );
 
 export const COURSE_TEXT_LIMITS = {
   courseTitle: { min: 3, max: 150 },
