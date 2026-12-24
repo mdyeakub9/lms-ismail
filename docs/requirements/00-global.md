@@ -110,6 +110,22 @@ The portals share one look, following the design preview linked in the feature f
 - [ ] Text contrast is at least 4.5:1, buttons are at least 44 px high, keyboard focus is always visible, and every icon-only button has a text label for screen readers.
 - [ ] Every screen works at phone width (360 px); only wide tables scroll sideways, inside their own box.
 
+### REQ-GLB-011: Modals for actions, toasts for messages
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0008-modals-and-toasts.md](../features/0008-modals-and-toasts.md)
+
+In the Admin, Instructor and Student portals, an action opens in a modal and its result is shown as a toast. This changes only where things are shown, not what they do.
+
+**Acceptance criteria**
+- [ ] Forms that add or change one thing, and every question that asks for confirmation, open in a modal. Pages that are one whole task stay pages: login and password pages, the course builder, the CSV import and the student's payment page.
+- [ ] The modal comes in a normal and a full-page size. On a phone it uses the width of the screen.
+- [ ] The keyboard focus moves into the modal, stays there, and returns to the button that opened it. Esc and a close button close it. A click beside it does not, so typed text is not lost by accident.
+- [ ] The result of an action is a toast. A success toast goes away by itself, but not while the pointer or the focus is on it. An error toast stays until it is closed or the next result comes. Both are read out by screen readers.
+- [ ] An error of a form in a modal is shown inside the modal, which stays open with what was typed.
+- [ ] These stay in the page: a page that could not be loaded, notes about a lasting state (such as "waiting for review"), lists of wrong lines, and recovery codes.
+- [ ] Modal and toast live in `packages/ui` and get their texts from the portal (REQ-GLB-009, REQ-GLB-010).
+
 ## Security (all mandatory, none may be skipped)
 
 Every `REQ-GLB-SEC-*` requirement is **approved and non-negotiable** (owner, 2026-12-18: "security maintain korar joto layer ace sob maintain korba backend e"). No feature may ship by skipping, delaying or weakening one. Every backend PR fills the security checklist in the PR template.

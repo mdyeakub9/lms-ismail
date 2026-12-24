@@ -18,6 +18,7 @@
 - Fix: a wrong current password or 2FA code on the Admin account page no longer logs the admin out (REQ-ADM-012).
 - Redesigned Instructor portal in the shared look, with a list of what is missing before a course can be submitted (REQ-GLB-010, REQ-INS-015).
 - Shared look for the portals in `packages/ui` and the redesigned Admin portal (REQ-GLB-010, REQ-ADM-023).
+- Requirements: modals for actions and toasts for messages in the three portals (REQ-GLB-011); feature discussion 0008.
 - Requirements: shared look for the Admin and Instructor portals (REQ-GLB-010, REQ-ADM-023, REQ-INS-015); feature discussion 0004.
 - Requirements: Phase 3 course management detailed (REQ-INS-008 to 014, REQ-ADM-021 to 022, REQ-API-019 to 022); portal language set to English (REQ-GLB-009 approved); feature discussion 0003.
 
