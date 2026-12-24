@@ -93,7 +93,10 @@ const EnvSchema = z.object({
 export type Env = z.infer<typeof EnvSchema>;
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const parsed = EnvSchema.safeParse(source);
+  // A blank value (e.g. "COOKIE_DOMAIN=" copied from .env.example) means "not set":
+  // optional settings use their default, required ones are reported as missing.
+  const given = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== undefined && value.trim() !== ""));
+  const parsed = EnvSchema.safeParse(given);
   if (!parsed.success) {
     // Print only which keys are wrong, never their values.
     const keys = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
