@@ -190,7 +190,7 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] On a course waiting for review: "Approve" makes it published; "Send back" needs a reason (up to 500 characters) and returns it to the instructor.
 - [ ] On a published course: "Unpublish" needs a reason (up to 500 characters).
 - [ ] Every button asks for confirmation. Each action is in the audit log with the admin, the course and the reason.
-- [ ] Students cannot see any course yet (Phase 4); "published" only marks it ready.
+- [ ] Students see a published course as described in REQ-STU-012 to 014 (Phase 4).
 
 ## Landing page management (REQ-ADM-030 to 031)
 
@@ -222,6 +222,56 @@ For Admin and Super Admin.
 - [ ] Add and edit a notice: title (up to 150 characters) and text (up to 5000 characters). A new notice is a draft.
 - [ ] Publish, unpublish and delete ask for confirmation. Changing a published notice changes the website directly.
 
+## Payments (REQ-ADM-040 to 044)
+
+`approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md). This is the first part of REQ-ADM-005.
+
+### REQ-ADM-040: Course price
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24 ("payment manage korar jonno feature banabe")
+
+**Acceptance criteria**
+- [ ] The course page shows the price ("Not set", "Free" or the amount) and lets an Admin or Super Admin set, change or clear it.
+- [ ] The page says that a new price counts only for new payments.
+
+### REQ-ADM-041: Payment list and details
+
+- **Status:** approved
+- **Source:** REQ-ADM-005
+
+**Acceptance criteria**
+- [ ] List of payments, 25 per page: student, course, amount, method, transaction ID, status, date. Waiting payments are shown first by default, oldest first.
+- [ ] Filter by status; search by part of the student's name or email, or by transaction ID.
+- [ ] Details page with all fields, the reason, who decided and when, and links to the student and the course.
+
+### REQ-ADM-042: Confirm, reject and refund
+
+- **Status:** approved
+- **Source:** REQ-ADM-005 ("payments and refunds")
+
+**Acceptance criteria**
+- [ ] On a waiting payment: "Confirm" (the student gets the course) and "Reject" (needs a reason, up to 500 characters, shown to the student).
+- [ ] On a confirmed payment: "Refund" needs a reason (up to 500 characters) and says clearly that the money must be sent back by hand and that the student loses access to the course.
+- [ ] Every button asks for confirmation. If another admin was faster, the page says so and shows the new status.
+
+### REQ-ADM-043: Record a payment
+
+- **Status:** approved
+- **Source:** REQ-ADM-005
+
+**Acceptance criteria**
+- [ ] A form to record a payment received outside the portal (for example cash): student, published course, amount (the course price is filled in), method, optional transaction ID.
+- [ ] After saving, the payment is confirmed and the student is enrolled. A student who is already enrolled in the course is refused.
+
+### REQ-ADM-044: Payment methods and income
+
+- **Status:** approved
+- **Source:** REQ-ADM-001 ("income"), REQ-ADM-005
+
+**Acceptance criteria**
+- [ ] The Super Admin can add, edit, order and switch off payment methods (name up to 60 characters, instructions up to 1,000, plain text). An Admin can only read them.
+- [ ] The dashboard shows payments waiting, income this month and total income. This replaces the "not shown yet" note about income in REQ-ADM-014.
 ## Portal redesign (REQ-ADM-023)
 
 ### REQ-ADM-023: Admin portal in the shared look
@@ -238,3 +288,26 @@ All Admin portal screens use the look of REQ-GLB-010. Every rule in REQ-ADM-012 
 - [ ] Student, instructor and admin lists show initials with name and email together, and the status filter as tabs.
 - [ ] Course review shows the lesson and its video beside the decision and the lesson list.
 - [ ] Every action that asks for confirmation or a reason today still does.
+
+## Phase 4: enrollment (REQ-ADM-024 to 025)
+
+`approved` together with REQ-STU-010 to 015. Details: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). API rules: REQ-API-024.
+
+### REQ-ADM-024: Enroll a student and remove them
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; REQ-ADM-002 ("admission")
+
+**Acceptance criteria**
+- [ ] The details page of a student lists the courses the student is enrolled in, with the enrollment date.
+- [ ] "Enroll in a course": the admin searches the published courses by title and picks one.
+- [ ] "Remove" asks for confirmation. The student loses access at the next request; progress is kept.
+- [ ] Each action is in the audit log with the admin, the student and the course.
+
+### REQ-ADM-025: Enrolled students of a course
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24
+
+**Acceptance criteria**
+- [ ] The course page shows how many students are enrolled and lists them, 25 per page, with name, email and enrollment date, each linking to the student's details page.

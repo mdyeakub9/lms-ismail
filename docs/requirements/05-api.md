@@ -25,7 +25,7 @@ Register, login, 2FA, refresh token, roles, permissions and rate limits, as requ
 
 ### REQ-API-003: Data model
 
-- **Status:** draft (the Phase 1, 2 and 3 parts are approved as REQ-API-007, 017 and 019)
+- **Status:** draft (the Phase 1, 2, 3 and 4 parts are approved as REQ-API-007, 017, 019 and 023)
 - **Source:** plan doc, 2026-12-18
 
 Main tables: users, roles, permissions, user_sessions, audit_logs; student and instructor profiles; courses, categories, sections, lessons, lesson_resources; enrollments, lesson_progress; quizzes, questions, options, quiz_attempts, answers; assignments, submissions, grades; payments, invoices, coupons; certificates, notices, notifications. Indexes on all foreign keys and search columns; soft delete.
@@ -314,3 +314,124 @@ Read-only endpoints under `/public`, no login needed.
 - [ ] Courses with status PUBLISHED, newest first, paginated (at most 100 per page), with search by part of the title; and one published course with its section and lesson titles. Any other course answers "not found".
 - [ ] Answers never contain a video ID, whether a lesson has a video, lesson notes, the instructor's email, or any review data. A test checks this.
 - [ ] Rate limited like every route (REQ-API-006). The website's server sends the visitor's address with the requests it does not cache, and the API believes it only if that server is a configured trusted proxy.
+## Phase 4: enrollment and student course access (REQ-API-023 to 026)
+
+All of these are `approved` together with REQ-STU-010 to 015 and REQ-ADM-024 to 025. Details and choices: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). Numbers marked *(setting)* can be changed through configuration.
+
+### REQ-API-023: Enrollment and progress tables
+
+- **Status:** approved
+- **Source:** REQ-API-003 (part needed for Phase 4)
+
+**Acceptance criteria**
+- [ ] enrollments: student, course, status (ACTIVE or REMOVED), source (who gave the access: an admin; payments will add its own), the acting admin, enrolled date, removed date. At most one row per student and course.
+- [ ] lesson_progress: student, lesson, completed date. At most one row per student and lesson.
+- [ ] UUID IDs, Prisma only, an index on every foreign key.
+
+### REQ-API-024: Admin enrollment endpoints
+
+- **Status:** approved
+- **Source:** REQ-ADM-024, 025, REQ-GLB-SEC-005, 012
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN. Each endpoint has a "not allowed" test.
+- [ ] Enroll accepts only an existing STUDENT account and a PUBLISHED course. Enrolling twice changes nothing; enrolling a removed student gives access again.
+- [ ] List active enrollments of one student or of one course, paginated (at most 100 per page).
+- [ ] Enroll and remove write an audit entry with the admin, the student, the course, IP and device, in the same transaction. Writes are limited like REQ-API-016.
+- [ ] Other modules (payments) give and end access only through the public functions of the enrollments module.
+
+### REQ-API-025: Student course endpoints
+
+- **Status:** approved
+- **Source:** REQ-STU-012 to 015, REQ-GLB-SEC-005, 006, 008
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `student` portal and the role STUDENT. Each endpoint has a "not allowed" test (no token, other role, not enrolled, removed, unpublished course).
+- [ ] The student is always taken from the access token, never from the request. A student can never read another student's enrollment or progress.
+- [ ] Catalog and course details return only published courses, with the fields of REQ-STU-013. Anything else answers "not found".
+- [ ] A lesson is returned, and its progress changed, only when the student has an ACTIVE enrollment in that lesson's course and the course is PUBLISHED. This is checked on every request. Every other case answers "not found".
+- [ ] Lists are paginated (at most 100 per page). Progress writes are limited to 120 per minute per student *(setting)*.
+
+### REQ-API-026: Video ID only for enrolled students
+
+- **Status:** approved
+- **Source:** REQ-GLB-004, REQ-GLB-SEC-008, REQ-API-022
+
+**Acceptance criteria**
+- [ ] Of the student endpoints, only the one that returns a single lesson contains the YouTube video ID and the notes. Catalog, course and list answers never do.
+- [ ] That answer is never stored by the browser or a proxy (`Cache-Control: no-store`).
+- [ ] Logs and audit entries never contain the video ID.
+
+## Payments (REQ-API-040 to 045)
+
+All of these are `approved` together with REQ-ADM-040 to 044 and REQ-STU-040 to 041. Details and choices: [docs/features/0007-payments.md](../features/0007-payments.md). Numbers marked *(setting)* can be changed through configuration. This is the hand-checked part of REQ-API-004; an online gateway stays draft there.
+
+### REQ-API-040: Payment tables and course price
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24 ("payment manage korar jonno feature banabe"); REQ-API-003 (payments part)
+
+**Acceptance criteria**
+- [ ] A course has an optional price: a whole number in the smallest unit of the currency (for example poisha), 0 to 100,000,000. Empty means "price not set", 0 means free.
+- [ ] One currency for the whole site *(setting, default BDT)*. A payment stores its own amount and currency, so a later change does not touch old payments.
+- [ ] Payment methods table: name, instructions (plain text), active or not, position.
+- [ ] Payments table: student, course, amount, currency, method (and its name at that time), provider (only MANUAL for now), transaction ID, status, reason, who decided and when, dates. UUID IDs, Prisma only, indexes on every foreign key and on status with date.
+- [ ] Payment status is one of: PENDING, CONFIRMED, REJECTED, CANCELLED, REFUNDED. Payments are never deleted.
+- [ ] The database itself refuses a second PENDING payment of the same student for the same course, and a transaction ID already used with the same method in a PENDING, CONFIRMED or REFUNDED payment (upper and lower case count as the same).
+- [ ] No card number, PIN or wallet password is ever asked for or stored.
+
+### REQ-API-041: Student payment endpoints
+
+- **Status:** approved
+- **Source:** REQ-STU-040, 041, REQ-GLB-SEC-003, 005, 006
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `student` portal and the role STUDENT. Each endpoint has a "not allowed" test, and a student asking for another student's payment gets "not found".
+- [ ] Read what is needed to pay for one course: title, price, currency, active payment methods, and the student's own state for it (enrolled, waiting payment). Only for a published course; anything else is "not found". Never contains lessons or video IDs.
+- [ ] Send a payment: course, method and transaction ID. The amount is always taken from the course on the server. The price the student saw is sent along only to be compared: if it changed, the answer says so and nothing is stored.
+- [ ] Refused when the course has no price or is free, the student is already enrolled, a payment is already waiting, the method is not active, or the transaction ID was already used.
+- [ ] A student can cancel their own payment while it is PENDING.
+- [ ] List of the student's own payments, paginated (at most 100 per page).
+- [ ] Sending is limited to 10 payments per hour per student *(setting)*.
+
+### REQ-API-042: Admin payment endpoints
+
+- **Status:** approved
+- **Source:** REQ-ADM-041 to 043, REQ-GLB-SEC-005, 012
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN. Each endpoint has a "not allowed" test.
+- [ ] List (paginated, at most 100 per page, filters and search with Prisma only) and read one payment.
+- [ ] Confirm (PENDING → CONFIRMED), reject (PENDING → REJECTED, reason required) and refund (CONFIRMED → REFUNDED, reason required), each in a transaction that checks the current status: two requests at once cannot both win.
+- [ ] Record a payment for a student: student, course, amount, method, optional transaction ID. It is CONFIRMED at once. Refused when the student is already enrolled or has a PENDING payment for that course.
+- [ ] Writes are limited like REQ-API-016.
+
+### REQ-API-043: Payment and enrollment change together
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24 ("student ra enroll korle course dekhte parbe otherwise dekhte parbe na")
+
+**Acceptance criteria**
+- [ ] Confirming or recording a payment enrolls the student in the same database transaction. If the enrollment fails, the payment is not confirmed.
+- [ ] Refunding ends the enrollment in the same database transaction, unless another confirmed payment of the same student for the same course exists.
+- [ ] A PENDING, REJECTED or CANCELLED payment never gives access to a course.
+- [ ] Confirming goes through one function that does not depend on the provider, so a gateway can use it later.
+
+### REQ-API-044: Price and payment method endpoints
+
+- **Status:** approved
+- **Source:** REQ-ADM-040, 044
+
+**Acceptance criteria**
+- [ ] SUPER_ADMIN and ADMIN can set or clear the price of a course and read the payment methods. Only SUPER_ADMIN can add or change a payment method. Each endpoint has a "not allowed" test.
+- [ ] Payment methods are switched off, not deleted. At most 20 *(setting)*.
+
+### REQ-API-045: Payment audit and income numbers
+
+- **Status:** approved
+- **Source:** REQ-ADM-001, REQ-GLB-SEC-012
+
+**Acceptance criteria**
+- [ ] An audit entry (who, which payment or course, IP, device) for: payment sent, cancelled, confirmed, rejected, recorded, refunded, price changed (old and new price), payment method added or changed.
+- [ ] Logs and audit entries never contain a transaction ID or payment instructions.
+- [ ] Dashboard numbers: payments waiting; income of the current month and in total, in the site currency. Income is CONFIRMED payments, so a refund takes the amount out again. Months follow a time zone *(setting, default Asia/Dhaka)*.
