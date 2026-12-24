@@ -10,11 +10,13 @@
 - Phase 4 API: enrollment and student course access (REQ-API-023 to 026): admins enroll and remove students, students see the catalog, their courses and progress, and a lesson with its video ID only while enrolled in a published course.
 - Phase 4 Student portal (REQ-STU-010 to 015): register, email check, login with optional 2FA, set and reset password, My courses, catalog with search, course page, lesson page with the video player and watermark, progress, and My account.
 - Phase 4 Admin portal enrollment (REQ-ADM-024, 025): enroll and remove a student on the student's page, and the enrolled students on the course page.
+- Redesigned Instructor portal in the shared look, with a list of what is missing before a course can be submitted (REQ-GLB-010, REQ-INS-015).
 - Shared look for the portals in `packages/ui` and the redesigned Admin portal (REQ-GLB-010, REQ-ADM-023).
 - Requirements: shared look for the Admin and Instructor portals (REQ-GLB-010, REQ-ADM-023, REQ-INS-015); feature discussion 0004.
 - Requirements: Phase 3 course management detailed (REQ-INS-008 to 014, REQ-ADM-021 to 022, REQ-API-019 to 022); portal language set to English (REQ-GLB-009 approved); feature discussion 0003.
 
 - Phase 2 Admin portal (REQ-ADM-012 to 020): login with 2FA (first-time setup with QR code and recovery codes), forgot/reset/set/change password, logout and logout everywhere, 30-minute idle logout, access token in memory only; dashboard counts; student, instructor and admin lists with search, filter and pages; add by invitation, re-send, block/unblock with reason; CSV student import; Super Admin audit log; strict security headers for the built portal.
+- Requirements: landing page management (REQ-API-030 to 032, REQ-ADM-030 to 031, REQ-LND-008 to 015); feature discussion 0006.
 - Phase 2 API: admin user management (REQ-API-016 to 018): dashboard counts, student/instructor/admin lists with search and status filter, invitation accounts with a single-use set-password link, block/unblock that ends all sessions, CSV student import (in memory, all-or-nothing, 500 rows / 1 MB), Super Admin audit log viewer, audit entries with actor and target, per-admin write limits.
 - Requirements: Phase 2 admin core detailed (REQ-ADM-012 to 020, REQ-API-016 to 018); feature discussion 0002.
 - Phase 1 API: authentication and core security (REQ-API-002, REQ-API-006 to 015): student registration with email verification, login per portal with lockout, 15-minute access tokens with rotating refresh cookies and reuse detection, CSRF, student device limit, password reset/change, TOTP 2FA with recovery codes (mandatory for staff), deny-by-default role checks, Redis rate limits, append-only audit log, first Super Admin command.

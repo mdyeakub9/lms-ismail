@@ -1,6 +1,5 @@
-import { Button } from "@lms/ui";
+import { Alert, Button, Card, Field, PageHeader } from "@lms/ui";
 import { useState, type FormEvent } from "react";
-import { Alert, Card, Field } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
 import { useMe, useSession } from "../lib/session.js";
 
@@ -33,7 +32,7 @@ export function AccountPage() {
 
   return (
     <>
-      <h1>{text.account.title}</h1>
+      <PageHeader title={text.account.title} />
       <Card>
         <dl className="details">
           <dt>{text.account.name}</dt><dd>{me.name}</dd>
@@ -43,9 +42,11 @@ export function AccountPage() {
         </dl>
       </Card>
       <Card title={text.account.changeTitle}>
-        <Alert>{error}</Alert>
-        <Alert kind="success">{done}</Alert>
-        <form onSubmit={onChange}>
+        <div className="messages">
+          <Alert>{error}</Alert>
+          <Alert kind="success">{done}</Alert>
+        </div>
+        <form className="narrow" onSubmit={onChange}>
           <Field label={text.account.current} name="currentPassword" type="password" autoComplete="current-password" required maxLength={128} />
           <Field label={text.account.newPassword} name="newPassword" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
           <Field label={text.account.again} name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
