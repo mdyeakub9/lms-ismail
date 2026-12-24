@@ -126,3 +126,19 @@ The same screens and rules as the Admin portal (REQ-ADM-012), for the `instructo
 **Acceptance criteria**
 - [ ] An instructor can delete a course only if it was never published. It asks for confirmation.
 - [ ] Delete is a soft delete (`deleted_at`); a deleted course is gone from every list and cannot be opened.
+
+## Portal redesign (REQ-INS-015)
+
+### REQ-INS-015: Instructor portal in the shared look
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0004-portal-redesign.md](../features/0004-portal-redesign.md)
+
+All Instructor portal screens use the look of REQ-GLB-010. Every rule in REQ-INS-008 to 014 still applies.
+
+**Acceptance criteria**
+- [ ] The same side menu and login layout as the Admin portal (REQ-ADM-023).
+- [ ] "My courses" shows cards with a drawn cover, title, status, number of lessons and last change date, with the status filter as tabs. The cover is picked by the portal; nothing is uploaded or stored.
+- [ ] The course builder uses icon buttons on sections and lessons. Drag-and-drop and the up/down buttons both stay.
+- [ ] The course builder lists what is still missing before the course can be submitted (the same checks as today).
+- [ ] Every action that asks for confirmation today still does.
