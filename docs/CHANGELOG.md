@@ -23,6 +23,7 @@
 
 - Fix: a wrong current password on "Change password" no longer logs an instructor out (REQ-INS-008).
 - Phase 2 Admin portal (REQ-ADM-012 to 020): login with 2FA (first-time setup with QR code and recovery codes), forgot/reset/set/change password, logout and logout everywhere, 30-minute idle logout, access token in memory only; dashboard counts; student, instructor and admin lists with search, filter and pages; add by invitation, re-send, block/unblock with reason; CSV student import; Super Admin audit log; strict security headers for the built portal.
+- Requirements: website builder (REQ-ADM-032, REQ-API-033, REQ-LND-016); feature discussion 0009.
 - Fix: the public website opens again with `pnpm dev` (REQ-LND-008). `next dev` could not follow the `.js` imports in `packages/shared`.
 - Public website: the course page shows the course's price (REQ-LND-010).
 - Public website (REQ-LND-008 to 015): home page, course list with search, course pages with section and lesson titles, notices, about and contact pages, links to the Student portal, titles and descriptions for search engines with sitemap and robots.txt, and a strict Content-Security-Policy with a new nonce for every visit.

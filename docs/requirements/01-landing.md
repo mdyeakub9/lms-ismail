@@ -116,3 +116,14 @@ REQ-LND-001 to 007 are one-line `draft` items copied from the plan doc. **A draf
 - [ ] The colours, font and accessibility rules of the approved design (feature 0004); works at phone width (360 px).
 - [ ] Same security headers as the portals (REQ-GLB-SEC-002), with a strict Content-Security-Policy: scripts only from our own origin or with a one-time nonce. Fonts come from our own origin.
 - [ ] No cookies, no tracking, and no secret in the app. Texts are always shown as plain text, never as HTML.
+
+### REQ-LND-016: Home page from sections
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0009-website-builder.md](../features/0009-website-builder.md)
+
+**Acceptance criteria**
+- [ ] The home page shows the published sections in the admin's order, each with its background, and the chosen colour theme on every page. This replaces the fixed order of REQ-LND-008; its other rules stay.
+- [ ] A section without anything to show (no published course, no notice, no about text, no contact detail) is left out.
+- [ ] The menu shows only the page links the admin switched on, and only for pages that have content.
+- [ ] Every theme and background keeps text readable (contrast of at least 4.5 to 1) and works at 360 px width. The security headers do not change.
