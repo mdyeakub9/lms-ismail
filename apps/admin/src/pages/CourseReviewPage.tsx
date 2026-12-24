@@ -8,6 +8,7 @@ import { courseText as t, errorText } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
+import { CourseEnrollments } from "./EnrollmentCards.js";
 
 type Step = "approve" | "send-back" | "unpublish";
 
@@ -82,6 +83,7 @@ export function CourseReviewPage({ id }: { id: string }) {
             </dl>
             <p className="muted">{t.readOnly}</p>
           </Card>
+          <CourseEnrollments courseId={course.id} />
         </div>
 
         <div className="stack aside">

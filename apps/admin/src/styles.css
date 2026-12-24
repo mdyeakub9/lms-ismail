@@ -59,3 +59,18 @@
   .people-panel { padding: 1.4rem 1.3rem 0.6rem; }
   .people-panel .total { font-size: 3.4rem; }
 }
+
+/* Enrollment (REQ-ADM-024) */
+.picker { display: grid; gap: 0.9rem; padding: 1rem; margin-bottom: 1rem; background: var(--panel-soft); border: 1px solid var(--line); border-radius: 12px; }
+.picker > * { margin: 0; }
+.picker ul { list-style: none; padding: 0; }
+.picker li { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.picker li small { display: block; }
+.picker > button { justify-self: start; }
+
+/* On a phone the "Remove" button must not hide behind a sideways scroll. */
+@media (max-width: 560px) {
+  .stack-on-phone thead { display: none; }
+  .stack-on-phone tr { display: block; padding: 0.75rem 0; border-top: 1px solid var(--line); }
+  .stack-on-phone tbody > tr > * { display: block; padding: 0.25rem 0; border: 0; }
+}

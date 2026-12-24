@@ -6,6 +6,7 @@ import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
+import { StudentEnrollments } from "./EnrollmentCards.js";
 import { ROLE_PAGES, type RolePage } from "./roles.js";
 
 const t = text.person;
@@ -104,6 +105,7 @@ export function UserDetailPage({ page: rolePage, id }: { page: RolePage; id: str
               </form>
             </Card>
           ) : null}
+          {user.role === "STUDENT" ? <StudentEnrollments studentId={user.id} studentName={user.name} /> : null}
         </>
       ) : null}
     </>
