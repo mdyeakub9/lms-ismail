@@ -3,7 +3,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { isAccessPolicy } from "./lib/access.js";
 import { loadEnv } from "./config/env.js";
-import { setupTestApp } from "./test/helpers.js";
+import { setupTestApp, testEnvVars } from "./test/helpers.js";
 
 const t = setupTestApp();
 
@@ -85,6 +85,13 @@ describe("api core security (REQ-API-006)", () => {
     expect(() => loadEnv({ ...process.env, CORS_ORIGINS: "not-a-url" })).toThrow(/CORS_ORIGINS/);
     expect(() => loadEnv({ JWT_KEYS: "k1:short" })).toThrow(/JWT_KEYS/);
     expect(() => loadEnv({ JWT_KEYS: "k1:short" })).not.toThrow(/short/);
+  });
+
+  it("treats blank optional settings as not set, and blank required ones as missing", () => {
+    const env = loadEnv(testEnvVars({ COOKIE_DOMAIN: "", STUDENT_MAX_DEVICES: " " }));
+    expect(env.COOKIE_DOMAIN).toBeUndefined();
+    expect(env.STUDENT_MAX_DEVICES).toBe(2);
+    expect(() => loadEnv(testEnvVars({ DATABASE_URL: "" }))).toThrow(/DATABASE_URL/);
   });
 });
 

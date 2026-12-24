@@ -83,12 +83,20 @@ const EnvSchema = z.object({
   ADMIN_WRITES_PER_MINUTE: int(60),
   IMPORT_PER_HOUR: int(10),
   IMPORT_MAX_ROWS: int(500),
+  // Phase 3 settings (REQ-INS-010, 011, REQ-API-020).
+  INSTRUCTOR_MAX_COURSES: int(50),
+  COURSE_MAX_SECTIONS: int(30),
+  COURSE_MAX_LESSONS: int(300),
+  INSTRUCTOR_WRITES_PER_MINUTE: int(120),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const parsed = EnvSchema.safeParse(source);
+  // A blank value (e.g. "COOKIE_DOMAIN=" copied from .env.example) means "not set":
+  // optional settings use their default, required ones are reported as missing.
+  const given = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== undefined && value.trim() !== ""));
+  const parsed = EnvSchema.safeParse(given);
   if (!parsed.success) {
     // Print only which keys are wrong, never their values.
     const keys = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
