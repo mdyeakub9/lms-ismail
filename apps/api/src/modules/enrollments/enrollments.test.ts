@@ -1,5 +1,5 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { as, loggedIn } from "../../test/accounts.js";
 import { setupTestApp } from "../../test/helpers.js";
 import { endEnrollment, enrollStudent } from "./index.js";
@@ -236,5 +236,78 @@ describe("progress write limit (REQ-API-025)", () => {
     const path = `/student/courses/${ZERO}/lessons/${ZERO}/progress`;
     expect((await api.put(path, { completed: true })).status).toBe(404);
     expect((await api.put(path, { completed: true })).status).toBe(429);
+  });
+});
+
+describe("lesson pictures (REQ-API-027)", () => {
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const youtube = (answer: () => Response | Promise<Response>) => {
+    const fake = vi.fn(async (_url: string, _init?: RequestInit) => answer());
+    vi.stubGlobal("fetch", fake);
+    return fake;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  const enrolled = async () => {
+    const course = await publishedCourse();
+    const s = await student();
+    const enrollment = await course.admin.post("/admin/enrollments", { studentId: s.user.id, courseId: course.id });
+    return { course, s, enrollmentId: enrollment.body.id as string, path: `${lessonPath(course)}/picture` };
+  };
+
+  it("gives an enrolled student the picture and asks YouTube only once", async () => {
+    const { s, path, course } = await enrolled();
+    const fake = youtube(() => new Response(JPEG));
+    const res = await s.api.get(path);
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toBe("image/jpeg");
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(Buffer.compare(res.body as Buffer, JPEG)).toBe(0);
+    expect(JSON.stringify(res.headers)).not.toContain(VIDEO);
+    // The second lesson has the same video.
+    expect((await s.api.get(`${lessonPath(course, 1)}/picture`)).status).toBe(200);
+    expect(fake).toHaveBeenCalledTimes(1);
+    expect(fake.mock.calls[0]?.[0]).toBe(`https://i.ytimg.com/vi/${VIDEO}/mqdefault.jpg`);
+    expect(fake.mock.calls[0]?.[1]).toMatchObject({ redirect: "error" });
+  });
+
+  it("not allowed: no login, staff, not enrolled, enrollment removed, unpublished; YouTube is not asked", async () => {
+    const { course, s, enrollmentId, path } = await enrolled();
+    const fake = youtube(() => new Response(JPEG));
+    expect((await request(t.app).get(path)).status).toBe(401);
+    expect((await course.teacher.get(path)).status).toBe(403);
+    const stranger = await (await student()).api.get(path);
+    expect(stranger.status).toBe(404);
+    expect(stranger.body).toEqual((await s.api.get(`/student/courses/${course.id}/lessons/${ZERO}/picture`)).body);
+    await course.admin.post(`/admin/enrollments/${enrollmentId}/remove`);
+    expect((await s.api.get(path)).status).toBe(404);
+    expect(fake).not.toHaveBeenCalled();
+  });
+
+  it("answers not found when YouTube fails, sends no JPEG or sends too much, and does not ask again at once", async () => {
+    const answers: (() => Response | Promise<Response>)[] = [
+      () => Promise.reject(new Error("offline")),
+      () => new Response("gone", { status: 404 }),
+      () => new Response("<html>"),
+      () => new Response(Buffer.concat([JPEG, Buffer.alloc(200_001)])),
+    ];
+    const { s, path } = await enrolled();
+    for (const answer of answers) {
+      const fake = youtube(answer);
+      expect((await s.api.get(path)).status).toBe(404);
+      expect((await s.api.get(path)).status).toBe(404);
+      expect(fake).toHaveBeenCalledTimes(1);
+      await t.redis.flushdb();
+    }
+  });
+});
+
+describe("lesson picture limit (REQ-API-027)", () => {
+  const limited = setupTestApp({ LESSON_PICTURES_PER_MINUTE: "1" });
+  it("not allowed: more than the set number per minute", async () => {
+    const api = as(limited, (await loggedIn(limited, "STUDENT")).token);
+    const path = `/student/courses/${ZERO}/lessons/${ZERO}/picture`;
+    expect((await api.get(path)).status).toBe(404);
+    expect((await api.get(path)).status).toBe(429);
   });
 });

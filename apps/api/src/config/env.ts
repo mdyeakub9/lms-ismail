@@ -99,6 +99,7 @@ const EnvSchema = z.object({
   INSTRUCTOR_WRITES_PER_MINUTE: int(120),
   // Phase 4 settings (REQ-API-025).
   STUDENT_WRITES_PER_MINUTE: int(120),
+  LESSON_PICTURES_PER_MINUTE: int(600), // REQ-API-027
   // Payment settings (REQ-API-040, 041, 044, 045).
   PAYMENT_CURRENCY: z.string().regex(/^[A-Z]{3}$/).default("BDT"),
   PAYMENT_TIME_ZONE: z.string().refine(isTimeZone).default("Asia/Dhaka"),

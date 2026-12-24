@@ -12,6 +12,7 @@ import { MINUTE } from "../../lib/rate-limit.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
 import { notFound } from "./enrollment.service.js";
+import { videoPicture } from "./lesson-picture.js";
 
 // What a student may see (REQ-API-025, 026). The student always comes from the
 // access token. A lesson is only ever found through an ACTIVE enrollment in a
@@ -172,6 +173,15 @@ export async function getLesson(ctx: AuthContext, actor: AuthInfo, courseId: str
     videoId: row.youtubeVideoId,
     completed: row.progress.length > 0,
   };
+}
+
+/** The picture of a lesson's video (REQ-API-027): the same access rule as the lesson itself. */
+export async function getLessonPicture(ctx: AuthContext, actor: AuthInfo, courseId: string, lessonId: string): Promise<Buffer> {
+  await ctx.limiter.hit({ name: "lesson-picture:user", max: ctx.env.LESSON_PICTURES_PER_MINUTE, windowMs: MINUTE }, actor.userId);
+  const row = await ctx.db.lesson.findFirst({ where: openLesson(actor, courseId, lessonId), select: { youtubeVideoId: true } });
+  const picture = row?.youtubeVideoId ? await videoPicture(ctx.redis, row.youtubeVideoId) : null;
+  if (!picture) throw notFound();
+  return picture;
 }
 
 export async function setProgress(

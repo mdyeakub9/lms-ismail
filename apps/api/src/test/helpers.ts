@@ -6,7 +6,7 @@ import { createApp } from "../app.js";
 import { loadEnv, type Env } from "../config/env.js";
 import { createDb, type Db } from "../lib/db.js";
 import type { Mail } from "../lib/mailer.js";
-import { createRedis } from "../lib/redis.js";
+import { createRedis, type Redis } from "../lib/redis.js";
 import { TEST_DATABASE_URL, TEST_REDIS_URL } from "./urls.js";
 
 export const ORIGIN = "https://app.example.com";
@@ -42,6 +42,7 @@ export interface TestApp {
   app: Express;
   env: Env;
   db: Db;
+  redis: Redis;
   mails: Mail[];
   clock: { now: Date };
 }
@@ -69,7 +70,7 @@ export function setupTestApp(overrides: Record<string, string> = {}): TestApp {
     await db.$disconnect();
     redis.disconnect();
   });
-  return { app, env, db, mails, clock };
+  return { app, env, db, redis, mails, clock };
 }
 
 export const uniqueEmail = (prefix = "user") => `${prefix}-${randomUUID()}@example.com`;
