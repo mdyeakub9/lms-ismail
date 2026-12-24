@@ -25,7 +25,7 @@ Register, login, 2FA, refresh token, roles, permissions and rate limits, as requ
 
 ### REQ-API-003: Data model
 
-- **Status:** draft (the Phase 1, 2 and 3 parts are approved as REQ-API-007, 017 and 019)
+- **Status:** draft (the Phase 1, 2, 3 and 4 parts are approved as REQ-API-007, 017, 019 and 023)
 - **Source:** plan doc, 2026-12-18
 
 Main tables: users, roles, permissions, user_sessions, audit_logs; student and instructor profiles; courses, categories, sections, lessons, lesson_resources; enrollments, lesson_progress; quizzes, questions, options, quiz_attempts, answers; assignments, submissions, grades; payments, invoices, coupons; certificates, notices, notifications. Indexes on all foreign keys and search columns; soft delete.
@@ -274,3 +274,51 @@ All of these are `approved` together with REQ-INS-008 to 014 and REQ-ADM-021 to 
 **Acceptance criteria**
 - [ ] The YouTube video ID is returned only to the course's own instructor (instructor endpoints) and to admins (admin endpoints). No public or student endpoint returns it in Phase 3.
 - [ ] Logs and audit entries never contain the video ID or the instructor's free text (title changes are logged as "course updated", not with the text).
+
+## Phase 4: enrollment and student course access (REQ-API-023 to 026)
+
+All of these are `approved` together with REQ-STU-010 to 015 and REQ-ADM-024 to 025. Details and choices: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). Numbers marked *(setting)* can be changed through configuration.
+
+### REQ-API-023: Enrollment and progress tables
+
+- **Status:** approved
+- **Source:** REQ-API-003 (part needed for Phase 4)
+
+**Acceptance criteria**
+- [ ] enrollments: student, course, status (ACTIVE or REMOVED), source (who gave the access: an admin; payments will add its own), the acting admin, enrolled date, removed date. At most one row per student and course.
+- [ ] lesson_progress: student, lesson, completed date. At most one row per student and lesson.
+- [ ] UUID IDs, Prisma only, an index on every foreign key.
+
+### REQ-API-024: Admin enrollment endpoints
+
+- **Status:** approved
+- **Source:** REQ-ADM-024, 025, REQ-GLB-SEC-005, 012
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN. Each endpoint has a "not allowed" test.
+- [ ] Enroll accepts only an existing STUDENT account and a PUBLISHED course. Enrolling twice changes nothing; enrolling a removed student gives access again.
+- [ ] List active enrollments of one student or of one course, paginated (at most 100 per page).
+- [ ] Enroll and remove write an audit entry with the admin, the student, the course, IP and device, in the same transaction. Writes are limited like REQ-API-016.
+- [ ] Other modules (payments) give and end access only through the public functions of the enrollments module.
+
+### REQ-API-025: Student course endpoints
+
+- **Status:** approved
+- **Source:** REQ-STU-012 to 015, REQ-GLB-SEC-005, 006, 008
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `student` portal and the role STUDENT. Each endpoint has a "not allowed" test (no token, other role, not enrolled, removed, unpublished course).
+- [ ] The student is always taken from the access token, never from the request. A student can never read another student's enrollment or progress.
+- [ ] Catalog and course details return only published courses, with the fields of REQ-STU-013. Anything else answers "not found".
+- [ ] A lesson is returned, and its progress changed, only when the student has an ACTIVE enrollment in that lesson's course and the course is PUBLISHED. This is checked on every request. Every other case answers "not found".
+- [ ] Lists are paginated (at most 100 per page). Progress writes are limited to 120 per minute per student *(setting)*.
+
+### REQ-API-026: Video ID only for enrolled students
+
+- **Status:** approved
+- **Source:** REQ-GLB-004, REQ-GLB-SEC-008, REQ-API-022
+
+**Acceptance criteria**
+- [ ] Of the student endpoints, only the one that returns a single lesson contains the YouTube video ID and the notes. Catalog, course and list answers never do.
+- [ ] That answer is never stored by the browser or a proxy (`Cache-Control: no-store`).
+- [ ] Logs and audit entries never contain the video ID.

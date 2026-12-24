@@ -190,4 +190,27 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] On a course waiting for review: "Approve" makes it published; "Send back" needs a reason (up to 500 characters) and returns it to the instructor.
 - [ ] On a published course: "Unpublish" needs a reason (up to 500 characters).
 - [ ] Every button asks for confirmation. Each action is in the audit log with the admin, the course and the reason.
-- [ ] Students cannot see any course yet (Phase 4); "published" only marks it ready.
+- [ ] Students see a published course as described in REQ-STU-012 to 014 (Phase 4).
+
+## Phase 4: enrollment (REQ-ADM-024 to 025)
+
+`approved` together with REQ-STU-010 to 015. Details: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). API rules: REQ-API-024.
+
+### REQ-ADM-024: Enroll a student and remove them
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; REQ-ADM-002 ("admission")
+
+**Acceptance criteria**
+- [ ] The details page of a student lists the courses the student is enrolled in, with the enrollment date.
+- [ ] "Enroll in a course": the admin searches the published courses by title and picks one.
+- [ ] "Remove" asks for confirmation. The student loses access at the next request; progress is kept.
+- [ ] Each action is in the audit log with the admin, the student and the course.
+
+### REQ-ADM-025: Enrolled students of a course
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24
+
+**Acceptance criteria**
+- [ ] The course page shows how many students are enrolled and lists them, 25 per page, with name, email and enrollment date, each linking to the student's details page.
