@@ -221,6 +221,7 @@ For Admin and Super Admin.
 - [ ] List of notices, 25 per page, newest first, with title, status (draft or published) and dates.
 - [ ] Add and edit a notice: title (up to 150 characters) and text (up to 5000 characters). A new notice is a draft.
 - [ ] Publish, unpublish and delete ask for confirmation. Changing a published notice changes the website directly.
+
 ## Portal redesign (REQ-ADM-023)
 
 ### REQ-ADM-023: Admin portal in the shared look
