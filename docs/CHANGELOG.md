@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Requirements: Phase 4 enrollment and Student portal detailed (REQ-STU-010 to 015, REQ-ADM-024 to 025, REQ-API-023 to 026); feature discussion 0005.
 - Requirements: payments checked by hand detailed (REQ-API-040 to 045, REQ-ADM-040 to 044, REQ-STU-040 to 041); feature discussion 0007.
 - Phase 3 Instructor portal (REQ-INS-008 to 014): login with 2FA (first-time setup with QR code and recovery codes), forgot/reset/set/change password, logout and logout everywhere, 30-minute idle logout, access token in memory only; strict security headers (only the youtube-nocookie player may be framed); My courses list with status filter and pages; new course; course builder with sections and lessons, drag-and-drop and up/down ordering, moving lessons between sections, YouTube link check and preview; submit for review, cancel, review reasons, delete never-published courses. All screen text in one messages file (REQ-GLB-009).
 - Phase 3 Admin portal course review (REQ-ADM-021, 022): Courses page (waiting for review first, title search, status filter, pages), read-only course view with YouTube preview, approve, send back and unpublish with a reason; dashboard course counts; only the youtube-nocookie player may be framed.
