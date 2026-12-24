@@ -1,15 +1,16 @@
 import type { RecoveryCodesResponse, SessionResponse, TicketResponse, TwoFactorSetupResponse } from "@lms/shared";
-import { Button } from "@lms/ui";
+import { Alert, AuthLayout, Button, Field } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { QrCode } from "../components/QrCode.js";
-import { Alert, Field } from "../components/ui.js";
 import { PORTAL } from "../lib/api.js";
-import { errorText } from "../lib/messages.js";
+import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 
 // REQ-ADM-012: password step, then a 2FA code (or recovery code), or the
 // first-time 2FA setup that ends by showing the recovery codes once.
+
+const t = text.login;
 
 type Step =
   | { kind: "password" }
@@ -71,59 +72,54 @@ export function LoginPage({ idle }: { idle?: boolean }) {
   };
 
   return (
-    <main className="auth-page">
-      <div className="auth-box">
-        <h1>Admin portal</h1>
-        {idle && step.kind === "password" ? <Alert kind="info">You were logged out after 30 minutes without activity.</Alert> : null}
-        <Alert>{error}</Alert>
+    <AuthLayout brand={text.nav.brand} title={t.title}>
+      {idle && step.kind === "password" ? <Alert kind="info">{t.idle}</Alert> : null}
+      <Alert>{error}</Alert>
 
-        {step.kind === "password" && (
-          <form onSubmit={onPassword}>
-            <Field label="Email" name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
-            <Field label="Password" name="password" type="password" autoComplete="current-password" required maxLength={128} />
-            <Button type="submit" className="primary" disabled={busy}>Log in</Button>
-            <p className="muted"><Link href="/forgot-password">Forgot password?</Link></p>
-          </form>
-        )}
+      {step.kind === "password" && (
+        <form onSubmit={onPassword}>
+          <p className="muted">{t.help}</p>
+          <Field label={t.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
+          <Field label={t.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
+          <Button type="submit" className="primary" disabled={busy}>{t.submit}</Button>
+          <p className="muted"><Link href="/forgot-password">{t.forgot}</Link></p>
+        </form>
+      )}
 
-        {step.kind === "code" && (
-          <form onSubmit={onCode(step.ticket)}>
-            <p>Enter the 6-digit code from your authenticator app. If you lost your phone, enter one of your recovery codes.</p>
-            <Field label="Code" name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
-            <Button type="submit" className="primary" disabled={busy}>Continue</Button>
-          </form>
-        )}
+      {step.kind === "code" && (
+        <form onSubmit={onCode(step.ticket)}>
+          <p>{t.codeHelp}</p>
+          <Field label={t.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
+          <Button type="submit" className="primary" disabled={busy}>{t.continue}</Button>
+        </form>
+      )}
 
-        {step.kind === "setup" && (
-          <form onSubmit={onSetup(step.ticket)}>
-            <p>
-              Two-step login is required for staff. Scan this QR code with an authenticator app (Google Authenticator,
-              Microsoft Authenticator, Authy), then enter the 6-digit code it shows.
-            </p>
-            <div className="qr-box">
-              <QrCode value={step.setup.otpauthUri} />
-            </div>
-            <p className="muted">Cannot scan? Type this key into the app:</p>
-            <code className="secret">{step.setup.secret}</code>
-            <Field label="Code" name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} />
-            <Button type="submit" className="primary" disabled={busy}>Turn on two-step login</Button>
-          </form>
-        )}
-
-        {step.kind === "recovery" && (
-          <div>
-            <Alert kind="info">Save these recovery codes now. They are shown only once. Each one works once if you lose your phone.</Alert>
-            <ol className="codes">
-              {step.codes.map((code) => (
-                <li key={code}><code>{code}</code></li>
-              ))}
-            </ol>
-            <Button className="primary" disabled={busy} onClick={() => void run(() => startSession(step.accessToken))}>
-              I saved them, continue
-            </Button>
+      {step.kind === "setup" && (
+        <form onSubmit={onSetup(step.ticket)}>
+          <p>{t.setupHelp}</p>
+          <div className="qr-box">
+            <QrCode value={step.setup.otpauthUri} />
           </div>
-        )}
-      </div>
-    </main>
+          <p className="muted">{t.cannotScan}</p>
+          <code className="secret">{step.setup.secret}</code>
+          <Field label={t.code} name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} />
+          <Button type="submit" className="primary" disabled={busy}>{t.turnOn}</Button>
+        </form>
+      )}
+
+      {step.kind === "recovery" && (
+        <div>
+          <Alert kind="info">{t.saveCodes}</Alert>
+          <ol className="codes">
+            {step.codes.map((code) => (
+              <li key={code}><code>{code}</code></li>
+            ))}
+          </ol>
+          <Button className="primary" disabled={busy} onClick={() => void run(() => startSession(step.accessToken))}>
+            {t.savedCodes}
+          </Button>
+        </div>
+      )}
+    </AuthLayout>
   );
 }

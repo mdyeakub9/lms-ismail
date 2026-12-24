@@ -1,0 +1,38 @@
+// Line icons drawn for the portals (REQ-GLB-010). 24 x 24, coloured by the text around them.
+// Decorative only: a control that shows just an icon needs its own label (see IconButton).
+
+const ICONS = {
+  home: <><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></>,
+  users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500" /></>,
+  teach: <><path d="M3 5h18v11H3zM8 20l4-4 4 4M7 9h6M7 12h4" /></>,
+  book: <><path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14" /></>,
+  shield: <><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4" /></>,
+  log: <><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c.6-4.500 3.500-7 8-7s7.400 2.500 8 7" /></>,
+  logout: <><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4" /></>,
+  plus: <><path d="M12 5v14M5 12h14" /></>,
+  search: <><circle cx="11" cy="11" r="6.500" /><path d="M16 16l5 5" /></>,
+  up: <><path d="M12 19V5M6 11l6-6 6 6" /></>,
+  down: <><path d="M12 5v14M6 13l6 6 6-6" /></>,
+  edit: <><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" /></>,
+  trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></>,
+  play: <><path d="M8 5l11 7-11 7z" /></>,
+  check: <><path d="M5 12.500l4.500 4.500L19 7.500" /></>,
+  upload: <><path d="M12 15V4M7 9l5-5 5 5M4 15v5h16v-5" /></>,
+  next: <><path d="M9 5l7 7-7 7" /></>,
+  back: <><path d="M15 5l-7 7 7 7" /></>,
+  warn: <><path d="M12 4l9 16H3zM12 10v4M12 17v.5" /></>,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.500v.5" /></>,
+  grip: <><path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" strokeWidth="3" /></>,
+  video: <><path d="M3 6h12v12H3zM15 10l6-3v10l-6-3" /></>,
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  return (
+    <svg className="icon-svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}

@@ -1,21 +1,15 @@
-import { CSV_MAX_BYTES, type ImportErrorResponse, type ImportResponse, type ImportRowError } from "@lms/shared";
-import { Button } from "@lms/ui";
+import { CSV_MAX_BYTES, type ImportErrorResponse, type ImportResponse } from "@lms/shared";
+import { Alert, Button, Card, Icon, PageHeader } from "@lms/ui";
 import { useId, useState, type FormEvent } from "react";
-import { Alert, Card } from "../components/ui.js";
 import { ApiError } from "../lib/api.js";
-import { errorText } from "../lib/messages.js";
+import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 
 // REQ-ADM-017: bulk student import. The server checks everything again; these
 // checks only save a round trip.
 
-const REASONS: Record<ImportRowError, string> = {
-  wrong_columns: "The columns are not right (the first line must be exactly: name,email)",
-  invalid_name: "Name is empty or too long",
-  invalid_email: "Email is not valid",
-  too_many_rows: "Too many rows: at most 500 students per file",
-};
+const t = text.import;
 
 function isImportError(body: unknown): body is ImportErrorResponse {
   return typeof body === "object" && body !== null && "error" in body && body.error === "invalid_rows" && "rows" in body;
@@ -35,9 +29,9 @@ export function ImportPage() {
     setResult(null);
     setRows([]);
     setError("");
-    if (!(file instanceof File) || file.size === 0) return setError("Choose a .csv file first.");
-    if (!file.name.toLowerCase().endsWith(".csv")) return setError("The file must be a .csv file.");
-    if (file.size > CSV_MAX_BYTES) return setError("The file is larger than 1 MB.");
+    if (!(file instanceof File) || file.size === 0) return setError(t.chooseFile);
+    if (!file.name.toLowerCase().endsWith(".csv")) return setError(t.notCsv);
+    if (file.size > CSV_MAX_BYTES) return setError(t.tooLarge);
     setBusy(true);
     file
       .text()
@@ -52,53 +46,51 @@ export function ImportPage() {
 
   return (
     <>
-      <p><Link href="/students">← Students</Link></p>
-      <h1>Import students from CSV</h1>
+      <PageHeader title={t.title} back={<Link href="/students"><Icon name="back" size={16} />{text.nav.students}</Link>} />
       <Card>
         <p>
-          The first line must be <code>name,email</code>, then one student per line. At most 500 students and 1 MB per file.
-          If any line is wrong, nobody is added and the wrong lines are listed. Emails that already have an account are skipped.
+          {t.firstLine} <code>name,email</code>, {t.help}
         </p>
-        <p><a href="/students-example.csv" download>Download an example file</a></p>
+        <p><a href="/students-example.csv" download>{t.example}</a></p>
         <form onSubmit={onSubmit} className="inline-form">
           <div className="field">
-            <label htmlFor={fileId}>CSV file</label>
+            <label htmlFor={fileId}>{t.file}</label>
             <input id={fileId} name="file" type="file" accept=".csv,text/csv" required />
           </div>
-          <Button type="submit" className="primary" disabled={busy}>{busy ? "Importing…" : "Import"}</Button>
+          <Button type="submit" className="primary" disabled={busy}>{busy ? t.busy : t.submit}</Button>
         </form>
       </Card>
       <Alert>{error}</Alert>
       {rows.length > 0 ? (
-        <Card title="Nothing was imported. Fix these lines and try again:">
-          <table className="table">
-            <thead><tr><th>Line</th><th>Problem</th></tr></thead>
+        <Card title={t.problemsTitle}>
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th scope="col">{t.colLine}</th><th scope="col">{t.colProblem}</th></tr></thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={`${row.line}-${row.reason}`}><td>{row.line}</td><td>{REASONS[row.reason]}</td></tr>
+                <tr key={`${row.line}-${row.reason}`}><td>{row.line}</td><td>{t.reasons[row.reason]}</td></tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </Card>
       ) : null}
       {result ? (
-        <Card title="Import finished">
+        <Card title={t.doneTitle}>
           <Alert kind="success">
-            {result.created} student{result.created === 1 ? "" : "s"} added. Each one gets an invitation email.
+            {t.created(result.created)}
           </Alert>
           {result.skipped.length > 0 ? (
-            <table className="table">
-              <thead><tr><th>Line</th><th>Email</th><th>Skipped because</th></tr></thead>
+            <div className="table-wrap"><table className="table">
+              <thead><tr><th scope="col">{t.colLine}</th><th scope="col">{t.colEmail}</th><th scope="col">{t.colSkipped}</th></tr></thead>
               <tbody>
                 {result.skipped.map((row) => (
                   <tr key={row.line}>
                     <td>{row.line}</td>
                     <td>{row.email}</td>
-                    <td>{row.reason === "exists" ? "Already has an account" : "Repeated in the file"}</td>
+                    <td>{row.reason === "exists" ? t.exists : t.repeated}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           ) : null}
         </Card>
       ) : null}
