@@ -374,6 +374,17 @@ All of these are `approved` together with REQ-STU-010 to 015 and REQ-ADM-024 to 
 - [ ] That answer is never stored by the browser or a proxy (`Cache-Control: no-store`).
 - [ ] Logs and audit entries never contain the video ID.
 
+### REQ-API-027: Lesson pictures
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0010-course-pages.md](../features/0010-course-pages.md)
+
+**Acceptance criteria**
+- [ ] An endpoint returns the YouTube picture of one lesson's video as a JPEG, with the same access rule as the lesson itself (REQ-API-026): logged-in student, active enrollment, published course. Everyone else gets the same answer as for a lesson that does not exist.
+- [ ] The API gets the picture itself, only from `i.ytimg.com` and only with a valid video ID: time limit, size limit, no redirects, JPEG only. When that fails, the answer is "not found" and nothing else breaks.
+- [ ] Pictures are kept in Redis for a day, so YouTube is not asked each time. The access check runs on every request.
+- [ ] Rate limited per student. The answer is never stored by a proxy and does not contain the video ID. The video ID is not logged.
+
 ## Payments (REQ-API-040 to 045)
 
 All of these are `approved` together with REQ-ADM-040 to 044 and REQ-STU-040 to 041. Details and choices: [docs/features/0007-payments.md](../features/0007-payments.md). Numbers marked *(setting)* can be changed through configuration. This is the hand-checked part of REQ-API-004; an online gateway stays draft there.
