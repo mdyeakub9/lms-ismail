@@ -14,6 +14,7 @@
 - Requirements: shared look for the Admin and Instructor portals (REQ-GLB-010, REQ-ADM-023, REQ-INS-015); feature discussion 0004.
 - Requirements: Phase 3 course management detailed (REQ-INS-008 to 014, REQ-ADM-021 to 022, REQ-API-019 to 022); portal language set to English (REQ-GLB-009 approved); feature discussion 0003.
 
+- Fix: a wrong current password on "Change password" no longer logs an instructor out (REQ-INS-008).
 - Phase 2 Admin portal (REQ-ADM-012 to 020): login with 2FA (first-time setup with QR code and recovery codes), forgot/reset/set/change password, logout and logout everywhere, 30-minute idle logout, access token in memory only; dashboard counts; student, instructor and admin lists with search, filter and pages; add by invitation, re-send, block/unblock with reason; CSV student import; Super Admin audit log; strict security headers for the built portal.
 - Landing page API (REQ-API-030 to 032): website texts with a private draft, publish and a version check so two admins cannot overwrite each other; notices with draft, publish, unpublish and soft delete; an audit entry for every change; public read-only endpoints for the published texts, notices and courses (titles only, never videos or notes).
 - Requirements: landing page management (REQ-API-030 to 032, REQ-ADM-030 to 031, REQ-LND-008 to 015); feature discussion 0006.

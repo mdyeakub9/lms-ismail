@@ -71,6 +71,23 @@ describe("API client (REQ-INS-008)", () => {
     expect(changes).toEqual([true, false]);
   });
 
+  it("a wrong current password does not log the person out or start a refresh", async () => {
+    const server = fakeServer(() => ({ status: 401, body: { error: "invalid_credentials" } }));
+    const api = createApiClient({ baseUrl: "https://api.test", fetch: server.fetch, readCookies: () => "" });
+    api.setAccessToken("t");
+    await expect(api.post("/auth/password/change", { currentPassword: "x", newPassword: "y" })).rejects.toMatchObject({ code: "invalid_credentials" });
+    expect(api.isLoggedIn()).toBe(true);
+    expect(server.calls).toHaveLength(1);
+  });
+
+  it("not allowed: a 401 without a readable code also ends the login", async () => {
+    const server = fakeServer(() => ({ status: 401 }));
+    const api = createApiClient({ baseUrl: "https://api.test", fetch: server.fetch, readCookies: () => "" });
+    api.setAccessToken("t");
+    await expect(api.get("/instructor/courses")).rejects.toMatchObject({ status: 401 });
+    expect(api.isLoggedIn()).toBe(false);
+  });
+
   it("turns error answers into ApiError with the server's code and body", async () => {
     const body = { error: "invalid_rows", rows: [{ line: 2, reason: "invalid_email" }] };
     const server = fakeServer(() => ({ status: 400, body }));
