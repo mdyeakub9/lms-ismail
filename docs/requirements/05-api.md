@@ -275,7 +275,7 @@ All of these are `approved` together with REQ-INS-008 to 014 and REQ-ADM-021 to 
 - [ ] The YouTube video ID is returned only to the course's own instructor (instructor endpoints) and to admins (admin endpoints). No public or student endpoint returns it in Phase 3.
 - [ ] Logs and audit entries never contain the video ID or the instructor's free text (title changes are logged as "course updated", not with the text).
 
-## Landing page management (REQ-API-030 to 032)
+## Landing page management (REQ-API-030 to 033)
 
 `approved` together with REQ-ADM-030 to 031 and REQ-LND-008 to 015. Details: [docs/features/0006-landing-management.md](../features/0006-landing-management.md).
 
@@ -314,6 +314,17 @@ Read-only endpoints under `/public`, no login needed.
 - [ ] Courses with status PUBLISHED, newest first, paginated (at most 100 per page), with search by part of the title; and one published course with its section and lesson titles. Any other course answers "not found".
 - [ ] Answers never contain a video ID, whether a lesson has a video, lesson notes, the instructor's email, or any review data. A test checks this.
 - [ ] Rate limited like every route (REQ-API-006). The website's server sends the visitor's address with the requests it does not cache, and the API believes it only if that server is a configured trusted proxy.
+
+### REQ-API-033: Website sections
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0009-website-builder.md](../features/0009-website-builder.md)
+
+**Acceptance criteria**
+- [ ] The website content of REQ-API-030 holds the sections and settings of REQ-ADM-032, in the order the admin gave them, with the same draft, publish, version, access, audit and write-limit rules (REQ-API-031).
+- [ ] Each section type has its own schema with fixed fields. Unknown types, unknown fields, a second section of a type that can be used once, and content above 30,000 characters in all are refused.
+- [ ] The public answer (REQ-API-032) leaves out hidden sections.
+- [ ] Texts saved or published before this change are kept: they are read as sections in the order of the old home page.
 
 ## Phase 4: enrollment and student course access (REQ-API-023 to 026)
 
