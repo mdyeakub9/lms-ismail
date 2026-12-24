@@ -1,4 +1,4 @@
-import { Button } from "@lms/ui";
+import { Icon, IconButton } from "@lms/ui";
 import { useState, type DragEvent, type ReactNode } from "react";
 import { text } from "../lib/messages.js";
 import { moveItem } from "../lib/order.js";
@@ -51,10 +51,10 @@ export function Sortable<T extends { id: string }>({
               onPointerDown={() => setArmed(index)}
               onPointerUp={() => setArmed(null)}
             >
-              ⠿
+              <Icon name="grip" />
             </span>
-            <Button type="button" className="icon" aria-label={text.course.moveUp} title={text.course.moveUp} disabled={index === 0} onClick={() => reorder(index, index - 1)}>↑</Button>
-            <Button type="button" className="icon" aria-label={text.course.moveDown} title={text.course.moveDown} disabled={index === items.length - 1} onClick={() => reorder(index, index + 1)}>↓</Button>
+            <IconButton icon="up" label={text.course.moveUp} disabled={index === 0} onClick={() => reorder(index, index - 1)} />
+            <IconButton icon="down" label={text.course.moveDown} disabled={index === items.length - 1} onClick={() => reorder(index, index + 1)} />
           </span>
         );
         return (

@@ -1,16 +1,21 @@
 import { CourseStatusSchema, COURSE_TEXT_LIMITS, type CourseDetail, type CourseListItem, type CourseStatus, type Page } from "@lms/shared";
-import { Button } from "@lms/ui";
+import { Alert, Button, Card, Cover, Field, PageHeader, Pager, Tabs, TextArea } from "@lms/ui";
 import { useState, type FormEvent } from "react";
-import { Alert, Card, Field, formatDate, StatusBadge, TextArea } from "../components/ui.js";
+import { formatDate, StatusBadge } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 24;
 
-// REQ-INS-010: the instructor's own courses (the API returns only those),
-// newest change first, with a status filter and a "new course" form.
+const STATUS_TABS: readonly { value: CourseStatus | ""; label: string }[] = [
+  { value: "", label: text.courses.filterAll },
+  ...(["PUBLISHED", "DRAFT", "IN_REVIEW", "CHANGES_REQUESTED", "UNPUBLISHED"] as const).map((value) => ({ value, label: text.status[value] })),
+];
+
+// REQ-INS-010, 015: the instructor's own courses (the API returns only those),
+// newest change first, as cards with status tabs and a "new course" form.
 export function CoursesPage() {
   const { api } = useSession();
   const { query } = useLocation();
@@ -35,63 +40,43 @@ export function CoursesPage() {
 
   return (
     <>
-      <h1>{text.courses.title}</h1>
-      {showForm ? (
-        <NewCourseForm onCancel={() => setShowForm(false)} />
-      ) : (
-        <p>
-          <Button className="primary" onClick={() => setShowForm(true)}>{text.courses.newCourse}</Button>
-        </p>
-      )}
-      <Card>
-        <div className="filters">
-          <label className="sr-only" htmlFor="status-filter">{text.courses.filterLabel}</label>
-          <select
-            id="status-filter"
-            value={status ?? ""}
-            onChange={(e) => {
-              const parsed = CourseStatusSchema.safeParse(e.target.value);
-              go({ status: parsed.success ? parsed.data : undefined });
-            }}
-          >
-            <option value="">{text.courses.filterAll}</option>
-            {CourseStatusSchema.options.map((s) => (
-              <option key={s} value={s}>{text.status[s]}</option>
-            ))}
-          </select>
-        </div>
-        <Alert>{error}</Alert>
-        {data && data.items.length === 0 ? <p className="muted">{text.courses.empty}</p> : null}
-        {data && data.items.length > 0 ? (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{text.courses.colTitle}</th>
-                <th>{text.courses.colStatus}</th>
-                <th>{text.courses.colLessons}</th>
-                <th>{text.courses.colChanged}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((c) => (
-                <tr key={c.id}>
-                  <td><Link href={`/courses/${c.id}`}>{c.title}</Link></td>
-                  <td><StatusBadge status={c.status} /></td>
-                  <td>{c.lessonCount}</td>
-                  <td>{formatDate(c.updatedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : null}
-        {data ? (
-          <div className="pager">
-            <Button disabled={page <= 1} onClick={() => go({ page: page - 1 })}>{text.common.previous}</Button>
-            <span className="muted">{text.common.page(page, pages)} · {text.common.total(data.total)}</span>
-            <Button disabled={page >= pages} onClick={() => go({ page: page + 1 })}>{text.common.next}</Button>
-          </div>
-        ) : null}
-      </Card>
+      <PageHeader
+        title={text.courses.title}
+        count={data?.total}
+        help={text.courses.help}
+        actions={showForm ? null : <Button className="primary" icon="plus" onClick={() => setShowForm(true)}>{text.courses.newCourse}</Button>}
+      />
+      {showForm ? <NewCourseForm onCancel={() => setShowForm(false)} /> : null}
+      <Tabs label={text.courses.filterLabel} value={status ?? ""} options={STATUS_TABS} onChange={(next) => go({ status: next || undefined })} />
+      <Alert>{error}</Alert>
+      {data && data.items.length === 0 ? (
+        <Card><p className="empty">{status ? text.courses.noneInStatus : text.courses.empty}</p></Card>
+      ) : null}
+      {data && data.items.length > 0 ? (
+        <ul className="course-grid">
+          {data.items.map((course) => (
+            <li key={course.id}>
+              <Link href={`/courses/${course.id}`} className="course-card">
+                <Cover seed={course.id} />
+                <span className="course-card-body">
+                  <StatusBadge status={course.status} />
+                  <strong>{course.title}</strong>
+                  <small>{text.common.lessons(course.lessonCount)}</small>
+                  <small>{text.courses.changed(formatDate(course.updatedAt))}</small>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Pager
+        page={page}
+        pages={pages}
+        label={text.common.page(page, pages)}
+        previousLabel={text.common.previous}
+        nextLabel={text.common.next}
+        onPage={(next) => go({ page: next })}
+      />
     </>
   );
 }
