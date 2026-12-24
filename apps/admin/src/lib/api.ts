@@ -131,6 +131,8 @@ export function createApiClient(options: ApiClientOptions) {
   return {
     get: <T>(path: string) => call<T>("GET", path),
     post: <T>(path: string, body: Json = {}) => call<T>("POST", path, body),
+    put: <T>(path: string, body: Json) => call<T>("PUT", path, body),
+    patch: <T>(path: string, body: Json) => call<T>("PATCH", path, body),
     publicPost: publicCall,
     refresh,
     setAccessToken: (token: string) => setToken(token),

@@ -25,6 +25,7 @@ const ICONS = {
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.500v.5" /></>,
   grip: <><path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" strokeWidth="3" /></>,
   video: <><path d="M3 6h12v12H3zM15 10l6-3v10l-6-3" /></>,
+  wallet: <><path d="M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3M16 13.500h.01" /></>,
 } as const;
 
 export type IconName = keyof typeof ICONS;
