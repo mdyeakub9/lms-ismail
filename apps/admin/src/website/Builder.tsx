@@ -9,6 +9,7 @@ import {
 } from "@lms/shared";
 import { Alert, Badge, Button, ConfirmButton, Icon, IconButton, Modal, Tabs, useToast } from "@lms/ui";
 import { useEffect, useState } from "react";
+import { LeaveQuestion } from "../components/LeaveQuestion.js";
 import { ApiError } from "../lib/api.js";
 import { errorText, websiteText as t } from "../lib/messages.js";
 import { useSession } from "../lib/session.js";
@@ -107,6 +108,7 @@ export function Builder({
   };
 
   const run = async (action: () => Promise<void>) => {
+    toast.clear();
     setBusy(true);
     try {
       await action();
@@ -240,29 +242,14 @@ export function Builder({
           }}
         />
       ) : null}
-      {dialog === "leave" ? (
-        <Modal
-          title={t.leaveTitle}
-          closeLabel={t.close}
-          onClose={() => setDialog(null)}
-          actions={<><Button onClick={() => setDialog(null)}>{t.stay}</Button><Button className="danger" onClick={leave}>{t.leave}</Button></>}
-        >
-          <p>{t.leaveText}</p>
-        </Modal>
-      ) : null}
+      {dialog === "leave" ? <LeaveQuestion onStay={() => setDialog(null)} onLeave={leave} /> : null}
       {dialog === "conflict" ? (
-        <Modal
-          title={t.conflictTitle}
-          closeLabel={t.close}
-          onClose={() => setDialog(null)}
-          actions={
-            <>
-              <Button onClick={() => setDialog(null)}>{t.keepMine}</Button>
-              <Button className="primary" onClick={() => { unsaved = null; onNewest(); }}>{t.loadNewest}</Button>
-            </>
-          }
-        >
+        <Modal title={t.conflictTitle} closeLabel={t.close} onClose={() => setDialog(null)}>
           <p>{t.conflictText}</p>
+          <div className="modal-actions">
+            <Button className="primary" onClick={() => { unsaved = null; onNewest(); }}>{t.loadNewest}</Button>
+            <Button onClick={() => setDialog(null)}>{t.keepMine}</Button>
+          </div>
         </Modal>
       ) : null}
     </Modal>

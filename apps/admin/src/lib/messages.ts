@@ -206,11 +206,14 @@ export const text = {
     newPassword: "New password",
     again: "Type the new password again",
     notSame: "The two new passwords are not the same.",
+    wrongCurrent: "The current password is wrong.",
     changed: "Password changed. You were logged out on your other devices.",
     change: "Change password",
+    changeHelp: "You stay logged in here and are logged out on your other devices.",
     devicesTitle: "Devices",
     devicesHelp: "Log out of this portal on every computer and phone, including this one.",
     logoutAll: "Log out on all devices",
+    logoutAllQuestion: "Log out everywhere? You have to log in again on this device too.",
   },
   audit: {
     title: "Audit log",
@@ -423,6 +426,14 @@ export const paymentText = {
   dashboardTotal: "Total",
 };
 
+// Asked before typed texts are lost.
+export const leaveText = {
+  title: "Leave without saving?",
+  text: "Your last changes are not saved. If you leave now, they are lost.",
+  leave: "Leave without saving",
+  stay: "Keep editing",
+};
+
 // Website builder (REQ-ADM-030, 032).
 export const websiteText = {
   nav: "Website",
@@ -462,10 +473,6 @@ export const websiteText = {
   remove: "Remove",
   confirmRemove: (title: string) => `Remove the section "${title}"?`,
 
-  leaveTitle: "Leave without saving?",
-  leaveText: "Your last changes are not saved. If you leave now, they are lost.",
-  leave: "Leave without saving",
-  stay: "Keep editing",
   conflictTitle: "Another admin changed the website",
   conflictText: "Nothing was saved. You can load the newest version, which replaces your changes here, or keep your texts open to copy them first.",
   keepMine: "Keep my texts open",
@@ -575,17 +582,17 @@ export const noticeText = {
   published: "Published",
   draft: "Draft",
   notPublished: "Not published",
-  back: "Notices",
   newTitle: "New notice",
-  newHelp: "A new notice is a draft. You publish it in the next step.",
+  newHelp: "A new notice is a draft. Visitors see it after you publish it.",
+  editTitle: "Edit notice",
+  close: "Close",
   fieldTitle: "Title",
   fieldBody: "Text",
-  formTitle: "Notice",
   liveHint: "This notice is published: saving changes the website directly.",
   save: "Save",
   create: "Create draft",
-  saved: "Saved.",
-  statusTitle: "On the website",
+  created: "Draft created. Open it to publish.",
+  saved: "Notice saved.",
   publish: "Publish",
   confirmPublish: "Show this notice to all visitors?",
   nowPublished: "Published. Visitors see it within 2 minutes.",
@@ -593,8 +600,9 @@ export const noticeText = {
   confirmUnpublish: "Take this notice off the website?",
   nowUnpublished: "The notice is off the website within 2 minutes.",
   remove: "Delete",
+  removed: "Notice deleted.",
   confirmRemove: "Delete this notice for good?",
   cancel: "Cancel",
   saveFirst: "Save your changes first.",
-  changed: "This notice was changed in the meantime. The page was reloaded.",
+  changed: "This notice was changed in the meantime. The list was reloaded.",
 };
