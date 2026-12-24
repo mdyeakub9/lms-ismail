@@ -1,5 +1,5 @@
 import { CSV_MAX_BYTES, type ImportErrorResponse, type ImportResponse } from "@lms/shared";
-import { Alert, Button, Card, Icon, PageHeader } from "@lms/ui";
+import { Button, Card, Icon, PageHeader, useToast } from "@lms/ui";
 import { useId, useState, type FormEvent } from "react";
 import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
@@ -17,29 +17,32 @@ function isImportError(body: unknown): body is ImportErrorResponse {
 
 export function ImportPage() {
   const { api } = useSession();
+  const toast = useToast();
   const fileId = useId();
-  const [result, setResult] = useState<ImportResponse | null>(null);
+  const [skipped, setSkipped] = useState<ImportResponse["skipped"]>([]);
   const [rows, setRows] = useState<ImportErrorResponse["rows"]>([]);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const file = new FormData(event.currentTarget).get("file");
-    setResult(null);
+    setSkipped([]);
     setRows([]);
-    setError("");
-    if (!(file instanceof File) || file.size === 0) return setError(t.chooseFile);
-    if (!file.name.toLowerCase().endsWith(".csv")) return setError(t.notCsv);
-    if (file.size > CSV_MAX_BYTES) return setError(t.tooLarge);
+    toast.clear();
+    if (!(file instanceof File) || file.size === 0) return toast.error(t.chooseFile);
+    if (!file.name.toLowerCase().endsWith(".csv")) return toast.error(t.notCsv);
+    if (file.size > CSV_MAX_BYTES) return toast.error(t.tooLarge);
     setBusy(true);
     file
       .text()
       .then((csv) => api.post<ImportResponse>("/admin/students/import", { csv }))
-      .then(setResult)
+      .then((result) => {
+        setSkipped(result.skipped);
+        toast.success(t.created(result.created));
+      })
       .catch((e: unknown) => {
         if (e instanceof ApiError && isImportError(e.body)) setRows(e.body.rows);
-        else setError(errorText(e));
+        else toast.error(errorText(e));
       })
       .finally(() => setBusy(false));
   };
@@ -60,7 +63,6 @@ export function ImportPage() {
           <Button type="submit" className="primary" disabled={busy}>{busy ? t.busy : t.submit}</Button>
         </form>
       </Card>
-      <Alert>{error}</Alert>
       {rows.length > 0 ? (
         <Card title={t.problemsTitle}>
           <div className="table-wrap"><table className="table">
@@ -73,25 +75,20 @@ export function ImportPage() {
           </table></div>
         </Card>
       ) : null}
-      {result ? (
+      {skipped.length > 0 ? (
         <Card title={t.doneTitle}>
-          <Alert kind="success">
-            {t.created(result.created)}
-          </Alert>
-          {result.skipped.length > 0 ? (
-            <div className="table-wrap"><table className="table">
-              <thead><tr><th scope="col">{t.colLine}</th><th scope="col">{t.colEmail}</th><th scope="col">{t.colSkipped}</th></tr></thead>
-              <tbody>
-                {result.skipped.map((row) => (
-                  <tr key={row.line}>
-                    <td>{row.line}</td>
-                    <td>{row.email}</td>
-                    <td>{row.reason === "exists" ? t.exists : t.repeated}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
-          ) : null}
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th scope="col">{t.colLine}</th><th scope="col">{t.colEmail}</th><th scope="col">{t.colSkipped}</th></tr></thead>
+            <tbody>
+              {skipped.map((row) => (
+                <tr key={row.line}>
+                  <td>{row.line}</td>
+                  <td>{row.email}</td>
+                  <td>{row.reason === "exists" ? t.exists : t.repeated}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
         </Card>
       ) : null}
     </>

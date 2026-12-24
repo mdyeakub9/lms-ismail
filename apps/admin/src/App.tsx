@@ -16,7 +16,6 @@ import { ForgotPasswordPage, TokenPasswordPage } from "./pages/PasswordPages.js"
 import { PaymentDetailPage } from "./pages/PaymentDetailPage.js";
 import { PaymentMethodsPage } from "./pages/PaymentMethodsPage.js";
 import { PaymentsPage } from "./pages/PaymentsPage.js";
-import { RecordPaymentPage } from "./pages/RecordPaymentPage.js";
 import { UserDetailPage } from "./pages/UserDetailPage.js";
 import { UsersPage } from "./pages/UsersPage.js";
 import { WebsitePage } from "./pages/WebsitePage.js";
@@ -51,7 +50,6 @@ function route(path: string, superAdmin: boolean) {
   const course = match("/courses/:id", path);
   if (course?.id && UuidSchema.safeParse(course.id).success) return <CourseReviewPage key={course.id} id={course.id} />;
   if (path === "/payments") return <PaymentsPage />;
-  if (path === "/payments/new") return <RecordPaymentPage />;
   if (path === "/payments/methods") return <PaymentMethodsPage canEdit={superAdmin} />;
   const payment = match("/payments/:id", path);
   if (payment?.id && UuidSchema.safeParse(payment.id).success) return <PaymentDetailPage key={payment.id} id={payment.id} />;

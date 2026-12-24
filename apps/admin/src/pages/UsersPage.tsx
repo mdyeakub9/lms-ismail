@@ -1,5 +1,5 @@
 import { AccountStatusSchema, type AccountStatus, type ManagedUser, type Page } from "@lms/shared";
-import { Alert, Button, Card, Field, Icon, PageHeader, Pager, Person, SearchInput, Tabs } from "@lms/ui";
+import { Alert, Button, Card, Field, FormModal, Icon, PageHeader, Pager, Person, SearchInput, Tabs, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { StatusBadge, formatDate } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
@@ -66,7 +66,7 @@ export function UsersPage({ page: rolePage }: { page: RolePage }) {
             {rolePage === "students" ? (
               <Link href="/students/import" className="button"><Icon name="upload" size={18} />{t.import}</Link>
             ) : null}
-            {adding ? null : <Button className="primary" icon="plus" onClick={() => setAdding(true)}>{t.add(info.one)}</Button>}
+            <Button className="primary" icon="plus" onClick={() => setAdding(true)}>{t.add(info.one)}</Button>
           </>
         }
       />
@@ -130,43 +130,32 @@ function Mark({ on, yes, no }: { on: boolean; yes: string; no: string }) {
 
 function AddPerson({ rolePage, onAdded, onClose }: { rolePage: RolePage; onAdded: () => void; onClose: () => void }) {
   const { api } = useSession();
+  const toast = useToast();
   const info = ROLE_PAGES[rolePage];
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
-  const [busy, setBusy] = useState(false);
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formEl = event.currentTarget;
-    const form = new FormData(formEl);
-    const email = String(form.get("email") ?? "");
-    setBusy(true);
-    setError("");
-    setDone("");
+  const onSubmit = (form: FormData) =>
     api
-      .post<ManagedUser>("/admin/users", { role: info.role, name: String(form.get("name") ?? ""), email })
+      .post<ManagedUser>("/admin/users", { role: info.role, name: String(form.get("name") ?? ""), email: String(form.get("email") ?? "") })
       .then((user) => {
-        formEl.reset();
-        setDone(t.added(user.name, user.email));
+        toast.success(t.added(user.name, user.email));
         onAdded();
-      })
-      .catch((e: unknown) => setError(errorText(e)))
-      .finally(() => setBusy(false));
-  };
+        onClose();
+      });
 
   return (
-    <Card title={t.add(info.one)} actions={<Button onClick={onClose}>{text.common.close}</Button>}>
+    <FormModal
+      title={t.add(info.one)}
+      closeLabel={text.common.close}
+      cancelLabel={text.common.cancel}
+      submitLabel={t.send}
+      errorText={errorText}
+      onSubmit={onSubmit}
+      onClose={onClose}
+    >
       <p className="muted">{t.addHelp(info.one)}</p>
       {rolePage === "students" ? <p className="muted">{t.studentNote}</p> : null}
-      <div className="messages">
-        <Alert>{error}</Alert>
-        <Alert kind="success">{done}</Alert>
-      </div>
-      <form onSubmit={onSubmit} className="inline-form">
-        <Field label={t.fullName} name="name" required maxLength={120} autoFocus />
-        <Field label={t.email} name="email" type="email" required maxLength={254} />
-        <Button type="submit" className="primary" disabled={busy}>{t.send}</Button>
-      </form>
-    </Card>
+      <Field label={t.fullName} name="name" required maxLength={120} />
+      <Field label={t.email} name="email" type="email" required maxLength={254} />
+    </FormModal>
   );
 }

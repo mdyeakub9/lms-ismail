@@ -1,5 +1,5 @@
 import type { RecoveryCodesResponse, SessionResponse, TicketResponse, TwoFactorSetupResponse } from "@lms/shared";
-import { Alert, AuthLayout, Button, Field } from "@lms/ui";
+import { Alert, AuthLayout, Button, Field, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { QrCode } from "../components/QrCode.js";
 import { PORTAL } from "../lib/api.js";
@@ -20,17 +20,17 @@ type Step =
 
 export function LoginPage({ idle }: { idle?: boolean }) {
   const { api, startSession } = useSession();
+  const toast = useToast();
   const [step, setStep] = useState<Step>({ kind: "password" });
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
-    setError("");
+    toast.clear();
     try {
       await work();
     } catch (e) {
-      setError(errorText(e));
+      toast.error(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -74,7 +74,6 @@ export function LoginPage({ idle }: { idle?: boolean }) {
   return (
     <AuthLayout brand={text.nav.brand} title={t.title}>
       {idle && step.kind === "password" ? <Alert kind="info">{t.idle}</Alert> : null}
-      <Alert>{error}</Alert>
 
       {step.kind === "password" && (
         <form onSubmit={onPassword}>

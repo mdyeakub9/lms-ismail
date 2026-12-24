@@ -1,8 +1,5 @@
 /* Admin portal only. The shared look is in @lms/ui/styles.css (REQ-GLB-010). */
 
-.narrow { max-width: 460px; }
-.messages { display: grid; gap: 0.75rem; }
-.messages:not(:empty) { margin-bottom: 1rem; }
 .search-form { display: flex; gap: 0.5rem; flex: 1 1 300px; max-width: 460px; }
 .search-form button { min-height: 48px; }
 .row-link { color: var(--text); font-weight: 700; text-decoration: none; }
@@ -61,12 +58,11 @@
 }
 
 /* Enrollment (REQ-ADM-024) */
-.picker { display: grid; gap: 0.9rem; padding: 1rem; margin-bottom: 1rem; background: var(--panel-soft); border: 1px solid var(--line); border-radius: 12px; }
+.picker { display: grid; gap: 0.9rem; }
 .picker > * { margin: 0; }
 .picker ul { list-style: none; padding: 0; }
 .picker li { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
 .picker li small { display: block; }
-.picker > button { justify-self: start; }
 
 /* On a phone the "Remove" button must not hide behind a sideways scroll. */
 @media (max-width: 560px) {
@@ -79,7 +75,6 @@
 .amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sub { display: block; color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
 .price-now { font-size: 1.6rem; line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0 0 0.4rem; }
-.form-wide { max-width: 640px; }
 .picker-results { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
 .picker-results button { width: 100%; justify-content: flex-start; text-align: left; }
 .picked { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; }
