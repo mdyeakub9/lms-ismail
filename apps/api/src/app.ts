@@ -10,6 +10,7 @@ import { MINUTE, RateLimiter } from "./lib/rate-limit.js";
 import type { Redis } from "./lib/redis.js";
 import { createAuthRouter, createRequireRoles, type AuthContext } from "./modules/auth/index.js";
 import { createAdminCoursesRouter, createInstructorCoursesRouter } from "./modules/courses/index.js";
+import { createAdminEnrollmentsRouter, createStudentCoursesRouter } from "./modules/enrollments/index.js";
 import { healthRouter } from "./modules/health/index.js";
 import { IMPORT_PATH, createUsersRouter } from "./modules/users/index.js";
 
@@ -60,7 +61,9 @@ export function createApp(deps: AppDeps): Express {
   app.use("/auth", createAuthRouter(ctx, requireRoles));
   app.use("/admin", createUsersRouter(ctx, requireRoles));
   app.use("/admin", createAdminCoursesRouter(ctx, requireRoles));
+  app.use("/admin", createAdminEnrollmentsRouter(ctx, requireRoles));
   app.use("/instructor", createInstructorCoursesRouter(ctx, requireRoles));
+  app.use("/student", createStudentCoursesRouter(ctx, requireRoles));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "not_found" });
