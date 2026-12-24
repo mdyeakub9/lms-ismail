@@ -1,6 +1,7 @@
 import { useId, useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Button } from "./Button.js";
 import { Icon, type IconName } from "./Icon.js";
+import { Modal } from "./Modal.js";
 
 export function Field({ label, hint, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
   const id = useId();
@@ -57,7 +58,7 @@ export function Tabs<T extends string>({
   );
 }
 
-/** A button that asks "are you sure?" in place before it acts (no browser pop-up). */
+/** A button that asks "are you sure?" in a modal before it acts (REQ-GLB-011). */
 export function ConfirmButton({
   label,
   question,
@@ -75,34 +76,37 @@ export function ConfirmButton({
   disabled?: boolean;
   className?: string;
   icon?: IconName;
-  /** Show only the icon until it is pressed; the question then shows the full label. */
+  /** Show only the icon on the page; the modal shows the full label. */
   iconOnly?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
+  const open = () => setAsking(true);
   const iconProps = icon ? { icon } : {};
-  if (!asking) {
-    const open = () => setAsking(true);
-    return iconOnly ? (
-      <Button className="icon-button" aria-label={label} title={label} disabled={disabled} onClick={open} {...iconProps} />
-    ) : (
-      <Button className={className} disabled={disabled} onClick={open} {...iconProps}>{label}</Button>
-    );
-  }
   return (
-    <span className="confirm" role="group" aria-label={question}>
-      <span>{question}</span>
-      <Button
-        className={className}
-        disabled={disabled}
-        autoFocus
-        onClick={() => {
-          setAsking(false);
-          onConfirm();
-        }}
-      >
-        {label}
-      </Button>
-      <Button onClick={() => setAsking(false)}>{cancelLabel}</Button>
-    </span>
+    <>
+      {iconOnly ? (
+        <Button className="icon-button" aria-label={label} title={label} disabled={disabled} onClick={open} {...iconProps} />
+      ) : (
+        <Button className={className} disabled={disabled} onClick={open} {...iconProps}>{label}</Button>
+      )}
+      {asking ? (
+        <Modal title={label} closeLabel={cancelLabel} onClose={() => setAsking(false)}>
+          <p>{question}</p>
+          <div className="modal-actions">
+            <Button
+              className={className || "primary"}
+              disabled={disabled}
+              onClick={() => {
+                setAsking(false);
+                onConfirm();
+              }}
+            >
+              {label}
+            </Button>
+            <Button onClick={() => setAsking(false)}>{cancelLabel}</Button>
+          </div>
+        </Modal>
+      ) : null}
+    </>
   );
 }

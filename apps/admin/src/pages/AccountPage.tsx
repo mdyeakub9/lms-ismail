@@ -1,5 +1,6 @@
-import { Alert, Button, Card, Field, PageHeader } from "@lms/ui";
+import { Alert, Button, Card, ConfirmButton, Field, Modal, PageHeader, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
+import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
 import { useMe, useSession } from "../lib/session.js";
 
@@ -8,29 +9,8 @@ const t = text.account;
 // REQ-ADM-012: change password and "log out on all devices".
 export function AccountPage() {
   const me = useMe();
-  const { api, logout } = useSession();
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const onChange = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formEl = event.currentTarget;
-    const form = new FormData(formEl);
-    const newPassword = String(form.get("newPassword") ?? "");
-    setError("");
-    setDone("");
-    if (newPassword !== String(form.get("confirm") ?? "")) return setError(t.notSame);
-    setBusy(true);
-    api
-      .post("/auth/password/change", { currentPassword: String(form.get("currentPassword") ?? ""), newPassword })
-      .then(() => {
-        formEl.reset();
-        setDone(t.changed);
-      })
-      .catch((e: unknown) => setError(errorText(e)))
-      .finally(() => setBusy(false));
-  };
+  const { logout } = useSession();
+  const [changing, setChanging] = useState(false);
 
   return (
     <>
@@ -44,21 +24,60 @@ export function AccountPage() {
         </dl>
       </Card>
       <Card title={t.changeTitle}>
-        <div className="messages">
-          <Alert>{error}</Alert>
-          <Alert kind="success">{done}</Alert>
-        </div>
-        <form className="narrow" onSubmit={onChange}>
-          <Field label={t.current} name="currentPassword" type="password" autoComplete="current-password" required maxLength={128} />
-          <Field label={t.newPassword} name="newPassword" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
-          <Field label={t.again} name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
-          <Button type="submit" className="primary" disabled={busy}>{t.change}</Button>
-        </form>
+        <p>{t.changeHelp}</p>
+        <Button onClick={() => setChanging(true)}>{t.change}</Button>
       </Card>
       <Card title={t.devicesTitle}>
         <p>{t.devicesHelp}</p>
-        <Button className="danger" onClick={() => void logout(true)}>{t.logoutAll}</Button>
+        <ConfirmButton
+          label={t.logoutAll}
+          question={t.logoutAllQuestion}
+          cancelLabel={text.common.cancel}
+          onConfirm={() => void logout(true)}
+        />
       </Card>
+      {changing ? <ChangePassword onClose={() => setChanging(false)} /> : null}
     </>
+  );
+}
+
+function ChangePassword({ onClose }: { onClose: () => void }) {
+  const { api } = useSession();
+  const toast = useToast();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const onChange = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const newPassword = String(form.get("newPassword") ?? "");
+    if (newPassword !== String(form.get("confirm") ?? "")) return setError(t.notSame);
+    setError("");
+    setBusy(true);
+    api
+      .post("/auth/password/change", { currentPassword: String(form.get("currentPassword") ?? ""), newPassword })
+      .then(() => {
+        toast.success(t.changed);
+        onClose();
+      })
+      .catch((e: unknown) => {
+        setError(e instanceof ApiError && e.code === "invalid_credentials" ? t.wrongCurrent : errorText(e));
+        setBusy(false);
+      });
+  };
+
+  return (
+    <Modal title={t.changeTitle} closeLabel={text.common.close} onClose={onClose}>
+      <form onSubmit={onChange}>
+        <Alert>{error}</Alert>
+        <Field label={t.current} name="currentPassword" type="password" autoComplete="current-password" required maxLength={128} />
+        <Field label={t.newPassword} name="newPassword" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
+        <Field label={t.again} name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
+        <div className="modal-actions">
+          <Button type="submit" className="primary" disabled={busy}>{t.change}</Button>
+          <Button onClick={onClose}>{text.common.cancel}</Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

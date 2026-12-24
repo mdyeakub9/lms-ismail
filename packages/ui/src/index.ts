@@ -11,3 +11,6 @@ export { Icon } from "./Icon.js";
 export type { IconName } from "./Icon.js";
 export { AppShell, AuthLayout } from "./layout.js";
 export type { LinkComponent, NavItem } from "./layout.js";
+export { Modal } from "./Modal.js";
+export { ToastProvider, useToast } from "./Toast.js";
+export type { Toaster } from "./Toast.js";
