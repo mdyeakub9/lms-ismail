@@ -74,3 +74,8 @@
   .stack-on-phone tr { display: block; padding: 0.75rem 0; border-top: 1px solid var(--line); }
   .stack-on-phone tbody > tr > * { display: block; padding: 0.25rem 0; border: 0; }
 }
+
+/* Website texts (REQ-ADM-030): save and publish stay in view beside the long form. */
+@media (min-width: 1001px) {
+  .sticky-aside { position: sticky; top: 1.5rem; align-self: start; }
+}
