@@ -4,7 +4,7 @@ import { Cover, Icon } from "../../../components/art";
 import { Unavailable } from "../../../components/site";
 import { getCourse } from "../../../lib/api";
 import { enrollUrl } from "../../../lib/config";
-import { t } from "../../../lib/messages";
+import { priceText, t } from "../../../lib/messages";
 import { excerpt } from "../../../lib/query";
 
 export async function generateMetadata({ params }: PageProps<"/courses/[id]">): Promise<Metadata> {
@@ -21,6 +21,7 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
     return <Unavailable />;
   }
   const course = answer.data;
+  const price = priceText(course.priceMinor, course.currency);
   return (
     <div className="wrap page course-page">
       <div className="course-main">
@@ -51,6 +52,7 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
         <Cover id={course.id} />
         <div className="enroll-text">
           <p><span className="muted small">{t.instructor}</span><strong>{course.instructorName}</strong></p>
+          {price ? <p className="price"><span className="muted small">{t.price}</span><strong>{price}</strong></p> : null}
           <a className="btn btn-primary" href={enrollUrl(course.id)}>{t.enroll}</a>
           <p className="locked small"><Icon name="lock" /><span>{t.locked}</span></p>
         </div>

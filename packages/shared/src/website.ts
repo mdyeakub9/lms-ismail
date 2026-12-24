@@ -127,5 +127,8 @@ export interface PublicCourseListItem {
 /** What a visitor may know about a course: titles only, never videos or notes (REQ-API-032). */
 export interface PublicCourse extends PublicCourseListItem {
   description: string;
+  /** In the currency's smallest unit; null = not set, 0 = free (REQ-API-040). */
+  priceMinor: number | null;
+  currency: string;
   sections: { title: string; lessons: { title: string }[] }[];
 }
