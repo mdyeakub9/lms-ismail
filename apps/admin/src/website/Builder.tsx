@@ -174,9 +174,9 @@ export function Builder({
         <div className="builder-tabs">
           <Tabs label={t.view} value={tab} options={[{ value: "edit", label: t.edit }, { value: "preview", label: t.preview }]} onChange={setTab} />
         </div>
-        <div className="builder-side">
+        <div key={part ?? "all"} className="builder-side">
           {section || (part && isSitePart(part)) ? (
-            <div key={part} className="editor">
+            <div className="editor">
               <div className="editor-head">
                 <Button className="quiet" icon="back" onClick={() => open(null)}>{t.allParts}</Button>
                 {section ? (
