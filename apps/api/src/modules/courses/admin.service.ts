@@ -1,0 +1,99 @@
+import type { AdminCourseListQuery, CourseCounts, CourseDetail, CourseListItem, Page } from "@lms/shared";
+import { MINUTE } from "../../lib/rate-limit.js";
+import type { RequestMeta } from "../../lib/request-meta.js";
+import type { Db } from "../../lib/db.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import type { AuditAction, CourseStatus } from "../../generated/prisma/enums.js";
+import { writeAudit } from "../audit/index.js";
+import type { AuthContext, AuthInfo } from "../auth/index.js";
+import { conflict, detailSelect, listSelect, notFound, toDetail, toListItem } from "./course-view.js";
+
+// Admin course review (REQ-API-021, REQ-ADM-021, 022). Admins see every course
+// but never change its content; they only move it between review states.
+
+export async function courseCounts(db: Db): Promise<CourseCounts> {
+  const [inReview, published] = await Promise.all([
+    db.course.count({ where: { deletedAt: null, status: "IN_REVIEW" } }),
+    db.course.count({ where: { deletedAt: null, status: "PUBLISHED" } }),
+  ]);
+  return { inReview, published };
+}
+
+export async function listCourses(ctx: AuthContext, query: AdminCourseListQuery): Promise<Page<CourseListItem>> {
+  const q = query.q?.trim();
+  const where: Prisma.CourseWhereInput = {
+    deletedAt: null,
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.instructorId ? { instructorId: query.instructorId } : {}),
+    ...(q ? { title: { contains: q, mode: "insensitive" } } : {}),
+  };
+  const [total, rows] = await Promise.all([
+    ctx.db.course.count({ where }),
+    ctx.db.course.findMany({
+      where,
+      select: listSelect,
+      // The status enum is declared with IN_REVIEW first, so waiting courses come first.
+      orderBy: [{ status: "asc" }, { updatedAt: "desc" }, { id: "desc" }],
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+    }),
+  ]);
+  return { items: rows.map((r) => toListItem(r, true)), total, page: query.page, pageSize: query.pageSize };
+}
+
+export async function getCourse(ctx: AuthContext, courseId: string): Promise<CourseDetail> {
+  const row = await ctx.db.course.findFirst({ where: { id: courseId, deletedAt: null }, select: detailSelect });
+  if (!row) throw notFound();
+  return toDetail(row, true);
+}
+
+export type ReviewStep = "approve" | "sendBack" | "unpublish";
+
+function transitionOf(step: ReviewStep): { from: CourseStatus; to: CourseStatus; action: AuditAction } {
+  switch (step) {
+    case "approve":
+      return { from: "IN_REVIEW", to: "PUBLISHED", action: "COURSE_APPROVED" };
+    case "sendBack":
+      return { from: "IN_REVIEW", to: "CHANGES_REQUESTED", action: "COURSE_SENT_BACK" };
+    case "unpublish":
+      return { from: "PUBLISHED", to: "UNPUBLISHED", action: "COURSE_UNPUBLISHED" };
+  }
+}
+
+export async function review(
+  ctx: AuthContext,
+  actor: AuthInfo,
+  courseId: string,
+  step: ReviewStep,
+  reason: string | null,
+  meta: RequestMeta,
+): Promise<CourseDetail> {
+  // Same per-admin write limit as the user-management writes (REQ-API-016, 021).
+  await ctx.limiter.hit({ name: "admin-write:user", max: ctx.env.ADMIN_WRITES_PER_MINUTE, windowMs: MINUTE }, actor.userId);
+  const { from, to, action } = transitionOf(step);
+  const course = await ctx.db.course.findFirst({
+    where: { id: courseId, deletedAt: null },
+    select: { instructorId: true, firstPublishedAt: true },
+  });
+  if (!course) throw notFound();
+  const now = ctx.now();
+  // The status check is part of the update: two admins at once cannot both act.
+  const done = await ctx.db.course.updateMany({
+    where: { id: courseId, deletedAt: null, status: from },
+    data: {
+      status: to,
+      reviewReason: reason,
+      updatedAt: now,
+      ...(to === "PUBLISHED" && course.firstPublishedAt === null ? { firstPublishedAt: now } : {}),
+    },
+  });
+  if (done.count === 0) throw conflict("invalid_status");
+  await writeAudit(ctx.db, {
+    action,
+    actorId: actor.userId,
+    targetId: course.instructorId,
+    meta,
+    details: { courseId, ...(reason ? { reason } : {}) },
+  });
+  return getCourse(ctx, courseId);
+}

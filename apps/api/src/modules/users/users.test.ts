@@ -1,7 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { PASSWORD, setupTestApp, tokenFromMail, uniqueEmail } from "../../test/helpers.js";
-import { as, createAccount, loggedIn } from "./users.test-utils.js";
+import { as, createAccount, loggedIn } from "../../test/accounts.js";
 
 const t = setupTestApp({ IMPORT_MAX_ROWS: "5" });
 
@@ -182,7 +182,7 @@ describe("block and unblock (REQ-ADM-019)", () => {
     const entry = await t.db.auditLog.findFirstOrThrow({ where: { action: "USER_BLOCKED", targetId: student.user.id } });
     expect(entry.actorId).toBe(admin.user.id);
     expect(entry.meta).toEqual({ reason: "unpaid fees" });
-    expect(entry.userAgent).toBe("admin-test");
+    expect(entry.userAgent).toBe("api-test");
 
     const unblocked = await as(t, admin.token).post(`/admin/users/${student.user.id}/unblock`);
     expect(unblocked.body.status).toBe("active");
@@ -238,7 +238,7 @@ describe("lists, details and dashboard (REQ-ADM-014, 015, 018)", () => {
     const after = (await as(t, admin.token).get("/admin/dashboard")).body;
     expect(after.students.active).toBe(before.students.active + 1);
     expect(after.instructors.invited).toBe(before.instructors.invited + 1);
-    expect(Object.keys(after).sort()).toEqual(["instructors", "students"]);
+    expect(Object.keys(after).sort()).toEqual(["courses", "instructors", "students"]);
   });
 });
 
