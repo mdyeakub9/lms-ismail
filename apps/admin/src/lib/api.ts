@@ -133,6 +133,7 @@ export function createApiClient(options: ApiClientOptions) {
     post: <T>(path: string, body: Json = {}) => call<T>("POST", path, body),
     put: <T>(path: string, body: Json) => call<T>("PUT", path, body),
     patch: <T>(path: string, body: Json) => call<T>("PATCH", path, body),
+    delete: (path: string) => call<null>("DELETE", path),
     publicPost: publicCall,
     refresh,
     setAccessToken: (token: string) => setToken(token),

@@ -91,3 +91,8 @@
 .method-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
 .method-list .plain { margin: 0.4rem 0 0; color: var(--muted); max-width: 68ch; }
 .course-count .value-long { font-size: 1.35rem; white-space: nowrap; }
+
+/* Website texts (REQ-ADM-030): save and publish stay in view beside the long form. */
+@media (min-width: 1001px) {
+  .sticky-aside { position: sticky; top: 1.5rem; align-self: start; }
+}

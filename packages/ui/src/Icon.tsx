@@ -23,6 +23,8 @@ const ICONS = {
   back: <><path d="M15 5l-7 7 7 7" /></>,
   warn: <><path d="M12 4l9 16H3zM12 10v4M12 17v.5" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.500v.5" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" /></>,
+  bell: <><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4" /></>,
   grip: <><path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" strokeWidth="3" /></>,
   video: <><path d="M3 6h12v12H3zM15 10l6-3v10l-6-3" /></>,
   wallet: <><path d="M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3M16 13.500h.01" /></>,

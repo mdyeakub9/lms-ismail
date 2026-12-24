@@ -1,4 +1,4 @@
-import type { CourseStatus, ImportRowError, PaymentStatus } from "@lms/shared";
+import type { CourseStatus, ImportRowError, PaymentStatus, WebsiteContent } from "@lms/shared";
 import { ApiError } from "./api.js";
 
 // Short, user-facing texts for API error codes. The API's answers are generic
@@ -22,6 +22,7 @@ const TEXTS: Record<string, string> = {
   course_not_published: "This course is not published, so nobody can be enrolled in it.",
   limit_reached: "You have reached the highest allowed number.",
   invalid_order: "The list changed in the meantime. Reload the page and try again.",
+  version_conflict: "Another admin changed these texts in the meantime. Nothing was saved.",
   invalid_status: "The course's status changed in the meantime. The page was reloaded.",
 };
 
@@ -410,4 +411,83 @@ export const paymentText = {
   dashboardIncome: "Income",
   dashboardMonth: "This month",
   dashboardTotal: "Total",
+};
+
+// Website texts (REQ-ADM-030).
+export const websiteText = {
+  nav: "Website",
+  title: "Website",
+  help: "The texts on the public website. Visitors see a change only after you publish it.",
+  live: "Everything is published",
+  pending: "Unpublished changes",
+  neverPublished: "Not published yet. Visitors see simple standard texts.",
+  lastPublished: (date: string) => `Last published ${date}`,
+  heroTitle: "Top of the home page",
+  aboutTitle: "About",
+  contactTitle: "Contact",
+  contactHelp: "What you leave empty is not shown.",
+  seoTitle: "Search engines",
+  seoHelp: "How the website appears in Google and other search results.",
+  fields: {
+    siteName: "Site name",
+    heroTitle: "Headline",
+    heroSubtitle: "Subtitle",
+    heroButton: "Button text",
+    about: "About text",
+    contactEmail: "Contact email",
+    contactPhone: "Contact phone",
+    contactAddress: "Address",
+    seoTitle: "Title in search results",
+    seoDescription: "Description in search results",
+  } satisfies Record<keyof WebsiteContent, string>,
+  upTo: (n: number) => `Up to ${n} characters.`,
+  phoneHint: "Digits and + ( ) - only, for example +880 1711-000000.",
+  publishTitle: "Save and publish",
+  save: "Save draft",
+  publish: "Publish",
+  confirmPublish: "Show the saved draft to all visitors?",
+  cancel: "Cancel",
+  saveFirst: "Save your changes first, then publish.",
+  saved: "Draft saved. Visitors do not see it yet.",
+  published: "Published. Visitors see it within 2 minutes.",
+  check: (labels: string) => `Please check: ${labels}.`,
+  loadNewest: "Load the newest texts",
+};
+
+// Notices on the public website (REQ-ADM-031).
+export const noticeText = {
+  nav: "Notices",
+  title: "Notices",
+  help: "News on the public website.",
+  add: "New notice",
+  colTitle: "Title",
+  colStatus: "Status",
+  colCreated: "Created",
+  colPublished: "Published",
+  none: "No notices yet.",
+  published: "Published",
+  draft: "Draft",
+  notPublished: "Not published",
+  back: "Notices",
+  newTitle: "New notice",
+  newHelp: "A new notice is a draft. You publish it in the next step.",
+  fieldTitle: "Title",
+  fieldBody: "Text",
+  formTitle: "Notice",
+  liveHint: "This notice is published: saving changes the website directly.",
+  save: "Save",
+  create: "Create draft",
+  saved: "Saved.",
+  statusTitle: "On the website",
+  publish: "Publish",
+  confirmPublish: "Show this notice to all visitors?",
+  nowPublished: "Published. Visitors see it within 2 minutes.",
+  unpublish: "Unpublish",
+  confirmUnpublish: "Take this notice off the website?",
+  nowUnpublished: "The notice is off the website within 2 minutes.",
+  remove: "Delete",
+  confirmRemove: "Delete this notice for good?",
+  cancel: "Cancel",
+  saveFirst: "Save your changes first.",
+  changed: "This notice was changed in the meantime. The page was reloaded.",
 };
