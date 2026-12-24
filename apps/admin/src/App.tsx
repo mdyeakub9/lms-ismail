@@ -1,5 +1,6 @@
 import { UuidSchema } from "@lms/shared";
 import { Layout } from "./components/Layout.js";
+import { text } from "./lib/messages.js";
 import { match, useLocation } from "./lib/router.js";
 import { useSession } from "./lib/session.js";
 import { AccountPage } from "./pages/AccountPage.js";
@@ -14,7 +15,7 @@ import { UserDetailPage } from "./pages/UserDetailPage.js";
 import { UsersPage } from "./pages/UsersPage.js";
 import { isRolePage } from "./pages/roles.js";
 
-// Admin portal (REQ-ADM-012 to 022). The pages only hide what the API already
+// Admin portal (REQ-ADM-012 to 023). The pages only hide what the API already
 // refuses; every rule is checked on the server.
 export function App() {
   const { state } = useSession();
@@ -24,7 +25,7 @@ export function App() {
   if (path === "/reset-password") return <TokenPasswordPage mode="reset" />;
   if (path === "/set-password") return <TokenPasswordPage mode="set" />;
 
-  if (state.status === "loading") return <main className="auth-page"><p className="muted">Loading…</p></main>;
+  if (state.status === "loading") return <main className="loading-page"><p className="muted">{text.common.loading}</p></main>;
   if (state.status === "out") {
     if (path === "/forgot-password") return <ForgotPasswordPage />;
     return <LoginPage idle={state.reason === "idle"} />;
@@ -51,5 +52,5 @@ function route(path: string, superAdmin: boolean) {
   if (detail?.page && detail.id && isRolePage(detail.page) && (detail.page !== "admins" || superAdmin)) {
     return <UserDetailPage key={detail.id} page={detail.page} id={detail.id} />;
   }
-  return <p>Page not found.</p>;
+  return <p>{text.common.pageNotFound}</p>;
 }

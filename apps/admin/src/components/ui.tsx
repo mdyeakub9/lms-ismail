@@ -1,51 +1,25 @@
-import type { CourseStatus } from "@lms/shared";
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
-import { courseText } from "../lib/messages.js";
+import type { AccountStatus, CourseStatus } from "@lms/shared";
+import { Badge, type Tone } from "@lms/ui";
+import { courseText, text } from "../lib/messages.js";
 
-// Small building blocks for this portal's forms and pages.
+// This portal's own small pieces. Everything shared is in @lms/ui (REQ-GLB-010).
 
-export function Field({ label, hint, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} {...input} />
-      {hint ? <small>{hint}</small> : null}
-    </div>
-  );
+const ACCOUNT_TONE = { active: "ok", blocked: "bad", invited: "warn" } as const satisfies Record<AccountStatus, Tone>;
+
+export function StatusBadge({ status }: { status: AccountStatus }) {
+  return <Badge tone={ACCOUNT_TONE[status]}>{text.status[status]}</Badge>;
 }
 
-export function Alert({ kind = "error", children }: { kind?: "error" | "info" | "success"; children: ReactNode }) {
-  if (!children) return null;
-  return (
-    <div className={`alert alert-${kind}`} role={kind === "error" ? "alert" : "status"}>
-      {children}
-    </div>
-  );
-}
-
-export function Card({ title, children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
-  return (
-    <section className="card">
-      {title || actions ? (
-        <header className="card-head">
-          {title ? <h2>{title}</h2> : <span />}
-          {actions}
-        </header>
-      ) : null}
-      {children}
-    </section>
-  );
-}
-
-const STATUS_TEXT = { active: "Active", blocked: "Blocked", invited: "Waiting for password" } as const;
-
-export function StatusBadge({ status }: { status: keyof typeof STATUS_TEXT }) {
-  return <span className={`badge badge-${status}`}>{STATUS_TEXT[status]}</span>;
-}
+const COURSE_TONE = {
+  DRAFT: "neutral",
+  IN_REVIEW: "info",
+  PUBLISHED: "ok",
+  CHANGES_REQUESTED: "bad",
+  UNPUBLISHED: "neutral",
+} as const satisfies Record<CourseStatus, Tone>;
 
 export function CourseStatusBadge({ status }: { status: CourseStatus }) {
-  return <span className={`badge badge-course-${status.toLowerCase()}`}>{courseText.status[status]}</span>;
+  return <Badge tone={COURSE_TONE[status]}>{courseText.status[status]}</Badge>;
 }
 
 export function formatDate(iso: string): string {
