@@ -11,9 +11,11 @@ import { LessonPage } from "./pages/LessonPage.js";
 import { LoginPage } from "./pages/LoginPage.js";
 import { MyCoursesPage } from "./pages/MyCoursesPage.js";
 import { ForgotPasswordPage, TokenPasswordPage } from "./pages/PasswordPages.js";
+import { MyPaymentsPage } from "./pages/MyPaymentsPage.js";
+import { PayPage } from "./pages/PayPage.js";
 import { RegisterPage, ResendVerificationPage, VerifyEmailPage } from "./pages/RegisterPages.js";
 
-// Student portal (REQ-STU-010 to 015). The pages only hide what the API
+// Student portal (REQ-STU-010 to 015, 040, 041). The pages only hide what the API
 // already refuses; every rule is checked on the server.
 export function App() {
   const { state } = useSession();
@@ -41,11 +43,14 @@ const LOGGED_OUT_PAGES = ["/login", "/register", "/resend-confirmation", "/forgo
 function route(path: string) {
   if (path === "/") return <MyCoursesPage />;
   if (path === "/catalog") return <CatalogPage />;
+  if (path === "/payments") return <MyPaymentsPage />;
   if (path === "/account") return <AccountPage />;
   if (LOGGED_OUT_PAGES.includes(path)) return <GoHome />;
   const isId = (id: string | undefined): id is string => UuidSchema.safeParse(id).success;
   const course = match("/courses/:id", path);
   if (isId(course?.id)) return <CoursePage key={course.id} id={course.id} />;
+  const pay = match("/courses/:id/pay", path);
+  if (isId(pay?.id)) return <PayPage key={pay.id} id={pay.id} />;
   const lesson = match("/courses/:courseId/lessons/:lessonId", path);
   if (isId(lesson?.courseId) && isId(lesson.lessonId)) {
     return <LessonPage key={lesson.lessonId} courseId={lesson.courseId} lessonId={lesson.lessonId} />;

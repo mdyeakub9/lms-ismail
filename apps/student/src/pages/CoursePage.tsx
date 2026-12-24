@@ -1,5 +1,6 @@
 import type { StudentCourseDetail } from "@lms/shared";
 import { Alert, Card, Icon, PageHeader } from "@lms/ui";
+import { PayCard } from "../components/PayCard.js";
 import { PlainText, Progress } from "../components/ui.js";
 import { nextLesson } from "../lib/course.js";
 import { text } from "../lib/messages.js";
@@ -41,7 +42,9 @@ export function CoursePage({ id }: { id: string }) {
                 {next ? <Link href={`/courses/${course.id}/lessons/${next.id}`} className={allDone ? "button" : "button primary"}>{startLabel}</Link> : null}
               </div>
             </Card>
-          ) : null}
+          ) : (
+            <PayCard courseId={course.id} />
+          )}
           {course.summary || course.description ? (
             <Card title={text.course.about}>
               {course.summary ? <p>{course.summary}</p> : null}
