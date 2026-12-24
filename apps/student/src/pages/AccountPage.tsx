@@ -1,6 +1,6 @@
 import type { RecoveryCodesResponse, TwoFactorSetupResponse } from "@lms/shared";
-import { Alert, Button, Card, Field, PageHeader } from "@lms/ui";
-import { useState, type FormEvent } from "react";
+import { Alert, Button, Card, ConfirmButton, Field, FormModal, PageHeader, useToast } from "@lms/ui";
+import { useState } from "react";
 import { QrCode } from "../components/QrCode.js";
 import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
@@ -10,6 +10,7 @@ import { useMe, useSession } from "../lib/session.js";
 export function AccountPage() {
   const me = useMe();
   const { logout } = useSession();
+  const [changing, setChanging] = useState(false);
   return (
     <>
       <PageHeader title={text.account.title} />
@@ -19,52 +20,52 @@ export function AccountPage() {
           <dt>{text.account.email}</dt><dd>{me.email}</dd>
         </dl>
       </Card>
-      <ChangePassword />
+      <Card title={text.account.changeTitle}>
+        <p>{text.account.changeHelp}</p>
+        <Button onClick={() => setChanging(true)}>{text.account.change}</Button>
+      </Card>
       <TwoFactor />
       <Card title={text.account.devicesTitle}>
         <p>{text.account.devicesHelp}</p>
-        <Button className="danger" onClick={() => void logout(true)}>{text.account.logoutAll}</Button>
+        <ConfirmButton
+          label={text.account.logoutAll}
+          question={text.account.logoutAllQuestion}
+          cancelLabel={text.common.cancel}
+          onConfirm={() => void logout(true)}
+        />
       </Card>
+      {changing ? <ChangePassword onClose={() => setChanging(false)} /> : null}
     </>
   );
 }
 
-function ChangePassword() {
+function ChangePassword({ onClose }: { onClose: () => void }) {
   const { api } = useSession();
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
-  const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formEl = event.currentTarget;
-    const form = new FormData(formEl);
+  const onSubmit = (form: FormData) => {
     const newPassword = String(form.get("newPassword") ?? "");
-    setError("");
-    setDone("");
-    if (newPassword !== String(form.get("confirm") ?? "")) return setError(text.account.notSame);
-    setBusy(true);
-    api
-      .post("/auth/password/change", { currentPassword: String(form.get("currentPassword") ?? ""), newPassword })
-      .then(() => {
-        formEl.reset();
-        setDone(text.account.changed);
-      })
-      .catch((e: unknown) => setError(accountError(e, text.account.wrongPassword)))
-      .finally(() => setBusy(false));
+    if (newPassword !== String(form.get("confirm") ?? "")) return text.account.notSame;
+    return api.post("/auth/password/change", { currentPassword: String(form.get("currentPassword") ?? ""), newPassword }).then(() => {
+      toast.success(text.account.changed);
+      onClose();
+    });
   };
 
   return (
-    <Card title={text.account.changeTitle}>
-      <Alert>{error}</Alert>
-      <Alert kind="success">{done}</Alert>
-      <form className="narrow" onSubmit={onSubmit}>
-        <Field label={text.account.current} name="currentPassword" type="password" autoComplete="current-password" required maxLength={128} />
-        <Field label={text.account.newPassword} name="newPassword" type="password" autoComplete="new-password" required minLength={10} maxLength={128} hint={text.password.newPasswordHint} />
-        <Field label={text.account.again} name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
-        <Button type="submit" className="primary" disabled={busy}>{text.account.change}</Button>
-      </form>
-    </Card>
+    <FormModal
+      title={text.account.changeTitle}
+      closeLabel={text.common.close}
+      cancelLabel={text.common.cancel}
+      submitLabel={text.account.change}
+      errorText={(e) => accountError(e, text.account.wrongPassword)}
+      onSubmit={onSubmit}
+      onClose={onClose}
+    >
+      <Field label={text.account.current} name="currentPassword" type="password" autoComplete="current-password" required maxLength={128} />
+      <Field label={text.account.newPassword} name="newPassword" type="password" autoComplete="new-password" required minLength={10} maxLength={128} hint={text.password.newPasswordHint} />
+      <Field label={text.account.again} name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
+    </FormModal>
   );
 }
 
@@ -73,45 +74,37 @@ function accountError(error: unknown, wrong: string): string {
   return error instanceof ApiError && error.code === "invalid_credentials" ? wrong : errorText(error);
 }
 
-type Setup = { kind: "idle" } | { kind: "scan"; setup: TwoFactorSetupResponse } | { kind: "codes"; codes: string[] };
+type Step = { kind: "idle" | "off" } | { kind: "scan"; setup: TwoFactorSetupResponse } | { kind: "codes"; codes: string[] };
 
 // REQ-API-012: a student may switch two-step login on, and off with password and code.
 function TwoFactor() {
   const { api, reloadMe } = useSession();
+  const toast = useToast();
   const me = useMe();
-  const [step, setStep] = useState<Setup>({ kind: "idle" });
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
+  const [step, setStep] = useState<Step>({ kind: "idle" });
   const [busy, setBusy] = useState(false);
+  const close = () => setStep({ kind: "idle" });
 
   const run = (work: () => Promise<void>) => {
     setBusy(true);
-    setError("");
-    setDone("");
+    toast.clear();
     work()
-      .catch((e: unknown) => setError(accountError(e, text.account.twoFactorError)))
+      .catch((e: unknown) => toast.error(errorText(e)))
       .finally(() => setBusy(false));
   };
 
   const onStart = () => run(async () => setStep({ kind: "scan", setup: await api.post<TwoFactorSetupResponse>("/auth/2fa/setup") }));
 
-  const onConfirm = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const code = String(new FormData(event.currentTarget).get("code") ?? "").trim();
-    run(async () => {
-      const { recoveryCodes } = await api.post<RecoveryCodesResponse>("/auth/2fa/confirm", { code });
-      setStep({ kind: "codes", codes: recoveryCodes });
-    });
+  const onConfirm = async (form: FormData) => {
+    const { recoveryCodes } = await api.post<RecoveryCodesResponse>("/auth/2fa/confirm", { code: String(form.get("code") ?? "").trim() });
+    setStep({ kind: "codes", codes: recoveryCodes });
   };
 
-  const onDisable = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    run(async () => {
-      await api.post("/auth/2fa/disable", { password: String(form.get("password") ?? ""), code: String(form.get("code") ?? "").trim() });
-      await reloadMe();
-      setDone(text.account.turnedOff);
-    });
+  const onDisable = async (form: FormData) => {
+    await api.post("/auth/2fa/disable", { password: String(form.get("password") ?? ""), code: String(form.get("code") ?? "").trim() });
+    await reloadMe();
+    toast.success(text.account.turnedOff);
+    close();
   };
 
   const codeField = (
@@ -120,9 +113,8 @@ function TwoFactor() {
 
   return (
     <Card title={text.account.twoFactorTitle}>
-      <Alert>{error}</Alert>
-      <Alert kind="success">{done}</Alert>
       {step.kind === "codes" ? (
+        // These codes are shown only once, so they stay in the page until the student says they are saved.
         <>
           <Alert kind="info">{text.account.saveCodes}</Alert>
           <ol className="codes">{step.codes.map((code) => <li key={code}><code>{code}</code></li>)}</ol>
@@ -131,37 +123,54 @@ function TwoFactor() {
             disabled={busy}
             onClick={() => run(async () => {
               await reloadMe();
-              setStep({ kind: "idle" });
+              close();
             })}
           >
             {text.account.savedCodes}
           </Button>
         </>
-      ) : step.kind === "scan" ? (
-        <form className="narrow" onSubmit={onConfirm}>
-          <p>{text.account.scanHelp}</p>
-          <div className="qr-box"><QrCode value={step.setup.otpauthUri} /></div>
-          <p className="muted">{text.account.cannotScan}</p>
-          <code className="secret">{step.setup.secret}</code>
-          {codeField}
-          <div className="actions">
-            <Button type="submit" className="primary" disabled={busy}>{text.account.confirmCode}</Button>
-            <Button onClick={() => setStep({ kind: "idle" })}>{text.common.cancel}</Button>
-          </div>
-        </form>
       ) : me.twoFactorEnabled ? (
-        <form className="narrow" onSubmit={onDisable}>
+        <>
           <p>{text.account.twoFactorOnHelp}</p>
-          <Field label={text.account.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
-          {codeField}
-          <Button type="submit" className="danger" disabled={busy}>{text.account.turnOff}</Button>
-        </form>
+          <Button className="danger" onClick={() => setStep({ kind: "off" })}>{text.account.turnOff}</Button>
+        </>
       ) : (
         <>
           <p>{text.account.twoFactorOffHelp}</p>
           <Button className="primary" disabled={busy} onClick={onStart}>{text.account.turnOn}</Button>
         </>
       )}
+      {step.kind === "scan" ? (
+        <FormModal
+          title={text.account.turnOnTitle}
+          closeLabel={text.common.close}
+          cancelLabel={text.common.cancel}
+          submitLabel={text.account.confirmCode}
+          errorText={errorText}
+          onSubmit={onConfirm}
+          onClose={close}
+        >
+          <p>{text.account.scanHelp}</p>
+          <div className="qr-box"><QrCode value={step.setup.otpauthUri} /></div>
+          <p className="muted">{text.account.cannotScan}</p>
+          <code className="secret">{step.setup.secret}</code>
+          {codeField}
+        </FormModal>
+      ) : step.kind === "off" ? (
+        <FormModal
+          title={text.account.turnOff}
+          closeLabel={text.common.close}
+          cancelLabel={text.common.cancel}
+          submitLabel={text.account.turnOff}
+          submitClassName="danger"
+          errorText={(e) => accountError(e, text.account.twoFactorError)}
+          onSubmit={onDisable}
+          onClose={close}
+        >
+          <Field label={text.account.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
+          {codeField}
+        </FormModal>
+      ) : null}
     </Card>
   );
 }

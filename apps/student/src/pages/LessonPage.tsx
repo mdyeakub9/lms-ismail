@@ -1,5 +1,5 @@
 import type { LessonProgressResponse, StudentCourseDetail, StudentLesson } from "@lms/shared";
-import { Alert, Badge, Button, Card, Icon, PageHeader } from "@lms/ui";
+import { Alert, Badge, Button, Card, Icon, PageHeader, useToast } from "@lms/ui";
 import { useState } from "react";
 import { PlainText } from "../components/ui.js";
 import { VideoPlayer } from "../components/VideoPlayer.js";
@@ -13,11 +13,11 @@ import { Outline } from "./CoursePage.js";
 // REQ-STU-014, 015: one lesson with its video, notes and "mark as complete".
 export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   const { api } = useSession();
+  const toast = useToast();
   const me = useMe();
   const course = useLoad(`course:${courseId}`, () => api.get<StudentCourseDetail>(`/student/courses/${courseId}`));
   const lesson = useLoad(`lesson:${lessonId}`, () => api.get<StudentLesson>(`/student/courses/${courseId}/lessons/${lessonId}`));
   const [busy, setBusy] = useState(false);
-  const [saveError, setSaveError] = useState("");
 
   const back = <Link href={`/courses/${courseId}`}><Icon name="back" size={18} />{text.lesson.back}</Link>;
   if (lesson.error) return <><div className="back">{back}</div><Alert>{lesson.error}</Alert></>;
@@ -26,14 +26,15 @@ export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId:
 
   const setCompleted = () => {
     setBusy(true);
-    setSaveError("");
+    toast.clear();
     api
       .put<LessonProgressResponse>(`/student/courses/${courseId}/lessons/${lessonId}/progress`, { completed: !completed })
       .then((res) => {
         lesson.setData((l) => (l ? { ...l, completed: res.completed } : l));
         course.reload();
+        toast.success(res.completed ? text.lesson.completedToast : text.lesson.undoneToast);
       })
-      .catch((e: unknown) => setSaveError(errorText(e)))
+      .catch((e: unknown) => toast.error(errorText(e)))
       .finally(() => setBusy(false));
   };
 
@@ -44,7 +45,6 @@ export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId:
       <div className="with-aside">
         <div className="stack">
           {videoId ? <VideoPlayer videoId={videoId} title={title} watermark={`${me.name} · ${me.email}`} /> : <Alert kind="info">{text.lesson.noVideo}</Alert>}
-          <Alert>{saveError}</Alert>
           <div className="lesson-actions">
             <Button className={completed ? "" : "primary"} disabled={busy} onClick={setCompleted}>
               {completed ? text.lesson.undoComplete : text.lesson.markComplete}

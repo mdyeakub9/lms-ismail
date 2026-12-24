@@ -1,5 +1,5 @@
 import type { SessionResponse, TicketResponse } from "@lms/shared";
-import { Alert, Button, Field } from "@lms/ui";
+import { Button, Field, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { AuthLayout } from "../components/AuthLayout.js";
 import { PORTAL } from "../lib/api.js";
@@ -10,17 +10,17 @@ import { useSession } from "../lib/session.js";
 // REQ-STU-010: password step, then a 2FA code or recovery code for students who switched it on.
 export function LoginPage() {
   const { api, startSession } = useSession();
+  const toast = useToast();
   const [ticket, setTicket] = useState<string | null>(null);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
-    setError("");
+    toast.clear();
     try {
       await work();
     } catch (e) {
-      setError(errorText(e));
+      toast.error(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -53,7 +53,6 @@ export function LoginPage() {
   if (ticket !== null) {
     return (
       <AuthLayout title={text.login.codeTitle} subtitle={text.login.codeHelp}>
-        <Alert>{error}</Alert>
         <form onSubmit={onCode}>
           <Field label={text.login.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
           <Button type="submit" className="primary" disabled={busy}>{text.login.continue}</Button>
@@ -64,7 +63,6 @@ export function LoginPage() {
 
   return (
     <AuthLayout title={text.login.title} subtitle={text.login.subtitle}>
-      <Alert>{error}</Alert>
       <form onSubmit={onPassword}>
         <Field label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
         <Field label={text.login.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />

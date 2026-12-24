@@ -1,5 +1,5 @@
 import { formatMoney, type Page, type PaymentStatus, type StudentPayment } from "@lms/shared";
-import { Alert, Badge, Card, ConfirmButton, PageHeader, type Tone } from "@lms/ui";
+import { Alert, Badge, Card, ConfirmButton, PageHeader, useToast, type Tone } from "@lms/ui";
 import { useState } from "react";
 import { ListPager } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
@@ -21,22 +21,20 @@ const TONE = {
 // REQ-STU-041: the student's own payments, newest first.
 export function MyPaymentsPage() {
   const { api } = useSession();
+  const toast = useToast();
   const { query } = useLocation();
   const page = pageOf(query);
   const url = `/student/payments?page=${page}&pageSize=${PAGE_SIZE}`;
   const { data, error, reload } = useLoad(url, () => api.get<Page<StudentPayment>>(url));
-  const [message, setMessage] = useState("");
-  const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const cancel = (id: string) => {
     setBusy(true);
-    setMessage("");
-    setActionError("");
+    toast.clear();
     api
       .post<StudentPayment>(`/student/payments/${id}/cancel`)
-      .then(() => setMessage(t.cancelled))
-      .catch((e: unknown) => setActionError(errorText(e)))
+      .then(() => toast.success(t.cancelled))
+      .catch((e: unknown) => toast.error(errorText(e)))
       .finally(() => {
         reload();
         setBusy(false);
@@ -47,8 +45,6 @@ export function MyPaymentsPage() {
     <>
       <PageHeader title={t.title} count={data?.total} help={t.help} />
       <Alert>{error}</Alert>
-      <Alert kind="success">{message}</Alert>
-      <Alert>{actionError}</Alert>
       {data?.items.length === 0 ? <p className="muted">{t.empty}</p> : null}
       {data && data.items.length > 0 ? (
         <Card flush>

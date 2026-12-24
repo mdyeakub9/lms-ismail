@@ -1,4 +1,4 @@
-import { Alert, Button, Field } from "@lms/ui";
+import { Alert, Button, Field, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { AuthLayout } from "../components/AuthLayout.js";
 import { useFragmentToken } from "../lib/fragment.js";
@@ -10,20 +10,25 @@ import { useSession } from "../lib/session.js";
 
 /** One form that is sent once; `done` stays true after it worked. */
 function useSubmit() {
-  const [state, setState] = useState<{ busy: boolean; done: boolean; error: string }>({ busy: false, done: false, error: "" });
+  const toast = useToast();
+  const [state, setState] = useState({ busy: false, done: false });
   const submit = (work: () => Promise<unknown>) => {
-    setState({ busy: true, done: false, error: "" });
+    setState({ busy: true, done: false });
+    toast.clear();
     work().then(
-      () => setState({ busy: false, done: true, error: "" }),
-      (e: unknown) => setState({ busy: false, done: false, error: errorText(e) }),
+      () => setState({ busy: false, done: true }),
+      (e: unknown) => {
+        setState({ busy: false, done: false });
+        toast.error(errorText(e));
+      },
     );
   };
-  return { ...state, submit, fail: (error: string) => setState({ busy: false, done: false, error }) };
+  return { ...state, submit, fail: toast.error };
 }
 
 export function RegisterPage() {
   const { api } = useSession();
-  const { busy, done, error, submit, fail } = useSubmit();
+  const { busy, done, submit, fail } = useSubmit();
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -43,7 +48,6 @@ export function RegisterPage() {
   }
   return (
     <AuthLayout title={text.register.title} subtitle={text.register.subtitle}>
-      <Alert>{error}</Alert>
       <form onSubmit={onSubmit}>
         <Field label={text.register.name} name="name" autoComplete="name" required maxLength={120} autoFocus />
         <Field label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} />
@@ -60,7 +64,7 @@ export function RegisterPage() {
 export function VerifyEmailPage() {
   const { api } = useSession();
   const token = useFragmentToken();
-  const { busy, done, error, submit } = useSubmit();
+  const { busy, done, submit } = useSubmit();
   return (
     <AuthLayout title={text.verify.title}>
       {done ? (
@@ -70,7 +74,7 @@ export function VerifyEmailPage() {
         </>
       ) : (
         <>
-          <Alert>{token ? error : text.password.incompleteLink}</Alert>
+          <Alert>{token ? "" : text.password.incompleteLink}</Alert>
           <p>{text.verify.help}</p>
           <Button className="primary" disabled={busy || !token} onClick={() => submit(() => api.publicPost("/auth/verify-email", { token }))}>
             {text.verify.submit}
@@ -84,7 +88,7 @@ export function VerifyEmailPage() {
 
 export function ResendVerificationPage() {
   const { api } = useSession();
-  const { busy, done, error, submit } = useSubmit();
+  const { busy, done, submit } = useSubmit();
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const email = String(new FormData(event.currentTarget).get("email") ?? "");
@@ -92,7 +96,6 @@ export function ResendVerificationPage() {
   };
   return (
     <AuthLayout title={text.verify.resendTitle}>
-      <Alert>{error}</Alert>
       {done ? (
         <Alert kind="success">{text.verify.resendSent}</Alert>
       ) : (
