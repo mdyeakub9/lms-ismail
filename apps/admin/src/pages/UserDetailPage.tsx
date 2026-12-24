@@ -1,12 +1,14 @@
 import type { ManagedUser } from "@lms/shared";
-import { Button } from "@lms/ui";
+import { Alert, Button, Card, Icon, PageHeader } from "@lms/ui";
 import { useId, useState, type FormEvent } from "react";
-import { Alert, Card, StatusBadge, formatDate } from "../components/ui.js";
-import { errorText } from "../lib/messages.js";
+import { StatusBadge, formatDate } from "../components/ui.js";
+import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 import { ROLE_PAGES, type RolePage } from "./roles.js";
+
+const t = text.person;
 
 // REQ-ADM-015, 016, 019: one person's details, block / unblock with
 // confirmation and an optional reason, and re-send invitation.
@@ -35,7 +37,7 @@ export function UserDetailPage({ page: rolePage, id }: { page: RolePage; id: str
       .then((updated) => {
         setData(updated);
         setConfirming(false);
-        setMessage(action === "block" ? "Blocked. They were logged out everywhere." : "Unblocked. They can log in again.");
+        setMessage(action === "block" ? t.blocked : t.unblocked);
       })
       .catch((e: unknown) => setActionError(errorText(e)))
       .finally(() => setBusy(false));
@@ -48,54 +50,56 @@ export function UserDetailPage({ page: rolePage, id }: { page: RolePage; id: str
     setMessage("");
     api
       .post(`/admin/users/${user.id}/resend-invite`)
-      .then(() => setMessage(`A new invitation was sent to ${user.email}. Older links no longer work.`))
+      .then(() => setMessage(t.resent(user.email)))
       .catch((e: unknown) => setActionError(errorText(e)))
       .finally(() => setBusy(false));
   };
 
+  const back = <Link href={`/${rolePage}`}><Icon name="back" size={16} />{info.title}</Link>;
+
   return (
     <>
-      <p><Link href={`/${rolePage}`}>← {info.title}</Link></p>
-      <Alert>{error || (wrongPage ? "Not found, or you are not allowed to see it." : "")}</Alert>
+      {user && !wrongPage ? null : <div className="back">{back}</div>}
+      <Alert>{error || (wrongPage ? text.common.notFound : "")}</Alert>
       {user && !wrongPage ? (
         <>
-          <h1>{user.name}</h1>
+          <PageHeader title={user.name} badge={<StatusBadge status={user.status} />} back={back} />
           <Alert kind="success">{message}</Alert>
           <Alert>{actionError}</Alert>
-          <Card>
+          <Card title={t.detailsTitle}>
             <dl className="details">
-              <dt>Email</dt><dd>{user.email}</dd>
-              <dt>Status</dt><dd><StatusBadge status={user.status} /></dd>
-              <dt>Email confirmed</dt><dd>{user.emailVerified ? "Yes" : "No"}</dd>
-              <dt>Two-step login</dt><dd>{user.twoFactorEnabled ? "On" : "Off"}</dd>
-              <dt>Created</dt><dd>{formatDate(user.createdAt)}</dd>
+              <dt>{t.email}</dt><dd>{user.email}</dd>
+              <dt>{t.status}</dt><dd><StatusBadge status={user.status} /></dd>
+              <dt>{t.verified}</dt><dd>{user.emailVerified ? text.common.yes : text.common.no}</dd>
+              <dt>{t.twoFactor}</dt><dd>{user.twoFactorEnabled ? text.common.on : text.common.off}</dd>
+              <dt>{t.created}</dt><dd>{formatDate(user.createdAt)}</dd>
             </dl>
             <div className="actions">
-              {user.status === "invited" ? <Button disabled={busy} onClick={onResend}>Re-send invitation</Button> : null}
+              {user.status === "invited" ? <Button disabled={busy} onClick={onResend}>{t.resend}</Button> : null}
               {!confirming ? (
                 <Button className={user.status === "blocked" ? "primary" : "danger"} onClick={() => setConfirming(true)}>
-                  {user.status === "blocked" ? "Unblock" : "Block"}
+                  {user.status === "blocked" ? t.unblock : t.block}
                 </Button>
               ) : null}
             </div>
           </Card>
           {confirming ? (
-            <Card title={user.status === "blocked" ? `Unblock ${user.name}?` : `Block ${user.name}?`}>
+            <Card title={user.status === "blocked" ? t.unblockTitle(user.name) : t.blockTitle(user.name)}>
               <form onSubmit={onBlock}>
                 <p>
                   {user.status === "blocked"
-                    ? "They will be able to log in again."
-                    : "They will be logged out on every device at once and cannot log in until unblocked."}
+                    ? t.unblockHelp
+                    : t.blockHelp}
                 </p>
                 <div className="field">
-                  <label htmlFor={reasonId}>Reason (optional, kept in the audit log)</label>
+                  <label htmlFor={reasonId}>{t.reason}</label>
                   <textarea id={reasonId} name="reason" maxLength={500} rows={3} />
                 </div>
                 <div className="actions">
                   <Button type="submit" className={user.status === "blocked" ? "primary" : "danger"} disabled={busy}>
-                    {user.status === "blocked" ? "Yes, unblock" : "Yes, block"}
+                    {user.status === "blocked" ? t.confirmUnblock : t.confirmBlock}
                   </Button>
-                  <Button onClick={() => setConfirming(false)}>Cancel</Button>
+                  <Button onClick={() => setConfirming(false)}>{text.common.cancel}</Button>
                 </div>
               </form>
             </Card>

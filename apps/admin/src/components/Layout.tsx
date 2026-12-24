@@ -1,42 +1,43 @@
-import { Button } from "@lms/ui";
+import { AppShell, type IconName } from "@lms/ui";
 import type { ReactNode } from "react";
-import { courseText } from "../lib/messages.js";
+import { courseText, text } from "../lib/messages.js";
 import { Link, useLocation } from "../lib/router.js";
 import { useMe, useSession } from "../lib/session.js";
+
+const t = text.nav;
 
 export function Layout({ children }: { children: ReactNode }) {
   const me = useMe();
   const { logout } = useSession();
   const { path } = useLocation();
   const superAdmin = me.role === "SUPER_ADMIN";
-  const links: [string, string][] = [
-    ["/", "Dashboard"],
-    ["/students", "Students"],
-    ["/instructors", "Instructors"],
-    ["/courses", courseText.nav],
-    ...(superAdmin ? ([["/admins", "Admins"], ["/audit-log", "Audit log"]] as [string, string][]) : []),
-    ["/account", "My account"],
+  const links: { href: string; label: string; icon: IconName }[] = [
+    { href: "/", label: t.dashboard, icon: "home" },
+    { href: "/students", label: t.students, icon: "users" },
+    { href: "/instructors", label: t.instructors, icon: "teach" },
+    { href: "/courses", label: courseText.nav, icon: "book" },
+    ...(superAdmin
+      ? ([
+          { href: "/admins", label: t.admins, icon: "shield" },
+          { href: "/audit-log", label: t.auditLog, icon: "log" },
+        ] as const)
+      : []),
+    { href: "/account", label: t.account, icon: "user" },
   ];
   const isActive = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 
   return (
-    <div className="shell">
-      <nav className="side">
-        <div className="brand">LMS Admin</div>
-        <ul>
-          {links.map(([href, label]) => (
-            <li key={href}>
-              <Link href={href} className={isActive(href) ? "active" : undefined}>{label}</Link>
-            </li>
-          ))}
-        </ul>
-        <div className="who">
-          <strong>{me.name}</strong>
-          <small>{superAdmin ? "Super Admin" : "Admin"}</small>
-          <Button onClick={() => void logout()}>Log out</Button>
-        </div>
-      </nav>
-      <main className="content">{children}</main>
-    </div>
+    <AppShell
+      brand={t.brand}
+      menuLabel={t.menu}
+      items={links.map((link) => ({ ...link, active: isActive(link.href) }))}
+      Link={Link}
+      name={me.name}
+      role={superAdmin ? t.superAdmin : t.admin}
+      logoutLabel={t.logout}
+      onLogout={() => void logout()}
+    >
+      {children}
+    </AppShell>
   );
 }
