@@ -192,7 +192,7 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] Every button asks for confirmation. Each action is in the audit log with the admin, the course and the reason.
 - [ ] Students see a published course as described in REQ-STU-012 to 014 (Phase 4).
 
-## Landing page management (REQ-ADM-030 to 031)
+## Landing page management (REQ-ADM-030 to 032)
 
 Details: [docs/features/0006-landing-management.md](../features/0006-landing-management.md). API rules: REQ-API-031.
 
@@ -221,6 +221,22 @@ For Admin and Super Admin.
 - [ ] List of notices, 25 per page, newest first, with title, status (draft or published) and dates.
 - [ ] Add and edit a notice: title (up to 150 characters) and text (up to 5000 characters). A new notice is a draft.
 - [ ] Publish, unpublish and delete ask for confirmation. Changing a published notice changes the website directly.
+
+### REQ-ADM-032: Website builder
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0009-website-builder.md](../features/0009-website-builder.md)
+
+For Admin and Super Admin. Replaces the form of REQ-ADM-030; its rules for draft, publish and two admins at once stay.
+
+**Acceptance criteria**
+- [ ] "Website" opens a full-page modal used only for designing the website: the parts of the page on one side, a live preview beside them, "Save draft", "Publish" and close at the top. On a phone, editing and preview are two tabs.
+- [ ] The home page is a list of up to 20 sections. A section can be added, moved (by dragging and with buttons), hidden, shown, duplicated and removed. Removing asks for confirmation.
+- [ ] Section types: top banner, courses, notices, about, contact, text, advantages (icon, title and text; up to 6), steps (up to 6), numbers (up to 4), student opinions (up to 6), questions and answers (up to 12), and call to action. The first five can be used once each.
+- [ ] Every section has a title and one of three backgrounds (white, light, dark). The banner has two layouts (with drawing, centred). Buttons lead to one of: register, log in, courses, notices, about, contact.
+- [ ] Also editable: site name, which page links the menu shows, footer text, one of five colour themes, the about text, the contact details, and the title and description for search engines, with the limits of REQ-ADM-030.
+- [ ] The preview shows changes while typing, in desktop and phone width, with the published courses and notices. A click on a part of the preview opens its settings. Links in the preview do nothing.
+- [ ] A text that is missing or not valid is named, and the part that it belongs to opens. Closing with unsaved changes asks first.
 
 ## Payments (REQ-ADM-040 to 044)
 
