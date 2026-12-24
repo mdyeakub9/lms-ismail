@@ -1,4 +1,5 @@
-/* Only in the preview frame of the website builder (REQ-ADM-032), after @lms/ui/website.css. */
+/* The preview frame of the website builder (REQ-ADM-032): the website's own styles, and the marks for its parts. */
+@import "@lms/ui/website.css";
 [data-part] { cursor: pointer; }
 [data-part]:hover { outline: 2px dashed #f4b740; outline-offset: -2px; }
 [data-part][data-selected] { outline: 4px solid #f4b740; outline-offset: -4px; }

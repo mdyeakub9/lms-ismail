@@ -2,10 +2,10 @@ import { WEBSITE_TEXT_LIMITS as L, type AdminNotice } from "@lms/shared";
 import { Button, ConfirmButton, Field, Modal, TextArea, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { LeaveQuestion } from "../components/LeaveQuestion.js";
+import { NoticeBadge } from "../components/NoticeBadge.js";
 import { ApiError } from "../lib/api.js";
 import { errorText, noticeText as t, websiteText } from "../lib/messages.js";
 import { useSession } from "../lib/session.js";
-import { NoticeBadge } from "./NoticesPage.js";
 
 // REQ-ADM-031: add (notice null) or change one notice.
 export function NoticeModal({ notice, onDone, onClose }: { notice: AdminNotice | null; onDone: () => void; onClose: () => void }) {

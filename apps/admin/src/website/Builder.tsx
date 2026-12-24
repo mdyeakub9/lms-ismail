@@ -63,9 +63,11 @@ export function Builder({
 }) {
   const { api } = useSession();
   const toast = useToast();
-  const [content, setContent] = useState(unsaved?.version === website.version ? unsaved.content : website.draft);
+  const [content, setContent] = useState(unsaved?.content ?? website.draft);
+  /** The version these texts are based on. The API refuses the draft when it is not the newest one. */
+  const [version, setVersion] = useState(unsaved?.version ?? website.version);
   const [part, setPart] = useState<string | null>(null);
-  const [device, setDevice] = useState<Device>("desktop");
+  const [device, setDevice] = useState<Device>(() => (window.matchMedia("(max-width: 900px)").matches ? "phone" : "desktop"));
   const [tab, setTab] = useState<"edit" | "preview">("edit");
   const [dialog, setDialog] = useState<"add" | "leave" | "conflict" | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -73,12 +75,12 @@ export function Builder({
   const dirty = content !== website.draft;
 
   useEffect(() => {
-    unsaved = dirty ? { version: website.version, content } : null;
+    unsaved = dirty ? { version, content } : null;
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, content, website.version]);
+  }, [dirty, content, version]);
 
   const change = (next: Partial<WebsiteContent>) => {
     setProblem(null);
@@ -88,6 +90,12 @@ export function Builder({
   const open = (next: string | null) => {
     setProblem(null);
     setPart(next);
+  };
+
+  const take = (newest: AdminWebsiteResponse) => {
+    setContent(newest.draft);
+    setVersion(newest.version);
+    onSaved(newest);
   };
 
   /** Saves what is not saved yet; answers with the newest state, or null when it did not work. */
@@ -101,9 +109,8 @@ export function Builder({
       toast.error(t.check(t.fields[wrong.field] ?? wrong.field));
       return null;
     }
-    const saved = await api.put<AdminWebsiteResponse>(`${PATH}/draft`, { version: website.version, content });
-    setContent(saved.draft);
-    onSaved(saved);
+    const saved = await api.put<AdminWebsiteResponse>(`${PATH}/draft`, { version, content });
+    take(saved);
     return saved;
   };
 
@@ -128,8 +135,7 @@ export function Builder({
     const saved = await save();
     if (!saved) return;
     const published = await api.post<AdminWebsiteResponse>(`${PATH}/publish`, { version: saved.version });
-    setContent(published.draft);
-    onSaved(published);
+    take(published);
     toast.success(t.published);
   });
 

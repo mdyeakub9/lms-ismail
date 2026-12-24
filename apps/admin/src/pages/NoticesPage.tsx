@@ -1,6 +1,7 @@
 import type { AdminNotice, Page } from "@lms/shared";
-import { Alert, Badge, Button, Card, PageHeader, Pager } from "@lms/ui";
+import { Alert, Button, Card, PageHeader, Pager } from "@lms/ui";
 import { useState } from "react";
+import { NoticeBadge } from "../components/NoticeBadge.js";
 import { formatDate } from "../components/ui.js";
 import { noticeText as t, text } from "../lib/messages.js";
 import { navigate, useLocation } from "../lib/router.js";
@@ -9,10 +10,6 @@ import { useLoad } from "../lib/useLoad.js";
 import { NoticeModal } from "./NoticeModal.js";
 
 const PAGE_SIZE = 25;
-
-export function NoticeBadge({ notice }: { notice: AdminNotice }) {
-  return notice.publishedAt ? <Badge tone="ok">{t.published}</Badge> : <Badge tone="neutral">{t.draft}</Badge>;
-}
 
 // REQ-ADM-031: every notice, newest first.
 export function NoticesPage() {

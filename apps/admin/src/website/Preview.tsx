@@ -1,6 +1,5 @@
 import type { PublicCourseListItem, PublicNotice, WebsiteContent } from "@lms/shared";
 import { Footer, Header, HomeSections, type WebsiteLink } from "@lms/ui/website";
-import websiteCss from "@lms/ui/website.css?url&no-inline";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { websiteText as t } from "../lib/messages.js";
@@ -10,7 +9,7 @@ import previewCss from "./preview.css?url&no-inline";
 // an empty frame of this portal, so the website's styles and screen widths apply
 // without mixing with the portal's own, and the website itself is never framed.
 
-const FRAME = `<!doctype html><html lang="en"><head><link rel="stylesheet" href="${websiteCss}"><link rel="stylesheet" href="${previewCss}"></head><body></body></html>`;
+const FRAME = `<!doctype html><html lang="en"><head><link rel="stylesheet" href="${previewCss}"></head><body></body></html>`;
 const WIDTH = { desktop: 1280, phone: 390 } as const;
 export type Device = keyof typeof WIDTH;
 
@@ -51,10 +50,6 @@ export function Preview({
   }, []);
 
   useEffect(() => {
-    if (body) body.className = `theme-${content.theme}`;
-  }, [body, content.theme]);
-
-  useEffect(() => {
     if (!body) return;
     const part = [...body.querySelectorAll("[data-part]")].find((element) => element.getAttribute("data-part") === selected);
     if (!part) return;
@@ -73,13 +68,12 @@ export function Preview({
         title={t.preview}
         srcDoc={FRAME}
         onLoad={(event) => setBody(event.currentTarget.contentDocument?.body ?? null)}
-        className={device}
-        style={{ width, height: scale > 0 ? size.height / scale : 0, transform: `scale(${scale})` }}
+        style={{ width, height: scale > 0 ? size.height / scale : 0, transform: `translateX(${(size.width - width * scale) / 2}px) scale(${scale})` }}
       />
       {body
         ? createPortal(
             <div
-              className="site"
+              className={`site theme-${content.theme}`}
               onAuxClickCapture={stopLink}
               onClickCapture={(event) => {
                 stopLink(event);
