@@ -1,4 +1,4 @@
-import { Alert, Button, Field } from "@lms/ui";
+import { Alert, Button, Field, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { AuthLayout } from "../components/AuthLayout.js";
 import { useFragmentToken } from "../lib/fragment.js";
@@ -11,25 +11,24 @@ import { useSession } from "../lib/session.js";
 
 export function ForgotPasswordPage() {
   const { api } = useSession();
+  const toast = useToast();
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const email = String(new FormData(event.currentTarget).get("email") ?? "");
     setBusy(true);
-    setError("");
+    toast.clear();
     api
       .publicPost("/auth/password/forgot", { email })
       .then(() => setSent(true))
-      .catch((e: unknown) => setError(errorText(e)))
+      .catch((e: unknown) => toast.error(errorText(e)))
       .finally(() => setBusy(false));
   };
 
   return (
     <AuthLayout title={text.password.forgotTitle}>
-      <Alert>{error}</Alert>
       {sent ? (
         <Alert kind="success">{text.password.forgotSent}</Alert>
       ) : (
@@ -45,28 +44,28 @@ export function ForgotPasswordPage() {
 
 export function TokenPasswordPage({ mode }: { mode: "reset" | "set" }) {
   const { api } = useSession();
+  const toast = useToast();
   const token = useFragmentToken();
   const [done, setDone] = useState(false);
-  const [error, setError] = useState(token ? "" : text.password.incompleteLink);
   const [busy, setBusy] = useState(false);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const password = String(form.get("password") ?? "");
-    if (password !== String(form.get("confirm") ?? "")) return setError(text.password.notSame);
+    if (password !== String(form.get("confirm") ?? "")) return toast.error(text.password.notSame);
     setBusy(true);
-    setError("");
+    toast.clear();
     api
       .publicPost(mode === "reset" ? "/auth/password/reset" : "/auth/password/set", { token, password })
       .then(() => setDone(true))
-      .catch((e: unknown) => setError(errorText(e)))
+      .catch((e: unknown) => toast.error(errorText(e)))
       .finally(() => setBusy(false));
   };
 
   return (
     <AuthLayout title={mode === "reset" ? text.password.resetTitle : text.password.setTitle}>
-      <Alert>{error}</Alert>
+      <Alert>{token ? "" : text.password.incompleteLink}</Alert>
       {done ? (
         <>
           <Alert kind="success">{text.password.saved}</Alert>

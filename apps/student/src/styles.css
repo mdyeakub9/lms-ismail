@@ -1,6 +1,5 @@
 /* Student portal only. The shared look is in @lms/ui/styles.css (REQ-GLB-010). */
 
-.narrow { max-width: 460px; }
 .auth-links { list-style: none; margin: 0; padding: 0; color: var(--muted); }
 .auth-links a { display: inline-flex; align-items: center; min-height: 44px; }
 

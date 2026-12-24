@@ -1,5 +1,5 @@
 import { formatMoney, PAYMENT_TEXT_LIMITS, type CoursePaymentInfo, type StudentPayment } from "@lms/shared";
-import { Alert, Button, Card, Field, Icon, PageHeader } from "@lms/ui";
+import { Alert, Button, Card, Field, Icon, PageHeader, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
@@ -12,8 +12,8 @@ const t = text.pay;
 // The amount is decided by the API; this page only shows it.
 export function PayPage({ id }: { id: string }) {
   const { api } = useSession();
+  const toast = useToast();
   const { data: info, error, reload } = useLoad(`payment:${id}`, () => api.get<CoursePaymentInfo>(`/student/courses/${id}/payment`));
-  const [sendError, setSendError] = useState("");
   const [busy, setBusy] = useState(false);
 
   if (!info) return error ? <Alert>{error}</Alert> : <p className="muted">{text.common.loading}</p>;
@@ -23,7 +23,7 @@ export function PayPage({ id }: { id: string }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);
-    setSendError("");
+    toast.clear();
     api
       .post<StudentPayment>("/student/payments", {
         courseId: id,
@@ -32,7 +32,8 @@ export function PayPage({ id }: { id: string }) {
         seenPriceMinor: priceMinor,
         seenCurrency: currency,
       })
-      .catch((e: unknown) => setSendError(errorText(e)))
+      .then(() => toast.success(t.sentToast))
+      .catch((e: unknown) => toast.error(errorText(e)))
       .finally(() => {
         // Shows the new state: being checked, a new price, or other methods.
         reload();
@@ -46,7 +47,6 @@ export function PayPage({ id }: { id: string }) {
         title={t.title(info.course.title)}
         back={<Link href={`/courses/${id}`}><Icon name="back" size={18} />{t.back}</Link>}
       />
-      <Alert>{sendError}</Alert>
       <div className="pay">
         {info.state === "enrolled" ? (
           <Card><p>{t.enrolled}</p><Link href={`/courses/${id}`} className="button primary">{t.toCourse}</Link></Card>
