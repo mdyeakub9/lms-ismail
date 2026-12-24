@@ -12,3 +12,7 @@ overrides:
   # prisma@7.10.1 pins effect@3.20.0, which has a high-severity ReDoS
   # (GHSA-7589-6fvf-x4pw). 3.22.6 is the patched release of the same major.
   effect: 3.22.6
+  # prisma@7.10.1 pins mysql2@3.24.4, which has a high-severity SQL injection
+  # (GHSA-f763-mv98-7rv9). We only use PostgreSQL, but the package is installed.
+  # 3.26.1 is patched and is the version newer Prisma releases use.
+  mysql2: 3.26.1
