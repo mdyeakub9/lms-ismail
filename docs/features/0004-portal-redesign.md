@@ -1,9 +1,9 @@
 # 0004: Portal redesign
 
-- **Status:** open
+- **Status:** agreed when the `req:` PR is merged
 - **Started by / date:** owner ("make it professional and beautiful, bring design and components from Mobbin"), 2026-12-24
 - **Apps affected:** admin, instructor (and `packages/ui`). Student and landing follow the same look when they are built.
-- **Resulting REQ IDs:** (filled in when agreed)
+- **Resulting REQ IDs:** REQ-GLB-010, REQ-ADM-023, REQ-INS-015
 
 ## Problem
 
@@ -49,4 +49,4 @@ PRs #14, #15 and #16 change the same screens and should be merged first. Then: `
 
 ## Decision
 
-Waiting for the owner.
+Option 1. The owner chose it on 2026-12-24 after seeing the preview.
