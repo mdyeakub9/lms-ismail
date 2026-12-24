@@ -274,3 +274,43 @@ All of these are `approved` together with REQ-INS-008 to 014 and REQ-ADM-021 to 
 **Acceptance criteria**
 - [ ] The YouTube video ID is returned only to the course's own instructor (instructor endpoints) and to admins (admin endpoints). No public or student endpoint returns it in Phase 3.
 - [ ] Logs and audit entries never contain the video ID or the instructor's free text (title changes are logged as "course updated", not with the text).
+
+## Landing page management (REQ-API-030 to 032)
+
+`approved` together with REQ-ADM-030 to 031 and REQ-LND-008 to 015. Details: [docs/features/0006-landing-management.md](../features/0006-landing-management.md).
+
+### REQ-API-030: Website content and notice tables
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0006-landing-management.md](../features/0006-landing-management.md)
+
+**Acceptance criteria**
+- [ ] Website content: one record with a draft and a published version of the texts of REQ-ADM-030, a version number, and when it was last changed and published.
+- [ ] Notices: title, text, published date (empty means draft), soft delete (`deleted_at`). UUID IDs, Prisma only, index on the published date.
+- [ ] All texts are plain text.
+
+### REQ-API-031: Admin endpoints for the website
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0006-landing-management.md](../features/0006-landing-management.md)
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN. Each endpoint has a "not allowed" test.
+- [ ] Read the content (draft and published), save the draft, and publish the draft. Save and publish send the version number they started from; if someone else changed the content in between, the answer is a conflict and nothing is saved.
+- [ ] Notices: list (paginated, at most 100 per page), create, read, change, publish, unpublish and delete.
+- [ ] Every input is checked with Zod with the limits of REQ-ADM-030 and 031; unknown fields are refused.
+- [ ] Every change writes an audit entry (who, what, which notice, IP, device) without the text itself. Writes are limited like REQ-API-016.
+
+### REQ-API-032: Public website endpoints
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0006-landing-management.md](../features/0006-landing-management.md)
+
+Read-only endpoints under `/public`, no login needed.
+
+**Acceptance criteria**
+- [ ] Published website content; before the first publish the answer says there is none. A draft is never returned.
+- [ ] Published notices, newest first, paginated (at most 100 per page), and one published notice. A draft or deleted notice answers "not found".
+- [ ] Courses with status PUBLISHED, newest first, paginated (at most 100 per page), with search by part of the title; and one published course with its section and lesson titles. Any other course answers "not found".
+- [ ] Answers never contain a video ID, whether a lesson has a video, lesson notes, the instructor's email, or any review data. A test checks this.
+- [ ] Rate limited like every route (REQ-API-006). The website's server sends the visitor's address with the requests it does not cache, and the API believes it only if that server is a configured trusted proxy.
