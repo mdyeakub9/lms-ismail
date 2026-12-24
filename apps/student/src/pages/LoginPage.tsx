@@ -54,7 +54,7 @@ export function LoginPage() {
     return (
       <AuthLayout title={text.login.codeTitle} subtitle={text.login.codeHelp}>
         <form onSubmit={onCode}>
-          <Field label={text.login.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
+          <Field icon="shield" label={text.login.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
           <Button type="submit" className="primary" disabled={busy}>{text.login.continue}</Button>
         </form>
       </AuthLayout>
@@ -64,8 +64,8 @@ export function LoginPage() {
   return (
     <AuthLayout title={text.login.title} subtitle={text.login.subtitle}>
       <form onSubmit={onPassword}>
-        <Field label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
-        <Field label={text.login.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
+        <Field icon="mail" label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
+        <Field icon="lock" label={text.login.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
         <Button type="submit" className="primary" disabled={busy}>{text.login.submit}</Button>
       </form>
       <ul className="auth-links">

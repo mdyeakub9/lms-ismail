@@ -49,10 +49,10 @@ export function RegisterPage() {
   return (
     <AuthLayout title={text.register.title} subtitle={text.register.subtitle}>
       <form onSubmit={onSubmit}>
-        <Field label={text.register.name} name="name" autoComplete="name" required maxLength={120} autoFocus />
-        <Field label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} />
-        <Field label={text.login.password} name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} hint={text.password.newPasswordHint} />
-        <Field label={text.password.again} name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
+        <Field icon="user" label={text.register.name} name="name" autoComplete="name" required maxLength={120} autoFocus />
+        <Field icon="mail" label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} />
+        <Field icon="lock" label={text.login.password} name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} hint={text.password.newPasswordHint} />
+        <Field icon="lock" label={text.password.again} name="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
         <Button type="submit" className="primary" disabled={busy}>{text.register.submit}</Button>
       </form>
       <p className="auth-links">{text.register.haveAccount} <Link href="/login">{text.login.submit}</Link></p>
@@ -100,7 +100,7 @@ export function ResendVerificationPage() {
         <Alert kind="success">{text.verify.resendSent}</Alert>
       ) : (
         <form onSubmit={onSubmit}>
-          <Field label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
+          <Field icon="mail" label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
           <Button type="submit" className="primary" disabled={busy}>{text.verify.resendSubmit}</Button>
         </form>
       )}

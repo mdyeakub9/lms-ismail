@@ -17,34 +17,6 @@ export function BrandMark({ size = 34 }: { size?: number }) {
 const arch = (x: number, y: number, w: number, h: number) =>
   `M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}z`;
 
-/** An open book under arches at sunrise, beside the login forms. */
-export function LoginArt() {
-  return (
-    <svg viewBox="0 0 720 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <rect width="720" height="900" fill="#0e5a4a" />
-      <path d={arch(60, 90, 600, 900)} fill="#0c4f41" />
-      <path d={arch(130, 170, 460, 800)} fill="#157060" />
-      <path d={arch(200, 250, 320, 700)} fill="#f9dfa3" />
-      <circle cx="360" cy="470" r="86" fill="#f4b740" />
-      <path d="M200 600c60-46 110-46 170-8s100 26 150-6v314H200z" fill="#7db79f" />
-      <path d="M200 668c70-30 130-18 180 4s100 14 140-6v234H200z" fill="#3e8b73" />
-      <path d="M60 760h600v140H60z" fill="#0a4438" />
-      <path d="M0 800h720v100H0z" fill="#083a30" />
-      <path d="M360 712c-62-42-140-52-226-46v128c86-6 164 6 226 46z" fill="#fff" />
-      <path d="M360 712c62-42 140-52 226-46v128c-86-6-164 6-226 46z" fill="#e9efea" />
-      <path d="M134 794c86-6 164 6 226 46 62-40 140-52 226-46v16c-86-6-164 8-226 48-62-40-140-54-226-48z" fill="#f4b740" />
-      <path d="M360 712v128" stroke="#b9c9c0" strokeWidth="3" />
-      <path
-        d="M166 696c60 0 112 10 160 34M166 724c60 0 112 10 160 34M166 752c44 0 80 5 116 17M554 696c-60 0-112 10-160 34M554 724c-60 0-112 10-160 34M554 752c-44 0-80 5-116 17"
-        stroke="#a9bdb2"
-        strokeWidth="5"
-        strokeLinecap="round"
-        fill="none"
-      />
-    </svg>
-  );
-}
-
 type Palette = { ground: string; far: string; near: string; sun: string };
 
 const PALETTES: readonly Palette[] = [

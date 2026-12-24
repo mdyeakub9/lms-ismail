@@ -9,7 +9,6 @@ const ICONS = {
   shield: <><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4" /></>,
   log: <><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c.6-4.500 3.500-7 8-7s7.400 2.500 8 7" /></>,
-  lock: <><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3M12 14.500v2" /></>,
   logout: <><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4" /></>,
   plus: <><path d="M12 5v14M5 12h14" /></>,
   search: <><circle cx="11" cy="11" r="6.500" /><path d="M16 16l5 5" /></>,
@@ -43,6 +42,8 @@ const ICONS = {
   palette: <><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2-.8-1.700 0-3 2-3H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10zM7.500 12v.01M10 7.500v.01M15 7.500v.01" /></>,
   menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
   footer: <><path d="M4 4h16v16H4zM4 15h16" /></>,
+  mail: <><path d="M3 6h18v12H3zM3.500 7l8.500 6.500L20.500 7" /></>,
+  lock: <><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3M12 14.500v2" /></>,
   close: <><path d="M6 6l12 12M18 6L6 18" /></>,
 } as const;
 

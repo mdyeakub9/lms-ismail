@@ -70,23 +70,22 @@ export function LoginPage({ idle }: { idle?: boolean }) {
   };
 
   return (
-    <AuthLayout brand={text.nav.brand} title={text.login.title}>
+    <AuthLayout brand={text.nav.brand} title={text.login.title} subtitle={step.kind === "password" ? text.login.help : undefined}>
       {idle && step.kind === "password" ? <Alert kind="info">{text.login.idle}</Alert> : null}
 
       {step.kind === "password" && (
         <form onSubmit={onPassword}>
-          <p className="muted">{text.login.help}</p>
-          <Field label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
-          <Field label={text.login.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
+          <Field icon="mail" label={text.login.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
+          <Field icon="lock" label={text.login.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
           <Button type="submit" className="primary" disabled={busy}>{text.login.submit}</Button>
-          <p className="muted"><Link href="/forgot-password">{text.login.forgot}</Link></p>
+          <p className="auth-links"><Link href="/forgot-password">{text.login.forgot}</Link></p>
         </form>
       )}
 
       {step.kind === "code" && (
         <form onSubmit={onCode(step.ticket)}>
           <p>{text.login.codeHelp}</p>
-          <Field label={text.login.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
+          <Field icon="shield" label={text.login.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
           <Button type="submit" className="primary" disabled={busy}>{text.login.continue}</Button>
         </form>
       )}
@@ -99,7 +98,7 @@ export function LoginPage({ idle }: { idle?: boolean }) {
           </div>
           <p className="muted">{text.login.cannotScan}</p>
           <code className="secret">{step.setup.secret}</code>
-          <Field label={text.login.code} name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} />
+          <Field icon="shield" label={text.login.code} name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} />
           <Button type="submit" className="primary" disabled={busy}>{text.login.turnOn}</Button>
         </form>
       )}

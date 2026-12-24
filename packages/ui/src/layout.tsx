@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import { BrandMark, LoginArt } from "./art.js";
+import { BrandMark } from "./art.js";
 import { IconButton } from "./Button.js";
 import { Avatar } from "./display.js";
 import { Icon, type IconName } from "./Icon.js";
@@ -58,18 +58,21 @@ export function AppShell({
   );
 }
 
-/** Login, two-step and password pages: the form beside a drawing. */
-export function AuthLayout({ brand, title, children }: { brand: string; title: string; children: ReactNode }) {
+/** Login, two-step and password pages: the form beside a photo of Darul Uloom Deoband. */
+export function AuthLayout({ brand, title, subtitle, children }: { brand: string; title: string; subtitle?: string | undefined; children: ReactNode }) {
   return (
     <div className="auth-page">
       <main>
-        <div className="brand"><BrandMark />{brand}</div>
         <div className="auth-box">
-          <h1>{title}</h1>
+          <div className="brand"><BrandMark size={44} />{brand}</div>
+          <div className="auth-title">
+            <h1>{title}</h1>
+            {subtitle ? <p>{subtitle}</p> : null}
+          </div>
           {children}
         </div>
       </main>
-      <div className="auth-art"><LoginArt /></div>
+      <div className="auth-photo" />
     </div>
   );
 }
