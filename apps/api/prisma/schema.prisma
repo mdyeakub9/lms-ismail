@@ -1,4 +1,4 @@
-// Phase 1 tables (REQ-API-007), Phase 2 invitations (REQ-API-017) and Phase 3 courses (REQ-API-019). The rest of REQ-API-003 is still draft.
+// Phase 1 tables (REQ-API-007), Phase 2 invitations (REQ-API-017), Phase 3 courses (REQ-API-019) and Phase 4 enrollment (REQ-API-023). The rest of REQ-API-003 is still draft.
 // All IDs are UUIDs (REQ-GLB-SEC-005). Secrets are stored only as hashes or encrypted.
 
 generator client {
@@ -75,6 +75,9 @@ enum AuditAction {
   COURSE_APPROVED
   COURSE_SENT_BACK
   COURSE_UNPUBLISHED
+  // Phase 4 enrollment (REQ-API-024)
+  STUDENT_ENROLLED
+  ENROLLMENT_REMOVED
 }
 
 model User {
@@ -105,6 +108,10 @@ model User {
   oneTimeTokens OneTimeToken[]
   recoveryCodes RecoveryCode[]
   courses       Course[]
+
+  enrollments      Enrollment[]     @relation("EnrolledStudent")
+  enrollmentsGiven Enrollment[]     @relation("EnrolledBy")
+  lessonProgress   LessonProgress[]
 
   @@index([role])
   @@index([role, createdAt])
@@ -218,9 +225,10 @@ model Course {
   updatedAt        DateTime     @default(now()) @map("updated_at")
   deletedAt        DateTime?    @map("deleted_at")
 
-  instructor User            @relation(fields: [instructorId], references: [id])
-  sections   CourseSection[]
-  lessons    Lesson[]
+  instructor  User            @relation(fields: [instructorId], references: [id])
+  sections    CourseSection[]
+  lessons     Lesson[]
+  enrollments Enrollment[]
 
   @@index([instructorId, deletedAt, updatedAt])
   @@index([status, updatedAt])
@@ -258,10 +266,61 @@ model Lesson {
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
   deletedAt      DateTime? @map("deleted_at")
 
-  course  Course        @relation(fields: [courseId], references: [id])
-  section CourseSection @relation(fields: [sectionId], references: [id])
+  course   Course           @relation(fields: [courseId], references: [id])
+  section  CourseSection    @relation(fields: [sectionId], references: [id])
+  progress LessonProgress[]
 
   @@index([courseId, deletedAt])
   @@index([sectionId, deletedAt, position])
   @@map("lessons")
+}
+
+// ---------------------------------------------------------------- Phase 4: enrollment (REQ-API-023)
+
+enum EnrollmentStatus {
+  ACTIVE
+  REMOVED
+}
+
+/// Who gave the access. Payments will add its own value.
+enum EnrollmentSource {
+  ADMIN
+}
+
+/// One row per student and course. An ACTIVE row is what lets a student open lessons (REQ-API-025).
+model Enrollment {
+  id           String           @id @default(uuid()) @db.Uuid
+  studentId    String           @map("student_id") @db.Uuid
+  courseId     String           @map("course_id") @db.Uuid
+  status       EnrollmentStatus @default(ACTIVE)
+  source       EnrollmentSource
+  /// The admin who enrolled the student, when there was one.
+  enrolledById String?          @map("enrolled_by_id") @db.Uuid
+  enrolledAt   DateTime         @default(now()) @map("enrolled_at")
+  removedAt    DateTime?        @map("removed_at")
+
+  student    User   @relation("EnrolledStudent", fields: [studentId], references: [id])
+  course     Course @relation(fields: [courseId], references: [id])
+  enrolledBy User?  @relation("EnrolledBy", fields: [enrolledById], references: [id])
+
+  @@unique([studentId, courseId])
+  @@index([studentId, status, enrolledAt])
+  @@index([courseId, status, enrolledAt])
+  @@index([enrolledById])
+  @@map("enrollments")
+}
+
+/// A row means "this student completed this lesson". Kept when an enrollment is removed.
+model LessonProgress {
+  id          String   @id @default(uuid()) @db.Uuid
+  studentId   String   @map("student_id") @db.Uuid
+  lessonId    String   @map("lesson_id") @db.Uuid
+  completedAt DateTime @default(now()) @map("completed_at")
+
+  student User   @relation(fields: [studentId], references: [id])
+  lesson  Lesson @relation(fields: [lessonId], references: [id])
+
+  @@unique([studentId, lessonId])
+  @@index([lessonId])
+  @@map("lesson_progress")
 }

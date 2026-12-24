@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phase 4 API: enrollment and student course access (REQ-API-023 to 026): admins enroll and remove students, students see the catalog, their courses and progress, and a lesson with its video ID only while enrolled in a published course.
 - Phase 3 API: course management (REQ-API-019 to 022): course, section and lesson tables with soft delete and a database check that only YouTube IDs are stored; instructor endpoints for courses, sections, lessons, drag-and-drop order, moving lessons, submit and cancel review, with ownership on every query, a course lock while in review, limits per instructor and per course, per-instructor write limit and an audit entry for every change; admin endpoints to list and view courses and approve, send back or unpublish with a reason; dashboard course counts.
 - Requirements: Phase 3 course management detailed (REQ-INS-008 to 014, REQ-ADM-021 to 022, REQ-API-019 to 022); portal language set to English (REQ-GLB-009 approved); feature discussion 0003.
 
