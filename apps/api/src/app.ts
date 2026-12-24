@@ -12,6 +12,7 @@ import { createAuthRouter, createRequireRoles, type AuthContext } from "./module
 import { createAdminCoursesRouter, createInstructorCoursesRouter, createPublicCoursesRouter } from "./modules/courses/index.js";
 import { createAdminEnrollmentsRouter, createStudentCoursesRouter } from "./modules/enrollments/index.js";
 import { healthRouter } from "./modules/health/index.js";
+import { createAdminPaymentsRouter, createStudentPaymentsRouter } from "./modules/payments/index.js";
 import { createAdminLandingRouter, createPublicLandingRouter } from "./modules/landing/index.js";
 import { IMPORT_PATH, createUsersRouter } from "./modules/users/index.js";
 
@@ -66,6 +67,8 @@ export function createApp(deps: AppDeps): Express {
   app.use("/admin", createUsersRouter(ctx, requireRoles));
   app.use("/admin", createAdminCoursesRouter(ctx, requireRoles));
   app.use("/admin", createAdminEnrollmentsRouter(ctx, requireRoles));
+  app.use("/admin", createAdminPaymentsRouter(ctx, requireRoles));
+  app.use("/student", createStudentPaymentsRouter(ctx, requireRoles));
   app.use("/instructor", createInstructorCoursesRouter(ctx, requireRoles));
   app.use("/student", createStudentCoursesRouter(ctx, requireRoles));
 
