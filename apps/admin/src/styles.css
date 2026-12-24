@@ -75,6 +75,23 @@
   .stack-on-phone tbody > tr > * { display: block; padding: 0.25rem 0; border: 0; }
 }
 
+/* Payments (REQ-ADM-040 to 044) */
+.amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sub { display: block; color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.price-now { font-size: 1.6rem; line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0 0 0.4rem; }
+.form-wide { max-width: 640px; }
+.picker-results { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.picker-results button { width: 100%; justify-content: flex-start; text-align: left; }
+.picked { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; }
+.picker-row { display: flex; gap: 0.5rem; }
+.picker-row button { min-height: 48px; }
+.method-list { list-style: none; margin: 0; padding: 0; }
+.method-list > li { padding: 1.1rem 1.25rem; }
+.method-list > li + li { border-top: 1px solid var(--line); }
+.method-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.method-list .plain { margin: 0.4rem 0 0; color: var(--muted); max-width: 68ch; }
+.course-count .value-long { font-size: 1.35rem; white-space: nowrap; }
+
 /* Website texts (REQ-ADM-030): save and publish stay in view beside the long form. */
 @media (min-width: 1001px) {
   .sticky-aside { position: sticky; top: 1.5rem; align-self: start; }

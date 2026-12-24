@@ -13,12 +13,16 @@ import { LoginPage } from "./pages/LoginPage.js";
 import { NoticePage } from "./pages/NoticePage.js";
 import { NoticesPage } from "./pages/NoticesPage.js";
 import { ForgotPasswordPage, TokenPasswordPage } from "./pages/PasswordPages.js";
+import { PaymentDetailPage } from "./pages/PaymentDetailPage.js";
+import { PaymentMethodsPage } from "./pages/PaymentMethodsPage.js";
+import { PaymentsPage } from "./pages/PaymentsPage.js";
+import { RecordPaymentPage } from "./pages/RecordPaymentPage.js";
 import { UserDetailPage } from "./pages/UserDetailPage.js";
 import { UsersPage } from "./pages/UsersPage.js";
 import { WebsitePage } from "./pages/WebsitePage.js";
 import { isRolePage } from "./pages/roles.js";
 
-// Admin portal (REQ-ADM-012 to 023, 030 to 031). The pages only hide what the API already
+// Admin portal (REQ-ADM-012 to 023, 030, 031, 040 to 044). The pages only hide what the API already
 // refuses; every rule is checked on the server.
 export function App() {
   const { state } = useSession();
@@ -46,6 +50,11 @@ function route(path: string, superAdmin: boolean) {
   if (path === "/courses") return <CoursesPage />;
   const course = match("/courses/:id", path);
   if (course?.id && UuidSchema.safeParse(course.id).success) return <CourseReviewPage key={course.id} id={course.id} />;
+  if (path === "/payments") return <PaymentsPage />;
+  if (path === "/payments/new") return <RecordPaymentPage />;
+  if (path === "/payments/methods") return <PaymentMethodsPage canEdit={superAdmin} />;
+  const payment = match("/payments/:id", path);
+  if (payment?.id && UuidSchema.safeParse(payment.id).success) return <PaymentDetailPage key={payment.id} id={payment.id} />;
 
   if (path === "/website") return <WebsitePage />;
   if (path === "/notices") return <NoticesPage />;

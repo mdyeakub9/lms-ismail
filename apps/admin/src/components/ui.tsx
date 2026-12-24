@@ -1,6 +1,6 @@
-import type { AccountStatus, CourseStatus } from "@lms/shared";
+import type { AccountStatus, CourseStatus, PaymentStatus } from "@lms/shared";
 import { Badge, type Tone } from "@lms/ui";
-import { courseText, text } from "../lib/messages.js";
+import { courseText, paymentText, text } from "../lib/messages.js";
 
 // This portal's own small pieces. Everything shared is in @lms/ui (REQ-GLB-010).
 
@@ -20,6 +20,18 @@ const COURSE_TONE = {
 
 export function CourseStatusBadge({ status }: { status: CourseStatus }) {
   return <Badge tone={COURSE_TONE[status]}>{courseText.status[status]}</Badge>;
+}
+
+const PAYMENT_TONE = {
+  PENDING: "warn",
+  CONFIRMED: "ok",
+  REJECTED: "bad",
+  CANCELLED: "neutral",
+  REFUNDED: "info",
+} as const satisfies Record<PaymentStatus, Tone>;
+
+export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
+  return <Badge tone={PAYMENT_TONE[status]}>{paymentText.status[status]}</Badge>;
 }
 
 export function formatDate(iso: string): string {

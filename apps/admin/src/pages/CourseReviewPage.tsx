@@ -2,6 +2,7 @@ import { COURSE_TEXT_LIMITS, type CourseDetail, type LessonView } from "@lms/sha
 import { Alert, Badge, Button, Card, Icon, PageHeader } from "@lms/ui";
 import { useId, useState, type FormEvent } from "react";
 import { CourseStatusBadge, formatDate } from "../components/ui.js";
+import { PriceCard } from "../components/PriceCard.js";
 import { VideoPreview } from "../components/VideoPreview.js";
 import { ApiError } from "../lib/api.js";
 import { courseText as t, errorText } from "../lib/messages.js";
@@ -126,6 +127,8 @@ export function CourseReviewPage({ id }: { id: string }) {
               </form>
             )}
           </Card>
+
+          <PriceCard courseId={course.id} />
 
           <Card title={t.contentTitle}>
             {course.sections.length === 0 ? <p className="muted">{t.noSections}</p> : null}

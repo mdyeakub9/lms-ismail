@@ -1,13 +1,13 @@
-import type { DashboardResponse } from "@lms/shared";
+import { formatMoney, type DashboardResponse } from "@lms/shared";
 import { Alert, Icon, PageHeader, SplitBar, type IconName } from "@lms/ui";
-import { courseText, text } from "../lib/messages.js";
+import { courseText, paymentText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 
 const t = text.dashboard;
 
-// REQ-ADM-014, 021, 023: counts only; income comes with payments in a later phase.
+// REQ-ADM-014, 021, 023: counts by status, and income (REQ-ADM-044).
 export function DashboardPage() {
   const { api } = useSession();
   const { data, error } = useLoad("dashboard", () => api.get<DashboardResponse>("/admin/dashboard"));
@@ -21,8 +21,13 @@ export function DashboardPage() {
         <PeoplePanel title={text.nav.instructors} href="/instructors" counts={data?.instructors} />
       </div>
       <div className="dash-row">
-        <CourseCount label={courseText.dashboardInReview} value={data?.courses.inReview} href="/courses?status=IN_REVIEW" />
-        <CourseCount label={courseText.dashboardPublished} value={data?.courses.published} href="/courses?status=PUBLISHED" />
+        <Total group={courseText.dashboardTitle} label={courseText.dashboardInReview} value={show(data?.courses.inReview)} href="/courses?status=IN_REVIEW" />
+        <Total group={courseText.dashboardTitle} label={courseText.dashboardPublished} value={show(data?.courses.published)} href="/courses?status=PUBLISHED" />
+      </div>
+      <div className="dash-row">
+        <Total group={paymentText.title} label={paymentText.dashboardPending} value={show(data?.payments.pending)} href="/payments?status=PENDING" />
+        <Total group={paymentText.dashboardIncome} label={paymentText.dashboardMonth} value={money(data?.payments, "incomeThisMonthMinor")} href="/payments?status=CONFIRMED" />
+        <Total group={paymentText.dashboardIncome} label={paymentText.dashboardTotal} value={money(data?.payments, "incomeTotalMinor")} href="/payments?status=CONFIRMED" />
       </div>
       <div className="dash-row">
         <Shortcut icon="plus" title={t.addStudent} help={t.addStudentHelp} href="/students?add=1" />
@@ -34,6 +39,11 @@ export function DashboardPage() {
 }
 
 const show = (value: number | undefined) => (value === undefined ? "…" : value.toLocaleString("en"));
+
+function money(totals: DashboardResponse["payments"] | undefined, field: "incomeThisMonthMinor" | "incomeTotalMinor"): string {
+  if (!totals) return "…";
+  return formatMoney(field === "incomeTotalMinor" ? totals.incomeTotalMinor : totals.incomeThisMonthMinor, totals.currency);
+}
 
 function PeoplePanel({
   title,
@@ -72,14 +82,14 @@ function PeoplePanel({
   );
 }
 
-function CourseCount({ label, value, href }: { label: string; value: number | undefined; href: string }) {
+function Total({ group, label, value, href }: { group: string; label: string; value: string; href: string }) {
   return (
     <Link href={href} className="card course-count">
       <span className="grow">
-        <small>{courseText.dashboardTitle}</small>
+        <small>{group}</small>
         <strong>{label}</strong>
       </span>
-      <span className="value">{show(value)}</span>
+      <span className={value.length > 7 ? "value value-long" : "value"}>{value}</span>
       <Icon name="next" size={18} />
     </Link>
   );
