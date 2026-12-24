@@ -49,7 +49,7 @@ export function createAdminEnrollmentsRouter(ctx: AuthContext, requireRoles: Req
   return router;
 }
 
-// Student course API (REQ-API-025, 026). Mounted at /student. Every route
+// Student course API (REQ-API-025 to 027). Mounted at /student. Every route
 // needs an access token of the Student portal with role STUDENT; the service
 // adds the student and the enrollment check to every query.
 export function createStudentCoursesRouter(ctx: AuthContext, requireRoles: RequireRoles): Router {
@@ -73,6 +73,12 @@ export function createStudentCoursesRouter(ctx: AuthContext, requireRoles: Requi
     // The answer has the video ID: no browser or proxy may keep it (REQ-API-026).
     res.set("Cache-Control", "no-store");
     res.status(200).json(await student.getLesson(ctx, authOf(req), courseId, lessonId));
+  }));
+
+  route(router, "get", "/courses/:courseId/lessons/:lessonId/picture", studentOnly, validate({ params: LessonParamsSchema }), handler(async (req, res) => {
+    const { courseId, lessonId } = params<LessonParams>(res);
+    const picture = await student.getLessonPicture(ctx, authOf(req), courseId, lessonId);
+    res.set("Cache-Control", "no-store").type("image/jpeg").status(200).send(picture);
   }));
 
   route(
