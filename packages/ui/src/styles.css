@@ -196,15 +196,16 @@ input::file-selector-button { font: inherit; font-weight: 600; font-size: 0.9rem
 .split-ok { background: var(--brand); }
 .split-warn { background: var(--accent); }
 .split-bad { background: #d2563f; }
-.cover { width: 100%; aspect-ratio: 16 / 9; background: var(--brand) center / cover; }
-.cover-credits { margin: 0.9rem 0 0; color: var(--muted); font-size: 0.8rem; }
-.cover-credits a { color: inherit; }
-.cover-0 { background-image: url("./photos/cover-0.jpg"); }
-.cover-1 { background-image: url("./photos/cover-1.jpg"); }
-.cover-2 { background-image: url("./photos/cover-2.jpg"); }
-.cover-3 { background-image: url("./photos/cover-3.jpg"); }
-.cover-4 { background-image: url("./photos/cover-4.jpg"); }
-.cover-5 { background-image: url("./photos/cover-5.jpg"); }
+.cover { display: block; width: 100%; height: 132px; }
+.cover-photo { width: 100%; aspect-ratio: 16 / 9; background: var(--brand) center / cover; }
+.photo-credits { margin: 0.9rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.photo-credits a { color: inherit; }
+.photo-0 { background-image: url("./photos/cover-0.jpg"); }
+.photo-1 { background-image: url("./photos/cover-1.jpg"); }
+.photo-2 { background-image: url("./photos/cover-2.jpg"); }
+.photo-3 { background-image: url("./photos/cover-3.jpg"); }
+.photo-4 { background-image: url("./photos/cover-4.jpg"); }
+.photo-5 { background-image: url("./photos/cover-5.jpg"); }
 .video { position: relative; width: 100%; aspect-ratio: 16 / 9; }
 .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: var(--radius-card); }
 

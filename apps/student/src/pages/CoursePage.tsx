@@ -1,5 +1,5 @@
 import type { StudentCourseDetail } from "@lms/shared";
-import { Alert, Avatar, Cover, CoverCredits, Icon } from "@lms/ui";
+import { Alert, Avatar, CoverPhoto, Icon, PhotoCredits } from "@lms/ui";
 import { Outline } from "../components/Outline.js";
 import { PayInfo } from "../components/PayInfo.js";
 import { PlainText, Progress } from "../components/ui.js";
@@ -34,7 +34,7 @@ export function CoursePage({ id }: { id: string }) {
       </header>
       <aside className="course-side">
         <div className="course-buy">
-          <Cover seed={course.id} />
+          <CoverPhoto seed={course.id} />
           {course.enrolled ? (
             <div className="course-buy-body">
               <div className="progress-head">
@@ -52,7 +52,7 @@ export function CoursePage({ id }: { id: string }) {
             </div>
           )}
         </div>
-        <CoverCredits label={text.common.photos} seeds={[course.id]} />
+        <PhotoCredits label={text.common.photos} seeds={[course.id]} />
       </aside>
       <div className="course-main">
         {course.description ? (

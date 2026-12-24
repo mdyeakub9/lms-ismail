@@ -1,5 +1,5 @@
 import { CourseStatusSchema, COURSE_TEXT_LIMITS, type CourseDetail, type CourseListItem, type CourseStatus, type Page } from "@lms/shared";
-import { Alert, Button, Card, Cover, CoverCredits, Field, FormModal, PageHeader, Pager, Tabs, TextArea } from "@lms/ui";
+import { Alert, Button, Card, Cover, Field, FormModal, PageHeader, Pager, Tabs, TextArea } from "@lms/ui";
 import { useState } from "react";
 import { formatDate, StatusBadge } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
@@ -69,7 +69,6 @@ export function CoursesPage() {
           ))}
         </ul>
       ) : null}
-      <CoverCredits label={text.common.photos} seeds={data?.items.map((course) => course.id) ?? []} />
       <Pager
         page={page}
         pages={pages}
