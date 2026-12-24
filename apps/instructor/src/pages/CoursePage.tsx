@@ -8,19 +8,20 @@ import {
   type SectionView,
   type SubmitProblem,
 } from "@lms/shared";
-import { Button } from "@lms/ui";
+import { Alert, Badge, Button, Card, Field, Icon, IconButton, PageHeader, TextArea } from "@lms/ui";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Sortable } from "../components/Sortable.js";
-import { Alert, Card, ConfirmButton, Field, formatDate, PlainText, StatusBadge, TextArea } from "../components/ui.js";
+import { ConfirmButton, formatDate, PlainText, StatusBadge } from "../components/ui.js";
 import { VideoPreview } from "../components/VideoPreview.js";
 import { ApiError, type ApiClient } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
+import { SUBMIT_CHECKS, submitProblems } from "../lib/problems.js";
 import { Link, navigate } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 import { CourseFields } from "./CoursesPage.js";
 
-// REQ-INS-010 to 014: one course: details, sections and lessons (with
+// REQ-INS-010 to 015: one course: details, sections and lessons (with
 // drag-and-drop order and YouTube preview), submit for review, delete.
 // The API checks every rule again; this page only hides what it refuses.
 
@@ -66,11 +67,37 @@ export function CoursePage({ id }: { id: string }) {
 
   return (
     <>
-      <p><Link href="/">{text.course.back}</Link></p>
-      <div className="title-row">
-        <h1>{course.title}</h1>
-        <StatusBadge status={course.status} />
-      </div>
+      <PageHeader
+        title={course.title}
+        badge={<StatusBadge status={course.status} />}
+        back={<Link href="/"><Icon name="back" size={16} />{text.course.back}</Link>}
+        help={text.courses.changed(formatDate(course.updatedAt))}
+        actions={
+          canSubmit ? (
+            <ConfirmButton
+              className="primary"
+              label={text.course.submit}
+              question={text.course.confirmSubmit}
+              disabled={busy}
+              onConfirm={() =>
+                void act(async (a) => {
+                  const next = await a.post<CourseDetail>(`${base}/submit`);
+                  setNotice(text.course.submitted);
+                  return next;
+                })
+              }
+            />
+          ) : locked ? (
+            <ConfirmButton
+              className=""
+              label={text.course.cancelSubmission}
+              question={text.course.confirmCancel}
+              disabled={busy}
+              onConfirm={() => void act((a) => a.post<CourseDetail>(`${base}/cancel-submission`))}
+            />
+          ) : null
+        }
+      />
 
       {course.reviewReason && (course.status === "CHANGES_REQUESTED" || course.status === "UNPUBLISHED") ? (
         <Alert kind="info">
@@ -91,57 +118,58 @@ export function CoursePage({ id }: { id: string }) {
         </Alert>
       ) : null}
 
-      <div className="actions review-bar">
-        {canSubmit ? (
-          <ConfirmButton
-            className="primary"
-            label={text.course.submit}
-            question={text.course.confirmSubmit}
-            disabled={busy}
-            onConfirm={() =>
-              void act(async (a) => {
-                const next = await a.post<CourseDetail>(`${base}/submit`);
-                setNotice(text.course.submitted);
-                return next;
-              })
-            }
-          />
-        ) : null}
-        {locked ? (
-          <ConfirmButton
-            className=""
-            label={text.course.cancelSubmission}
-            question={text.course.confirmCancel}
-            disabled={busy}
-            onConfirm={() => void act((a) => a.post<CourseDetail>(`${base}/cancel-submission`))}
-          />
-        ) : null}
-        <span className="muted">{text.courses.colChanged}: {formatDate(course.updatedAt)}</span>
+      <div className="with-aside">
+        <ContentCard course={course} locked={locked} busy={busy} act={act} base={base} />
+        <div className="stack">
+          {canSubmit ? <ReadyCard course={course} /> : null}
+          <DetailsCard course={course} locked={locked} busy={busy} act={act} base={base} />
+          {!locked ? (
+            <Card title={text.course.deleteTitle}>
+              {course.everPublished ? (
+                <p className="muted">{text.course.deleteNotAllowed}</p>
+              ) : (
+                <ConfirmButton
+                  icon="trash"
+                  label={text.course.deleteCourse}
+                  question={text.course.confirmDeleteCourse}
+                  disabled={busy}
+                  onConfirm={() =>
+                    void act(async (a) => {
+                      await a.delete(base);
+                      navigate("/", { replace: true });
+                    })
+                  }
+                />
+              )}
+            </Card>
+          ) : null}
+        </div>
       </div>
-
-      <DetailsCard course={course} locked={locked} busy={busy} act={act} base={base} />
-      <ContentCard course={course} locked={locked} busy={busy} act={act} base={base} />
-
-      {!locked ? (
-        <Card>
-          {course.everPublished ? (
-            <p className="muted">{text.course.deleteNotAllowed}</p>
-          ) : (
-            <ConfirmButton
-              label={text.course.deleteCourse}
-              question={text.course.confirmDeleteCourse}
-              disabled={busy}
-              onConfirm={() =>
-                void act(async (a) => {
-                  await a.delete(base);
-                  navigate("/", { replace: true });
-                })
-              }
-            />
-          )}
-        </Card>
-      ) : null}
     </>
+  );
+}
+
+/** What is still missing before the course can be submitted. The API makes the same checks again. */
+function ReadyCard({ course }: { course: CourseDetail }) {
+  const missing = submitProblems(course);
+  return (
+    <Card title={text.course.readyTitle}>
+      <ul className="checks">
+        {SUBMIT_CHECKS.map((check) => {
+          const open = missing.includes(check);
+          return (
+            <li key={check} className={open ? "check-open" : "check-done"}>
+              <Icon name={open ? "warn" : "check"} />
+              <span>
+                {text.course.checks[check]}
+                <span className="sr-only"> ({open ? text.course.checkOpen : text.course.checkDone})</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted">{missing.length > 0 ? text.course.readyMissing : text.course.readyDone}</p>
+    </Card>
   );
 }
 
@@ -169,7 +197,7 @@ function DetailsCard({ course, locked, busy, act, base }: PartProps) {
   return (
     <Card
       title={text.course.detailsTitle}
-      actions={!locked && !editing ? <Button onClick={() => setEditing(true)}>{text.course.editDetails}</Button> : null}
+      actions={!locked && !editing ? <IconButton icon="edit" label={text.course.editDetails} onClick={() => setEditing(true)} /> : null}
     >
       {editing ? (
         <form onSubmit={onSave}>
@@ -214,7 +242,7 @@ function ContentCard({ course, locked, busy, act, base }: PartProps) {
       {!locked ? (
         <form className="inline-form" onSubmit={onAddSection}>
           <Field label={text.course.sectionTitle} name="title" required maxLength={COURSE_TEXT_LIMITS.itemTitle.max} />
-          <Button type="submit" className="primary" disabled={busy}>{text.course.addSection}</Button>
+          <Button type="submit" icon="plus" disabled={busy}>{text.course.addSection}</Button>
         </form>
       ) : null}
     </Card>
@@ -263,8 +291,10 @@ function SectionBlock({
         )}
         {!locked && !renaming ? (
           <span className="actions">
-            <Button onClick={() => setRenaming(true)}>{text.course.renameSection}</Button>
+            <IconButton icon="edit" label={text.course.renameSection} onClick={() => setRenaming(true)} />
             <ConfirmButton
+              icon="trash"
+              iconOnly
               label={text.course.deleteSection}
               question={text.course.confirmDeleteSection(section.lessons.length)}
               disabled={busy}
@@ -294,7 +324,7 @@ function SectionBlock({
             onSave={(body) => act((a) => a.post<CourseDetail>(`${sectionPath}/lessons`, body)).then((ok) => ok && setAdding(false))}
           />
         ) : (
-          <Button onClick={() => setAdding(true)}>{text.course.addLesson}</Button>
+          <Button className="quiet" icon="plus" onClick={() => setAdding(true)}>{text.course.addLesson}</Button>
         )
       ) : null}
     </div>
@@ -343,17 +373,19 @@ function LessonRow({
         {controls}
         <span className="grow">
           <strong>{lesson.title}</strong>
-          {lesson.videoId ? null : <span className="badge badge-warn">{text.course.noVideo}</span>}
+          {lesson.videoId ? null : <Badge tone="warn">{text.course.noVideo}</Badge>}
         </span>
         <span className="actions">
           {lesson.videoId ? (
-            <Button onClick={() => setPreview((p) => !p)}>{preview ? text.course.hidePreview : text.course.preview}</Button>
+            <IconButton icon="play" label={preview ? text.course.hidePreview : text.course.preview} aria-expanded={preview} onClick={() => setPreview((p) => !p)} />
           ) : null}
           {!locked ? (
             <>
-              <Button onClick={() => setEditing(true)}>{text.common.edit}</Button>
+              <IconButton icon="edit" label={text.course.editLesson} onClick={() => setEditing(true)} />
               <ConfirmButton
-                label={text.common.delete}
+                icon="trash"
+                iconOnly
+                label={text.course.deleteLesson}
                 question={text.course.confirmDeleteLesson}
                 disabled={busy}
                 onConfirm={() => void act((a) => a.delete<CourseDetail>(lessonPath))}
