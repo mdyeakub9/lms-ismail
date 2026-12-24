@@ -1,0 +1,122 @@
+import {
+  DEFAULT_WEBSITE_CONTENT,
+  WebsiteContentSchema,
+  type AdminWebsiteResponse,
+  type PublicWebsiteResponse,
+  type SaveWebsiteDraftRequest,
+  type WebsiteContent,
+} from "@lms/shared";
+import type { WebsiteContent as Row } from "../../generated/prisma/client.js";
+import { HttpError } from "../../lib/errors.js";
+import type { RequestMeta } from "../../lib/request-meta.js";
+import { writeAudit } from "../audit/index.js";
+import type { AuthContext, AuthInfo } from "../auth/index.js";
+import { countWrite } from "./write-limit.js";
+
+// The website's texts: one draft and one published version (REQ-API-030, 031).
+
+const KEY = "landing";
+
+/** Someone else saved or published since the caller loaded the page. */
+const changedMeanwhile = () => new HttpError(409, "version_conflict");
+
+/** Stored JSON back to typed content; anything unreadable counts as not there. */
+function read(json: unknown): WebsiteContent | null {
+  const parsed = WebsiteContentSchema.safeParse(json);
+  return parsed.success ? parsed.data : null;
+}
+
+function toAdmin(row: Row | null): AdminWebsiteResponse {
+  if (!row) {
+    return {
+      version: 0,
+      draft: DEFAULT_WEBSITE_CONTENT,
+      published: null,
+      unpublishedChanges: true,
+      updatedAt: null,
+      publishedAt: null,
+    };
+  }
+  return {
+    version: row.version,
+    draft: read(row.draft) ?? DEFAULT_WEBSITE_CONTENT,
+    published: read(row.published),
+    unpublishedChanges: row.version !== row.publishedVersion,
+    updatedAt: row.updatedAt.toISOString(),
+    publishedAt: row.publishedAt?.toISOString() ?? null,
+  };
+}
+
+const load = (ctx: AuthContext) => ctx.db.websiteContent.findUnique({ where: { key: KEY } });
+
+export async function getWebsite(ctx: AuthContext): Promise<AdminWebsiteResponse> {
+  return toAdmin(await load(ctx));
+}
+
+/** Only the published texts; a draft is never returned (REQ-API-032). */
+export async function getPublicWebsite(ctx: AuthContext): Promise<PublicWebsiteResponse> {
+  const row = await ctx.db.websiteContent.findUnique({ where: { key: KEY }, select: { published: true } });
+  return { content: read(row?.published) };
+}
+
+/** Creates the row for the first save or publish; two at once cannot both win. */
+async function createFirst(ctx: AuthContext, data: { draft: WebsiteContent; publish: boolean }): Promise<void> {
+  const now = ctx.now();
+  const created = await ctx.db.websiteContent.createMany({
+    data: [{
+      key: KEY,
+      draft: data.draft,
+      version: 1,
+      updatedAt: now,
+      ...(data.publish ? { published: data.draft, publishedVersion: 1, publishedAt: now } : {}),
+    }],
+    skipDuplicates: true,
+  });
+  if (created.count === 0) throw changedMeanwhile();
+}
+
+export async function saveDraft(
+  ctx: AuthContext,
+  actor: AuthInfo,
+  input: SaveWebsiteDraftRequest,
+  meta: RequestMeta,
+): Promise<AdminWebsiteResponse> {
+  await countWrite(ctx, actor);
+  if (input.version === 0) {
+    await createFirst(ctx, { draft: input.content, publish: false });
+  } else {
+    // The version check is part of the update, so nothing is overwritten.
+    const saved = await ctx.db.websiteContent.updateMany({
+      where: { key: KEY, version: input.version },
+      data: { draft: input.content, version: { increment: 1 }, updatedAt: ctx.now() },
+    });
+    if (saved.count === 0) throw changedMeanwhile();
+  }
+  await writeAudit(ctx.db, { action: "WEBSITE_DRAFT_SAVED", actorId: actor.userId, meta });
+  return getWebsite(ctx);
+}
+
+export async function publishWebsite(
+  ctx: AuthContext,
+  actor: AuthInfo,
+  version: number,
+  meta: RequestMeta,
+): Promise<AdminWebsiteResponse> {
+  await countWrite(ctx, actor);
+  if (version === 0) {
+    await createFirst(ctx, { draft: DEFAULT_WEBSITE_CONTENT, publish: true });
+  } else {
+    const row = await load(ctx);
+    if (!row || row.version !== version) throw changedMeanwhile();
+    const draft = read(row.draft) ?? DEFAULT_WEBSITE_CONTENT;
+    const now = ctx.now();
+    // Same version means the draft read above is still the current one.
+    const done = await ctx.db.websiteContent.updateMany({
+      where: { key: KEY, version },
+      data: { published: draft, version: version + 1, publishedVersion: version + 1, updatedAt: now, publishedAt: now },
+    });
+    if (done.count === 0) throw changedMeanwhile();
+  }
+  await writeAudit(ctx.db, { action: "WEBSITE_PUBLISHED", actorId: actor.userId, meta });
+  return getWebsite(ctx);
+}
