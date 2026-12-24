@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import { BrandMark, LoginArt } from "./art.js";
+import { BrandMark } from "./art.js";
 import { IconButton } from "./Button.js";
 import { Avatar } from "./display.js";
 import { Icon, type IconName } from "./Icon.js";
@@ -58,7 +58,7 @@ export function AppShell({
   );
 }
 
-/** Login, two-step and password pages: the form beside a drawing. */
+/** Login, two-step and password pages: the form beside a photo of the Ulugh Beg madrasa. */
 export function AuthLayout({ brand, title, subtitle, children }: { brand: string; title: string; subtitle?: string | undefined; children: ReactNode }) {
   return (
     <div className="auth-page">
@@ -72,7 +72,13 @@ export function AuthLayout({ brand, title, subtitle, children }: { brand: string
           {children}
         </div>
       </main>
-      <div className="auth-art"><LoginArt /></div>
+      <div className="auth-photo">
+        {/* The photo's licence asks for this credit; see src/photos/CREDITS.md. */}
+        <small>
+          Photo: <a href="https://www.flickr.com/photos/fran001/18711953642" target="_blank" rel="noopener noreferrer">Francisco Anzola</a>,{" "}
+          <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a>
+        </small>
+      </div>
     </div>
   );
 }
