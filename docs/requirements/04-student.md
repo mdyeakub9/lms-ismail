@@ -115,6 +115,18 @@ All of these are `approved` together. Details and choices: [docs/features/0005-e
 - [ ] On a lesson page the student can mark the lesson complete, and undo it.
 - [ ] Progress on the course page and in "My courses" follows at once.
 
+### REQ-STU-016: Lesson pictures and a clear difference between done and open
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0010-course-pages.md](../features/0010-course-pages.md)
+
+**Acceptance criteria**
+- [ ] On the course page and beside the video, every lesson of an enrolled student shows the picture of its video. Without a picture the lesson still shows and opens.
+- [ ] A completed lesson looks clearly different from an open one, not by colour alone: pale picture, tick and the word "Completed". The next lesson to do and the lesson being watched are marked in words too.
+- [ ] The course page shows the instructor, the number of sections and lessons, and the progress in percent.
+- [ ] A student who is not enrolled sees a lock in place of the picture, and no picture is requested.
+- [ ] The lesson page uses the whole window: the video, the lessons beside it (below it on a phone), and the way back to the course. The security headers of REQ-STU-011 stay as they are.
+
 ## Payments (REQ-STU-040 to 041)
 
 `approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md).
