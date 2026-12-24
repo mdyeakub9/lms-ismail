@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { contentSecurityPolicy } from "./csp";
+import { memo } from "./memo";
+import { excerpt, listHref, pageOf, searchOf } from "./query";
+
+describe("Content-Security-Policy (REQ-LND-015)", () => {
+  it("allows no inline or eval code in production", () => {
+    const csp = contentSecurityPolicy("abc", false);
+    expect(csp).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic';");
+    expect(csp).not.toContain("unsafe");
+    expect(csp).toContain("frame-ancestors 'none'");
+  });
+});
+
+describe("memo (REQ-LND-008)", () => {
+  it("shares one request and refreshes after the time is over", async () => {
+    let time = 0;
+    let calls = 0;
+    const get = memo(async () => ++calls, 1000, () => time);
+    expect(await Promise.all([get(), get()])).toEqual([1, 1]);
+    time = 999;
+    expect(await get()).toBe(1);
+    time = 1000;
+    expect(await get()).toBe(2);
+  });
+
+  it("keeps the last good answer while the source fails", async () => {
+    let time = 0;
+    let fail = false;
+    const get = memo(async () => {
+      if (fail) throw new Error("down");
+      return "good";
+    }, 1000, () => time);
+    await get();
+    fail = true;
+    time = 5000;
+    expect(await get()).toBe("good");
+  });
+
+  it("reports the failure when there was never an answer, and tries again", async () => {
+    let fail = true;
+    const get = memo(async () => {
+      if (fail) throw new Error("down");
+      return "good";
+    }, 1000);
+    await expect(get()).rejects.toThrow("down");
+    fail = false;
+    expect(await get()).toBe("good");
+  });
+});
+
+describe("address bar input", () => {
+  it("falls back to page 1 and cuts long searches", () => {
+    expect([pageOf("3"), pageOf("0"), pageOf("-1"), pageOf("1e9"), pageOf(["2", "3"]), pageOf(undefined)]).toEqual([3, 1, 1, 1, 1, 1]);
+    expect(searchOf(` ${"x".repeat(200)}`)).toHaveLength(100);
+    expect(searchOf(["a"])).toBe("");
+  });
+
+  it("builds list links and short descriptions", () => {
+    expect(listHref("/courses", 1)).toBe("/courses");
+    expect(listHref("/courses", 2, "a&b")).toBe("/courses?q=a%26b&page=2");
+    expect(excerpt("one\ntwo three", 9)).toBe("one two…");
+  });
+});
