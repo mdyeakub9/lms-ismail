@@ -1,55 +1,13 @@
 import { z } from "zod";
 import { UuidSchema } from "./admin.ts";
 import { multiLine, singleLine } from "./text.ts";
+import { WEBSITE_TEXT_LIMITS, WebsiteContentSchema, type WebsiteContent } from "./website-content.ts";
 
 // Request and response shapes for the public website and its management
-// (REQ-API-030 to 032, REQ-ADM-030 to 031, REQ-LND-008 to 014). Plain text
+// (REQ-API-030 to 033, REQ-ADM-030 to 032, REQ-LND-008 to 016). Plain text
 // only: it is never rendered as HTML.
 
-export const WEBSITE_TEXT_LIMITS = {
-  siteName: 60,
-  heroTitle: 120,
-  heroSubtitle: 300,
-  heroButton: 40,
-  about: 5000,
-  contactPhone: 30,
-  contactAddress: 300,
-  seoTitle: 70,
-  seoDescription: 160,
-  noticeTitle: 150,
-  noticeBody: 5000,
-} as const;
-
 const L = WEBSITE_TEXT_LIMITS;
-
-export const WebsiteContentSchema = z.strictObject({
-  siteName: singleLine(1, L.siteName),
-  heroTitle: singleLine(1, L.heroTitle),
-  heroSubtitle: singleLine(0, L.heroSubtitle),
-  heroButton: singleLine(1, L.heroButton),
-  about: multiLine(L.about),
-  contactEmail: z.union([z.literal(""), z.string().trim().max(254).pipe(z.email())]),
-  /** Digits, spaces and + ( ) - only, so it is safe in a "tel:" link. */
-  contactPhone: z.union([z.literal(""), z.string().trim().max(L.contactPhone).regex(/^\+?[0-9][0-9 ()-]{3,}$/)]),
-  contactAddress: multiLine(L.contactAddress),
-  seoTitle: singleLine(1, L.seoTitle),
-  seoDescription: singleLine(0, L.seoDescription),
-});
-export type WebsiteContent = z.infer<typeof WebsiteContentSchema>;
-
-/** Neutral texts shown until an admin publishes their own (REQ-LND-008). */
-export const DEFAULT_WEBSITE_CONTENT: WebsiteContent = {
-  siteName: "LMS",
-  heroTitle: "Learn at your own pace",
-  heroSubtitle: "Video courses in clear steps, made by our instructors.",
-  heroButton: "Create your account",
-  about: "",
-  contactEmail: "",
-  contactPhone: "",
-  contactAddress: "",
-  seoTitle: "LMS - online courses",
-  seoDescription: "Video courses in clear steps, made by our instructors.",
-};
 
 // ---------------------------------------------------------------- requests
 

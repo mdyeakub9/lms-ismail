@@ -204,9 +204,6 @@ importers:
 
   apps/landing:
     dependencies:
-      '@fontsource-variable/figtree':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@lms/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -305,6 +302,9 @@ importers:
       '@fontsource-variable/figtree':
         specifier: ^5.3.1
         version: 5.3.1
+      '@lms/shared':
+        specifier: workspace:*
+        version: link:../shared
     devDependencies:
       '@lms/config':
         specifier: workspace:*

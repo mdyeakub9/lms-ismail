@@ -1,4 +1,4 @@
-import { DEFAULT_WEBSITE_CONTENT } from "@lms/shared";
+import { DEFAULT_WEBSITE_CONTENT, type WebsiteSection } from "@lms/shared";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { as, loggedIn } from "../../test/accounts.js";
@@ -6,7 +6,7 @@ import { setupTestApp } from "../../test/helpers.js";
 
 const t = setupTestApp();
 const ZERO = "00000000-0000-4000-8000-000000000000";
-const TEXT = { ...DEFAULT_WEBSITE_CONTENT, siteName: "Ismail Academy", heroTitle: "Study with us", contactPhone: "+880 1711-000000" };
+const TEXT = { ...DEFAULT_WEBSITE_CONTENT, siteName: "Ismail Academy", seoTitle: "Study with us", contactPhone: "+880 1711-000000" };
 
 const admin = async (role: "ADMIN" | "SUPER_ADMIN" = "ADMIN") => as(t, (await loggedIn(t, role)).token);
 const visitor = (path: string) => request(t.app).get(path);
@@ -66,7 +66,7 @@ describe("website texts (REQ-ADM-030, REQ-API-031, 032)", () => {
     expect(live.body).toMatchObject({ published: TEXT, unpublishedChanges: false });
     expect((await visitor("/public/website")).body).toEqual({ content: TEXT });
 
-    const next = await api.put("/admin/website/draft", { version: live.body.version, content: { ...TEXT, heroTitle: "Secret plan" } });
+    const next = await api.put("/admin/website/draft", { version: live.body.version, content: { ...TEXT, seoTitle: "Secret plan" } });
     expect(next.body.unpublishedChanges).toBe(true);
     expect((await visitor("/public/website")).body).toEqual({ content: TEXT });
   });
@@ -77,24 +77,71 @@ describe("website texts (REQ-ADM-030, REQ-API-031, 032)", () => {
     expect(first.map((r) => r.status).sort()).toEqual([200, 409]);
 
     expect((await a.put("/admin/website/draft", { version: 1, content: TEXT })).status).toBe(200);
-    const late = await b.put("/admin/website/draft", { version: 1, content: { ...TEXT, heroTitle: "Late" } });
+    const late = await b.put("/admin/website/draft", { version: 1, content: { ...TEXT, seoTitle: "Late" } });
     expect(late.status).toBe(409);
     expect(late.body).toEqual({ error: "version_conflict" });
     expect((await b.post("/admin/website/publish", { version: 1 })).status).toBe(409);
-    expect((await a.get("/admin/website")).body.draft.heroTitle).toBe(TEXT.heroTitle);
+    expect((await a.get("/admin/website")).body.draft.seoTitle).toBe(TEXT.seoTitle);
   });
 
   it("refuses wrong input", async () => {
     const api = await admin();
     const bad = [
       { ...TEXT, siteName: " " },
-      { ...TEXT, heroTitle: "x".repeat(121) },
+      { ...TEXT, seoTitle: "x".repeat(71) },
       { ...TEXT, contactEmail: "nope" },
       { ...TEXT, contactPhone: "javascript:alert(1)" },
       { ...TEXT, html: "<b>" },
     ];
     for (const content of bad) expect((await api.put("/admin/website/draft", { version: 0, content })).status).toBe(400);
     expect((await api.put("/admin/website/draft", { content: TEXT })).status).toBe(400);
+  });
+});
+
+describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
+  const faq = (id: string, answer = "Yes."): WebsiteSection => ({
+    id, type: "faq", hidden: false, background: "light", title: "Questions", items: [{ question: "Is it easy?", answer }],
+  });
+  const put = async (sections: unknown[]) =>
+    (await admin()).put("/admin/website/draft", { version: 0, content: { ...TEXT, sections } });
+
+  it("keeps the order and never sends a hidden section to visitors", async () => {
+    const api = await admin();
+    const sections = [faq("b"), { ...faq("a"), hidden: true }, ...TEXT.sections];
+    await api.put("/admin/website/draft", { version: 0, content: { ...TEXT, sections } });
+    const live = await api.post("/admin/website/publish", { version: 1 });
+    expect(live.body.published.sections).toEqual(sections);
+    expect((await visitor("/public/website")).body.content.sections).toEqual([faq("b"), ...TEXT.sections]);
+  });
+
+  it("not allowed: unknown types or fields, repeats, typed-in addresses and too much text", async () => {
+    const cta = { id: "c", type: "cta", hidden: false, background: "dark", title: "Start", text: "" };
+    const bad: unknown[][] = [
+      [{ ...faq("a"), type: "html" }],
+      [{ ...faq("a"), html: "<script>" }],
+      [faq("a"), faq("a")],
+      [...TEXT.sections, { ...TEXT.sections[0], id: "second" }],
+      [{ ...cta, button: { label: "Go", target: "https://example.com" } }],
+      Array.from({ length: 21 }, (_, i) => faq(`f${i}`)),
+      Array.from({ length: 4 }, (_, i) => ({ ...faq(`f${i}`), items: Array(12).fill({ question: "Q", answer: "x".repeat(900) }) })),
+    ];
+    for (const sections of bad) expect((await put(sections)).status, JSON.stringify(sections).slice(0, 90)).toBe(400);
+    expect((await put([{ ...cta, button: { label: "Go", target: "register" } }])).status).toBe(200);
+  });
+
+  it("reads texts stored before there were sections", async () => {
+    const old = {
+      siteName: "Ismail Academy", heroTitle: "Old headline", heroSubtitle: "Old subtitle", heroButton: "Join", about: "About text",
+      contactEmail: "", contactPhone: "", contactAddress: "Dhaka", seoTitle: "Old", seoDescription: "",
+    };
+    await t.db.websiteContent.create({
+      data: { key: "landing", draft: old, published: old, version: 2, publishedVersion: 2, updatedAt: new Date(), publishedAt: new Date() },
+    });
+    const { content } = (await visitor("/public/website")).body;
+    expect(content).toMatchObject({ siteName: "Ismail Academy", about: "About text", contactAddress: "Dhaka", seoTitle: "Old" });
+    expect(content.sections.map((s: WebsiteSection) => s.type)).toEqual(["banner", "courses", "notices", "about", "contact"]);
+    expect(content.sections[0]).toMatchObject({ title: "Old headline", subtitle: "Old subtitle", button: { label: "Join" } });
+    expect((await (await admin()).get("/admin/website")).body).toMatchObject({ version: 2, unpublishedChanges: false });
   });
 });
 
@@ -144,7 +191,7 @@ describe("notices (REQ-ADM-031, REQ-API-031, 032)", () => {
   it("writes audit entries without the text", async () => {
     const login = await loggedIn(t, "ADMIN");
     const api = as(t, login.token);
-    await api.put("/admin/website/draft", { version: 0, content: { ...TEXT, heroTitle: "Hidden words" } });
+    await api.put("/admin/website/draft", { version: 0, content: { ...TEXT, seoTitle: "Hidden words" } });
     const id = (await api.post("/admin/notices", { title: "Hidden words", body: "Hidden words" })).body.id as string;
     await api.delete(`/admin/notices/${id}`);
     const entries = await t.db.auditLog.findMany({ where: { actorId: login.user.id } });

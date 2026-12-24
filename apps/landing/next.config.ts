@@ -13,6 +13,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  transpilePackages: ["@lms/ui"],
   // `next dev` would write an AGENTS.md here; the rules of this repo live in CLAUDE.md.
   agentRules: false,
   experimental: { agentUpgrade: false },
