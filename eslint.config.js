@@ -37,6 +37,13 @@ export default tseslint.config(
       ],
     },
   },
+  // `next dev` reads this package as TypeScript source and cannot turn "./x.js" into "./x.ts".
+  {
+    files: ["packages/shared/src/**/*.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [{ regex: "^\\.{1,2}/.*\\.js$", message: "Import the .ts file; the build rewrites it to .js." }] }],
+    },
+  },
   // Backend: strict security lint on top of the defaults.
   {
     files: ["apps/api/**/*.ts"],

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { UuidSchema } from "./admin.js";
-import { hasControlChars, multiLine, singleLine } from "./text.js";
+import { UuidSchema } from "./admin.ts";
+import { hasControlChars, multiLine, singleLine } from "./text.ts";
 
 // Request and response shapes for course management (REQ-API-019 to 022,
 // REQ-INS-010 to 014, REQ-ADM-021 to 022). All request objects are strict

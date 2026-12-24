@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { UuidSchema } from "./admin.js";
-import { multiLine, singleLine } from "./text.js";
+import { UuidSchema } from "./admin.ts";
+import { multiLine, singleLine } from "./text.ts";
 
 // Request and response shapes for the public website and its management
 // (REQ-API-030 to 032, REQ-ADM-030 to 031, REQ-LND-008 to 014). Plain text
