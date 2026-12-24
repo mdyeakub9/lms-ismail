@@ -141,8 +141,8 @@ function AddPerson({ rolePage, onAdded }: { rolePage: RolePage; onAdded: () => v
   return (
     <Card title={`Add ${info.one}`} actions={<Button onClick={() => setOpen(false)}>Close</Button>}>
       <p className="muted">The new {info.one} gets an email with a link to choose a password. You never see or set their password.</p>
-      {rolePage !== "admins" ? (
-        <p className="muted">Note: the page where a {info.one} sets the password is part of the {info.one} portal, which is built in a later phase. Until then you can re-send the invitation.</p>
+      {rolePage === "students" ? (
+        <p className="muted">Note: the page where a student sets the password is part of the student portal, which is built in a later phase. Until then you can re-send the invitation.</p>
       ) : null}
       <Alert>{error}</Alert>
       <Alert kind="success">{done}</Alert>

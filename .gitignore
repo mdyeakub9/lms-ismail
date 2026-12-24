@@ -15,3 +15,6 @@ coverage/
 *.key
 *.tsbuildinfo
 next-env.d.ts
+
+# Local Redis snapshot
+dump.rdb

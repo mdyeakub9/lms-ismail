@@ -1,4 +1,6 @@
+import type { CourseStatus } from "@lms/shared";
 import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { courseText } from "../lib/messages.js";
 
 // Small building blocks for this portal's forms and pages.
 
@@ -40,6 +42,10 @@ const STATUS_TEXT = { active: "Active", blocked: "Blocked", invited: "Waiting fo
 
 export function StatusBadge({ status }: { status: keyof typeof STATUS_TEXT }) {
   return <span className={`badge badge-${status}`}>{STATUS_TEXT[status]}</span>;
+}
+
+export function CourseStatusBadge({ status }: { status: CourseStatus }) {
+  return <span className={`badge badge-course-${status.toLowerCase()}`}>{courseText.status[status]}</span>;
 }
 
 export function formatDate(iso: string): string {

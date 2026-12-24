@@ -1,10 +1,11 @@
 import type { DashboardResponse } from "@lms/shared";
 import { Alert, Card } from "../components/ui.js";
+import { courseText } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 
-// REQ-ADM-014: counts only; income and active courses come with later phases.
+// REQ-ADM-014, 021: counts only; income comes with payments in a later phase.
 export function DashboardPage() {
   const { api } = useSession();
   const { data, error } = useLoad("dashboard", () => api.get<DashboardResponse>("/admin/dashboard"));
@@ -32,6 +33,12 @@ export function DashboardPage() {
           {tile("Active", data?.instructors.active, "/instructors?status=active")}
           {tile("Blocked", data?.instructors.blocked, "/instructors?status=blocked")}
           {tile("Waiting for password", data?.instructors.invited, "/instructors?status=invited")}
+        </div>
+      </Card>
+      <Card title={courseText.dashboardTitle}>
+        <div className="tiles">
+          {tile(courseText.dashboardInReview, data?.courses.inReview, "/courses?status=IN_REVIEW")}
+          {tile(courseText.dashboardPublished, data?.courses.published, "/courses?status=PUBLISHED")}
         </div>
       </Card>
     </>
