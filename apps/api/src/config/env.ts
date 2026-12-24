@@ -88,6 +88,8 @@ const EnvSchema = z.object({
   COURSE_MAX_SECTIONS: int(30),
   COURSE_MAX_LESSONS: int(300),
   INSTRUCTOR_WRITES_PER_MINUTE: int(120),
+  // Phase 4 settings (REQ-API-025).
+  STUDENT_WRITES_PER_MINUTE: int(120),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

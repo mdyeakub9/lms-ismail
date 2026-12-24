@@ -5,3 +5,4 @@ export * from "./health.js";
 export * from "./auth.js";
 export * from "./admin.js";
 export * from "./courses.js";
+export * from "./enrollments.js";

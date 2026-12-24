@@ -1,4 +1,4 @@
-import type { Db } from "../../lib/db.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import type { AuditAction } from "../../generated/prisma/enums.js";
 
@@ -15,8 +15,11 @@ export interface AuditEntry {
   details?: Record<string, string | number | boolean>;
 }
 
-/** Appends one audit entry (REQ-API-014). Entries are never updated or deleted. */
-export async function writeAudit(db: Db, entry: AuditEntry): Promise<void> {
+/**
+ * Appends one audit entry (REQ-API-014). Entries are never updated or deleted.
+ * Takes the database or a running transaction.
+ */
+export async function writeAudit(db: Prisma.TransactionClient, entry: AuditEntry): Promise<void> {
   await db.auditLog.create({
     data: {
       action: entry.action,
