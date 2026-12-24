@@ -192,6 +192,36 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] Every button asks for confirmation. Each action is in the audit log with the admin, the course and the reason.
 - [ ] Students see a published course as described in REQ-STU-012 to 014 (Phase 4).
 
+## Landing page management (REQ-ADM-030 to 031)
+
+Details: [docs/features/0006-landing-management.md](../features/0006-landing-management.md). API rules: REQ-API-031.
+
+### REQ-ADM-030: Edit and publish the website texts
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0006-landing-management.md](../features/0006-landing-management.md)
+
+For Admin and Super Admin.
+
+**Acceptance criteria**
+- [ ] A "Website" page with a form for: site name (up to 60 characters), headline (120), subtitle (300), button text (40), about text (5000), contact email, phone and address (300), and the title (70) and description (160) for search engines.
+- [ ] Site name, headline, button text and search-engine title are required; the rest may be empty.
+- [ ] "Save draft" does not change the public website. "Publish" asks for confirmation and makes the saved draft public.
+- [ ] The page says whether there are unpublished changes and when the website was last published.
+- [ ] If another admin changed the texts in the meantime, the page says so and nothing is overwritten.
+
+### REQ-ADM-031: Manage notices
+
+- **Status:** approved
+- **Source:** owner, 2026-12-24; [docs/features/0006-landing-management.md](../features/0006-landing-management.md); REQ-ADM-006 (the public website part)
+
+For Admin and Super Admin.
+
+**Acceptance criteria**
+- [ ] List of notices, 25 per page, newest first, with title, status (draft or published) and dates.
+- [ ] Add and edit a notice: title (up to 150 characters) and text (up to 5000 characters). A new notice is a draft.
+- [ ] Publish, unpublish and delete ask for confirmation. Changing a published notice changes the website directly.
+
 ## Payments (REQ-ADM-040 to 044)
 
 `approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md). This is the first part of REQ-ADM-005.
@@ -242,6 +272,7 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 **Acceptance criteria**
 - [ ] The Super Admin can add, edit, order and switch off payment methods (name up to 60 characters, instructions up to 1,000, plain text). An Admin can only read them.
 - [ ] The dashboard shows payments waiting, income this month and total income. This replaces the "not shown yet" note about income in REQ-ADM-014.
+
 ## Portal redesign (REQ-ADM-023)
 
 ### REQ-ADM-023: Admin portal in the shared look
