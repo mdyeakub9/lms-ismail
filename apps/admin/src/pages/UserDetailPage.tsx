@@ -1,6 +1,6 @@
 import type { ManagedUser } from "@lms/shared";
-import { Alert, Button, Card, Icon, PageHeader } from "@lms/ui";
-import { useId, useState, type FormEvent } from "react";
+import { Alert, Button, Card, FormModal, Icon, PageHeader, TextArea, useToast } from "@lms/ui";
+import { useState } from "react";
 import { StatusBadge, formatDate } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
@@ -15,44 +15,31 @@ const t = text.person;
 // confirmation and an optional reason, and re-send invitation.
 export function UserDetailPage({ page: rolePage, id }: { page: RolePage; id: string }) {
   const { api } = useSession();
+  const toast = useToast();
   const info = ROLE_PAGES[rolePage];
   const { data: user, error, setData } = useLoad(`user:${id}`, () => api.get<ManagedUser>(`/admin/users/${encodeURIComponent(id)}`));
   const [confirming, setConfirming] = useState(false);
-  const [message, setMessage] = useState("");
-  const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
-  const reasonId = useId();
 
   const wrongPage = user && user.role !== info.role;
 
-  const onBlock = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const onBlock = async (form: FormData) => {
     if (!user) return;
-    const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
+    const reason = String(form.get("reason") ?? "").trim();
     const action = user.status === "blocked" ? "unblock" : "block";
-    setBusy(true);
-    setActionError("");
-    setMessage("");
-    api
-      .post<ManagedUser>(`/admin/users/${user.id}/${action}`, reason ? { reason } : {})
-      .then((updated) => {
-        setData(updated);
-        setConfirming(false);
-        setMessage(action === "block" ? t.blocked : t.unblocked);
-      })
-      .catch((e: unknown) => setActionError(errorText(e)))
-      .finally(() => setBusy(false));
+    setData(await api.post<ManagedUser>(`/admin/users/${user.id}/${action}`, reason ? { reason } : {}));
+    setConfirming(false);
+    toast.success(action === "block" ? t.blocked : t.unblocked);
   };
 
   const onResend = () => {
     if (!user) return;
     setBusy(true);
-    setActionError("");
-    setMessage("");
+    toast.clear();
     api
       .post(`/admin/users/${user.id}/resend-invite`)
-      .then(() => setMessage(t.resent(user.email)))
-      .catch((e: unknown) => setActionError(errorText(e)))
+      .then(() => toast.success(t.resent(user.email)))
+      .catch((e: unknown) => toast.error(errorText(e)))
       .finally(() => setBusy(false));
   };
 
@@ -65,8 +52,6 @@ export function UserDetailPage({ page: rolePage, id }: { page: RolePage; id: str
       {user && !wrongPage ? (
         <>
           <PageHeader title={user.name} badge={<StatusBadge status={user.status} />} back={back} />
-          <Alert kind="success">{message}</Alert>
-          <Alert>{actionError}</Alert>
           <Card title={t.detailsTitle}>
             <dl className="details">
               <dt>{t.email}</dt><dd>{user.email}</dd>
@@ -77,33 +62,25 @@ export function UserDetailPage({ page: rolePage, id }: { page: RolePage; id: str
             </dl>
             <div className="actions">
               {user.status === "invited" ? <Button disabled={busy} onClick={onResend}>{t.resend}</Button> : null}
-              {!confirming ? (
-                <Button className={user.status === "blocked" ? "primary" : "danger"} onClick={() => setConfirming(true)}>
-                  {user.status === "blocked" ? t.unblock : t.block}
-                </Button>
-              ) : null}
+              <Button className={user.status === "blocked" ? "primary" : "danger"} onClick={() => setConfirming(true)}>
+                {user.status === "blocked" ? t.unblock : t.block}
+              </Button>
             </div>
           </Card>
           {confirming ? (
-            <Card title={user.status === "blocked" ? t.unblockTitle(user.name) : t.blockTitle(user.name)}>
-              <form onSubmit={onBlock}>
-                <p>
-                  {user.status === "blocked"
-                    ? t.unblockHelp
-                    : t.blockHelp}
-                </p>
-                <div className="field">
-                  <label htmlFor={reasonId}>{t.reason}</label>
-                  <textarea id={reasonId} name="reason" maxLength={500} rows={3} />
-                </div>
-                <div className="actions">
-                  <Button type="submit" className={user.status === "blocked" ? "primary" : "danger"} disabled={busy}>
-                    {user.status === "blocked" ? t.confirmUnblock : t.confirmBlock}
-                  </Button>
-                  <Button onClick={() => setConfirming(false)}>{text.common.cancel}</Button>
-                </div>
-              </form>
-            </Card>
+            <FormModal
+              title={user.status === "blocked" ? t.unblockTitle(user.name) : t.blockTitle(user.name)}
+              closeLabel={text.common.close}
+              cancelLabel={text.common.cancel}
+              submitLabel={user.status === "blocked" ? t.confirmUnblock : t.confirmBlock}
+              submitClassName={user.status === "blocked" ? "primary" : "danger"}
+              errorText={errorText}
+              onSubmit={onBlock}
+              onClose={() => setConfirming(false)}
+            >
+              <p>{user.status === "blocked" ? t.unblockHelp : t.blockHelp}</p>
+              <TextArea label={t.reason} name="reason" maxLength={500} rows={3} />
+            </FormModal>
           ) : null}
           {user.role === "STUDENT" ? <StudentEnrollments studentId={user.id} studentName={user.name} /> : null}
         </>

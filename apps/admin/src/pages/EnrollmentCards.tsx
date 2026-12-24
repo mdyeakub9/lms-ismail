@@ -1,5 +1,5 @@
 import type { CourseListItem, EnrollmentView, Page } from "@lms/shared";
-import { Alert, Button, Card, ConfirmButton, Pager, Person, SearchInput } from "@lms/ui";
+import { Alert, Button, Card, ConfirmButton, Modal, Pager, Person, SearchInput, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { CourseStatusBadge, formatDate } from "../components/ui.js";
 import { enrollmentText as t, errorText, text } from "../lib/messages.js";
@@ -32,42 +32,33 @@ function useEnrollments(filter: "studentId" | "courseId", id: string) {
 /** REQ-ADM-024: the courses of one student, enroll in another one, remove. */
 export function StudentEnrollments({ studentId, studentName }: { studentId: string; studentName: string }) {
   const { api } = useSession();
+  const toast = useToast();
   const { data, error, reload, pager, toFirstPage } = useEnrollments("studentId", studentId);
   const [adding, setAdding] = useState(false);
-  const [message, setMessage] = useState("");
-  const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const run = (work: Promise<unknown>, done: string) => {
+  const run = async (work: Promise<unknown>, done: string) => {
     setBusy(true);
-    setMessage("");
-    setActionError("");
-    work
-      .then(() => {
-        setMessage(done);
-        toFirstPage();
-        reload();
-      })
-      .catch((e: unknown) => setActionError(errorText(e)))
-      .finally(() => setBusy(false));
+    try {
+      await work;
+      toast.success(done);
+      toFirstPage();
+      reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const enroll = (course: CourseListItem) =>
+    run(api.post("/admin/enrollments", { studentId, courseId: course.id }), t.enrolled(studentName, course.title)).then(() => setAdding(false));
+  const remove = (e: EnrollmentView) => {
+    toast.clear();
+    run(api.post(`/admin/enrollments/${e.id}/remove`), t.removed(studentName, e.course.title)).catch((err: unknown) => toast.error(errorText(err)));
   };
 
   return (
-    <Card
-      title={t.studentTitle}
-      actions={adding ? null : <Button className="primary" icon="plus" onClick={() => setAdding(true)}>{t.enroll}</Button>}
-    >
-      <div className="messages">
-        <Alert>{error || actionError}</Alert>
-        <Alert kind="success">{message}</Alert>
-      </div>
-      {adding ? (
-        <CoursePicker
-          busy={busy}
-          onClose={() => setAdding(false)}
-          onPick={(course) => run(api.post("/admin/enrollments", { studentId, courseId: course.id }), t.enrolled(studentName, course.title))}
-        />
-      ) : null}
+    <Card title={t.studentTitle} actions={<Button className="primary" icon="plus" onClick={() => setAdding(true)}>{t.enroll}</Button>}>
+      <Alert>{error}</Alert>
+      {adding ? <CoursePicker busy={busy} onClose={() => setAdding(false)} onPick={enroll} /> : null}
       {data?.total === 0 ? <p className="empty">{t.studentNone}</p> : null}
       {data && data.items.length > 0 ? (
         <div className="table-wrap">
@@ -85,7 +76,7 @@ export function StudentEnrollments({ studentId, studentName }: { studentId: stri
                       question={t.confirmRemove}
                       cancelLabel={text.common.cancel}
                       disabled={busy}
-                      onConfirm={() => run(api.post(`/admin/enrollments/${e.id}/remove`), t.removed(studentName, e.course.title))}
+                      onConfirm={() => remove(e)}
                     />
                   </td>
                 </tr>
@@ -100,9 +91,10 @@ export function StudentEnrollments({ studentId, studentName }: { studentId: stri
 }
 
 /** Finds a published course by title; the API refuses any other course. */
-function CoursePicker({ busy, onPick, onClose }: { busy: boolean; onPick: (course: CourseListItem) => void; onClose: () => void }) {
+function CoursePicker({ busy, onPick, onClose }: { busy: boolean; onPick: (course: CourseListItem) => Promise<void>; onClose: () => void }) {
   const { api } = useSession();
   const [q, setQ] = useState("");
+  const [pickError, setPickError] = useState("");
   const params = new URLSearchParams({ status: "PUBLISHED", pageSize: "10" });
   if (q) params.set("q", q);
   const url = `/admin/courses?${params}`;
@@ -113,25 +105,31 @@ function CoursePicker({ busy, onPick, onClose }: { busy: boolean; onPick: (cours
     setQ(String(new FormData(event.currentTarget).get("q") ?? "").trim());
   };
 
+  const pick = (course: CourseListItem) => {
+    setPickError("");
+    onPick(course).catch((e: unknown) => setPickError(errorText(e)));
+  };
+
   return (
-    <div className="picker">
-      <form className="search-form" role="search" onSubmit={onSearch}>
-        <SearchInput label={t.searchCourse} name="q" maxLength={100} autoFocus />
-        <Button type="submit">{text.common.search}</Button>
-      </form>
-      <Alert>{error}</Alert>
-      {data?.items.length === 0 ? <p className="muted">{t.noCourse}</p> : null}
-      <ul>
-        {data?.items.map((c) => (
-          <li key={c.id}>
-            <span className="grow"><strong>{c.title}</strong><small className="muted">{c.instructor?.name}</small></span>
-            <Button disabled={busy} aria-label={t.enrollIn(c.title)} onClick={() => onPick(c)}>{t.pick}</Button>
-          </li>
-        ))}
-      </ul>
-      {data && data.total > data.items.length ? <p className="muted">{t.moreCourses}</p> : null}
-      <Button className="quiet" onClick={onClose}>{text.common.close}</Button>
-    </div>
+    <Modal title={t.enroll} closeLabel={text.common.close} onClose={onClose}>
+      <div className="picker">
+        <form className="search-form" role="search" onSubmit={onSearch}>
+          <SearchInput label={t.searchCourse} name="q" maxLength={100} />
+          <Button type="submit">{text.common.search}</Button>
+        </form>
+        <Alert>{error || pickError}</Alert>
+        {data?.items.length === 0 ? <p className="muted">{t.noCourse}</p> : null}
+        <ul>
+          {data?.items.map((c) => (
+            <li key={c.id}>
+              <span className="grow"><strong>{c.title}</strong><small className="muted">{c.instructor?.name}</small></span>
+              <Button disabled={busy} aria-label={t.enrollIn(c.title)} onClick={() => pick(c)}>{t.pick}</Button>
+            </li>
+          ))}
+        </ul>
+        {data && data.total > data.items.length ? <p className="muted">{t.moreCourses}</p> : null}
+      </div>
+    </Modal>
   );
 }
 

@@ -1,11 +1,11 @@
 import { COURSE_TEXT_LIMITS, type CourseDetail, type LessonView } from "@lms/shared";
-import { Alert, Badge, Button, Card, Icon, PageHeader } from "@lms/ui";
-import { useId, useState, type FormEvent } from "react";
+import { Alert, Badge, Button, Card, FormModal, Icon, PageHeader, TextArea, useToast } from "@lms/ui";
+import { useState } from "react";
 import { CourseStatusBadge, formatDate } from "../components/ui.js";
 import { PriceCard } from "../components/PriceCard.js";
 import { VideoPreview } from "../components/VideoPreview.js";
 import { ApiError } from "../lib/api.js";
-import { courseText as t, errorText } from "../lib/messages.js";
+import { courseText as t, errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
@@ -17,40 +17,24 @@ type Step = "approve" | "send-back" | "unpublish";
 // unpublish. Admins never change the content; the API refuses it anyway.
 export function CourseReviewPage({ id }: { id: string }) {
   const { api } = useSession();
+  const toast = useToast();
   const path = `/admin/courses/${encodeURIComponent(id)}`;
   const { data: course, error, setData, reload } = useLoad(path, () => api.get<CourseDetail>(path));
   const [lessonId, setLessonId] = useState("");
   const [asking, setAsking] = useState<Step | null>(null);
-  const [message, setMessage] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const reasonId = useId();
 
-  const run = (step: Step, reason?: string) => {
-    setBusy(true);
-    setActionError("");
-    setMessage("");
-    api
-      .post<CourseDetail>(`${path}/${step}`, reason === undefined ? {} : { reason })
-      .then((updated) => {
-        setData(updated);
-        setAsking(null);
-        setMessage(step === "approve" ? t.approved : step === "send-back" ? t.sentBack : t.unpublished);
-      })
-      .catch((e: unknown) => {
-        setActionError(errorText(e));
-        if (e instanceof ApiError && e.code === "invalid_status") {
-          setAsking(null);
-          reload();
-        }
-      })
-      .finally(() => setBusy(false));
-  };
-
-  const onReason = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!asking) return;
-    run(asking, String(new FormData(event.currentTarget).get("reason") ?? "").trim());
+  const decide = async (step: Step, form: FormData) => {
+    const reason = String(form.get("reason") ?? "").trim();
+    try {
+      setData(await api.post<CourseDetail>(`${path}/${step}`, step === "approve" ? {} : { reason }));
+      toast.success(step === "approve" ? t.approved : step === "send-back" ? t.sentBack : t.unpublished);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.code === "invalid_status")) throw e;
+      // Somebody else changed the course in the meantime: show what it is now.
+      toast.error(errorText(e));
+      reload();
+    }
+    setAsking(null);
   };
 
   const back = <Link href="/courses"><Icon name="back" size={16} />{t.back}</Link>;
@@ -68,8 +52,6 @@ export function CourseReviewPage({ id }: { id: string }) {
         back={back}
         help={`${t.byInstructor}: ${course.instructor?.name ?? ""}`}
       />
-      <Alert kind="success">{message}</Alert>
-      <Alert>{actionError}</Alert>
 
       <div className="with-aside">
         <div className="stack">
@@ -89,43 +71,18 @@ export function CourseReviewPage({ id }: { id: string }) {
 
         <div className="stack aside">
           <Card title={t.decisionTitle}>
-            {!asking ? (
-              <div className="decision">
-                {course.status === "IN_REVIEW" ? (
-                  <>
-                    <Button className="primary" icon="check" disabled={busy} onClick={() => setAsking("approve")}>{t.approve}</Button>
-                    <Button disabled={busy} onClick={() => setAsking("send-back")}>{t.sendBack}</Button>
-                  </>
-                ) : course.status === "PUBLISHED" ? (
-                  <Button className="danger" disabled={busy} onClick={() => setAsking("unpublish")}>{t.unpublish}</Button>
-                ) : (
-                  <p className="muted">{t.noDecision}</p>
-                )}
-              </div>
-            ) : asking === "approve" ? (
-              <>
-                <p>{t.confirmApprove}</p>
-                <div className="actions">
-                  <Button className="primary" disabled={busy} autoFocus onClick={() => run("approve")}>{t.confirm}</Button>
-                  <Button onClick={() => setAsking(null)}>{t.cancel}</Button>
-                </div>
-              </>
-            ) : (
-              <form onSubmit={onReason}>
-                <p>{asking === "send-back" ? t.sendBackTitle : t.unpublishTitle}</p>
-                <div className="field">
-                  <label htmlFor={reasonId}>{t.reason}</label>
-                  <textarea id={reasonId} name="reason" required maxLength={COURSE_TEXT_LIMITS.reason} rows={4} autoFocus />
-                  <small>{t.reasonHint}</small>
-                </div>
-                <div className="actions">
-                  <Button type="submit" className={asking === "send-back" ? "primary" : "danger"} disabled={busy}>
-                    {asking === "send-back" ? t.sendBack : t.unpublish}
-                  </Button>
-                  <Button onClick={() => setAsking(null)}>{t.cancel}</Button>
-                </div>
-              </form>
-            )}
+            <div className="decision">
+              {course.status === "IN_REVIEW" ? (
+                <>
+                  <Button className="primary" icon="check" onClick={() => setAsking("approve")}>{t.approve}</Button>
+                  <Button onClick={() => setAsking("send-back")}>{t.sendBack}</Button>
+                </>
+              ) : course.status === "PUBLISHED" ? (
+                <Button className="danger" onClick={() => setAsking("unpublish")}>{t.unpublish}</Button>
+              ) : (
+                <p className="muted">{t.noDecision}</p>
+              )}
+            </div>
           </Card>
 
           <PriceCard courseId={course.id} />
@@ -153,6 +110,25 @@ export function CourseReviewPage({ id }: { id: string }) {
           </Card>
         </div>
       </div>
+
+      {asking ? (
+        <FormModal
+          title={asking === "approve" ? t.approve : asking === "send-back" ? t.sendBackTitle : t.unpublishTitle}
+          closeLabel={text.common.close}
+          cancelLabel={t.cancel}
+          submitLabel={asking === "approve" ? t.approve : asking === "send-back" ? t.sendBack : t.unpublish}
+          submitClassName={asking === "unpublish" ? "danger" : "primary"}
+          errorText={errorText}
+          onSubmit={(form) => decide(asking, form)}
+          onClose={() => setAsking(null)}
+        >
+          {asking === "approve" ? (
+            <p>{t.confirmApprove}</p>
+          ) : (
+            <TextArea label={t.reason} hint={t.reasonHint} name="reason" required maxLength={COURSE_TEXT_LIMITS.reason} rows={4} />
+          )}
+        </FormModal>
+      ) : null}
     </>
   );
 }

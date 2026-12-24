@@ -1,47 +1,35 @@
 import { COURSE_TEXT_LIMITS, formatMoney, type AdminPayment } from "@lms/shared";
-import { Alert, Button, Card, Icon, PageHeader, TextArea } from "@lms/ui";
-import { useState, type FormEvent } from "react";
+import { Alert, Button, Card, FormModal, Icon, PageHeader, TextArea, useToast } from "@lms/ui";
+import { useState } from "react";
 import { formatDate, PaymentStatusBadge } from "../components/ui.js";
 import { ApiError } from "../lib/api.js";
-import { errorText, paymentText as t } from "../lib/messages.js";
+import { errorText, paymentText as t, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 
 type Step = "confirm" | "reject" | "refund";
-const DONE = { confirm: t.confirmed, reject: t.rejected, refund: t.refunded } as const;
 
 // REQ-ADM-041, 042: one payment, with confirm, reject and refund.
 export function PaymentDetailPage({ id }: { id: string }) {
   const { api } = useSession();
+  const toast = useToast();
   const path = `/admin/payments/${encodeURIComponent(id)}`;
   const { data: payment, error, setData, reload } = useLoad(path, () => api.get<AdminPayment>(path));
   const [asking, setAsking] = useState<Step | null>(null);
-  const [message, setMessage] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [busy, setBusy] = useState(false);
 
-  const run = (step: Step, reason?: string) => {
-    setBusy(true);
-    setActionError("");
-    setMessage("");
-    api
-      .post<AdminPayment>(`${path}/${step}`, reason === undefined ? {} : { reason })
-      .then((updated) => {
-        setData(updated);
-        setAsking(null);
-        setMessage(step === "confirm" ? DONE.confirm : step === "reject" ? DONE.reject : DONE.refund);
-      })
-      .catch((e: unknown) => {
-        // Another admin was faster: show what the payment is now.
-        const changed = e instanceof ApiError && e.code === "invalid_status";
-        setActionError(changed ? t.statusChanged : errorText(e));
-        if (changed) {
-          setAsking(null);
-          reload();
-        }
-      })
-      .finally(() => setBusy(false));
+  const decide = async (step: Step, form: FormData) => {
+    const reason = String(form.get("reason") ?? "").trim();
+    try {
+      setData(await api.post<AdminPayment>(`${path}/${step}`, step === "confirm" ? {} : { reason }));
+      toast.success(step === "confirm" ? t.confirmed : step === "reject" ? t.rejected : t.refunded);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.code === "invalid_status")) throw e;
+      // Another admin was faster: show what the payment is now.
+      toast.error(t.statusChanged);
+      reload();
+    }
+    setAsking(null);
   };
 
   const back = <Link href="/payments"><Icon name="back" size={16} />{t.back}</Link>;
@@ -56,8 +44,6 @@ export function PaymentDetailPage({ id }: { id: string }) {
         badge={<PaymentStatusBadge status={payment.status} />}
         back={back}
       />
-      <Alert kind="success">{message}</Alert>
-      <Alert>{actionError}</Alert>
       <div className="with-aside">
         <Card title={t.detailsTitle}>
           <dl className="details">
@@ -76,25 +62,15 @@ export function PaymentDetailPage({ id }: { id: string }) {
         </Card>
         <div className="stack aside">
           <Card title={t.decisionTitle}>
-            {asking === "confirm" ? (
-              <>
-                <p>{t.confirmQuestion}</p>
-                <div className="actions">
-                  <Button className="primary" disabled={busy} autoFocus onClick={() => run("confirm")}>{t.confirmYes}</Button>
-                  <Button onClick={() => setAsking(null)}>{t.cancel}</Button>
-                </div>
-              </>
-            ) : asking ? (
-              <ReasonForm key={asking} step={asking} busy={busy} onCancel={() => setAsking(null)} onSubmit={(reason) => run(asking, reason)} />
-            ) : payment.status === "PENDING" ? (
+            {payment.status === "PENDING" ? (
               <div className="decision">
                 <p className="muted">{t.checkHelp}</p>
-                <Button className="primary" icon="check" disabled={busy} onClick={() => setAsking("confirm")}>{t.confirm}</Button>
-                <Button disabled={busy} onClick={() => setAsking("reject")}>{t.reject}</Button>
+                <Button className="primary" icon="check" onClick={() => setAsking("confirm")}>{t.confirm}</Button>
+                <Button onClick={() => setAsking("reject")}>{t.reject}</Button>
               </div>
             ) : payment.status === "CONFIRMED" ? (
               <div className="decision">
-                <Button className="danger" disabled={busy} onClick={() => setAsking("refund")}>{t.refund}</Button>
+                <Button className="danger" onClick={() => setAsking("refund")}>{t.refund}</Button>
               </div>
             ) : (
               <p className="muted">{t.noDecision}</p>
@@ -102,23 +78,23 @@ export function PaymentDetailPage({ id }: { id: string }) {
           </Card>
         </div>
       </div>
+      {asking ? (
+        <FormModal
+          title={asking === "confirm" ? t.confirm : asking === "reject" ? t.rejectTitle : t.refundTitle}
+          closeLabel={text.common.close}
+          cancelLabel={t.cancel}
+          submitLabel={asking === "confirm" ? t.confirmYes : asking === "reject" ? t.reject : t.refundYes}
+          submitClassName={asking === "confirm" ? "primary" : "danger"}
+          errorText={errorText}
+          onSubmit={(form) => decide(asking, form)}
+          onClose={() => setAsking(null)}
+        >
+          <p>{asking === "confirm" ? t.confirmQuestion : asking === "reject" ? t.rejectQuestion : t.refundQuestion}</p>
+          {asking === "confirm" ? null : (
+            <TextArea label={t.reasonLabel} hint={t.reasonHint} name="reason" required maxLength={COURSE_TEXT_LIMITS.reason} rows={4} />
+          )}
+        </FormModal>
+      ) : null}
     </>
-  );
-}
-
-function ReasonForm({ step, busy, onSubmit, onCancel }: { step: "reject" | "refund"; busy: boolean; onSubmit: (reason: string) => void; onCancel: () => void }) {
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onSubmit(String(new FormData(event.currentTarget).get("reason") ?? "").trim());
-  };
-  return (
-    <form onSubmit={submit}>
-      <p>{step === "reject" ? t.rejectQuestion : t.refundQuestion}</p>
-      <TextArea label={t.reasonLabel} hint={t.reasonHint} name="reason" required maxLength={COURSE_TEXT_LIMITS.reason} rows={4} autoFocus />
-      <div className="actions">
-        <Button type="submit" className="danger" disabled={busy}>{step === "reject" ? t.reject : t.refundYes}</Button>
-        <Button onClick={onCancel}>{t.cancel}</Button>
-      </div>
-    </form>
   );
 }

@@ -1,6 +1,7 @@
 import { formatMoney, PaymentStatusSchema, type AdminPayment, type Page, type PaymentStatus } from "@lms/shared";
-import { Alert, Button, Card, Icon, PageHeader, Pager, Person, SearchInput, Tabs } from "@lms/ui";
-import type { FormEvent } from "react";
+import { Alert, Button, Card, PageHeader, Pager, Person, SearchInput, Tabs } from "@lms/ui";
+import { useState, type FormEvent } from "react";
+import { RecordPayment } from "../components/RecordPayment.js";
 import { formatDate, PaymentStatusBadge } from "../components/ui.js";
 import { paymentText as t, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
@@ -19,6 +20,7 @@ const STATUS_TABS: readonly { value: PaymentStatus | ""; label: string }[] = [
 export function PaymentsPage() {
   const { api } = useSession();
   const { query } = useLocation();
+  const [recording, setRecording] = useState(false);
   const q = query.get("q") ?? "";
   const statusParam = PaymentStatusSchema.safeParse(query.get("status"));
   const status: PaymentStatus | "" = statusParam.success ? statusParam.data : "";
@@ -57,10 +59,11 @@ export function PaymentsPage() {
         actions={
           <>
             <Link href="/payments/methods" className="button">{t.methods}</Link>
-            <Link href="/payments/new" className="button primary"><Icon name="plus" size={18} />{t.record}</Link>
+            <Button className="primary" icon="plus" onClick={() => setRecording(true)}>{t.record}</Button>
           </>
         }
       />
+      {recording ? <RecordPayment onClose={() => setRecording(false)} /> : null}
       <Card flush>
         <div className="toolbar">
           <form className="search-form" onSubmit={onSearch} key={q}>
