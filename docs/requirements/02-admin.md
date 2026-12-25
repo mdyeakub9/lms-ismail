@@ -300,11 +300,25 @@ All Admin portal screens use the look of REQ-GLB-010. Every rule in REQ-ADM-012 
 
 **Acceptance criteria**
 - [ ] Light side menu with an icon for each page, and the person's name, role and "Log out" at the bottom.
-- [ ] Log in, 2FA and password pages show the form beside an illustration; on a phone the form comes first.
-- [ ] Dashboard: the total and a bar by status for students and for instructors, each status linking to the filtered list; the course numbers of REQ-ADM-021; and shortcuts to add a student, import from CSV and review courses.
+- [ ] Log in, 2FA and password pages show the form beside a photo; on a phone the photo is a narrow band above the form.
+- [ ] Dashboard: see REQ-ADM-026.
 - [ ] Student, instructor and admin lists show initials with name and email together, and the status filter as tabs.
 - [ ] Course review shows the lesson and its video beside the decision and the lesson list.
 - [ ] Every action that asks for confirmation or a reason today still does.
+
+### REQ-ADM-026: Dashboard that shows what is going on
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0013-portal-look-and-dashboard.md](../features/0013-portal-look-and-dashboard.md)
+
+Brings the numbers of REQ-ADM-014, 021 and 044 together on one page. The page adds two things: a chart and a short list of recent payments.
+
+**Acceptance criteria**
+- [ ] At the top: number of students, income this month (with the total), published courses (with the number waiting for review) and number of instructors. Each opens its list. Buttons to add a student and to import from CSV.
+- [ ] A chart of the last 30 days that switches between income and new students, with the sum of the period (REQ-API-028). Pointing at a day shows its value; a screen reader gets the same numbers as a table.
+- [ ] "Needs your attention": payments to check, courses to review and students who have not used their invitation yet, each with its number and a link to the filtered list.
+- [ ] The first five payments of the payments list (REQ-ADM-041: waiting ones first) with student, course, amount, status and date.
+- [ ] Students and instructors by status, as a bar and as numbers, each status linking to the filtered list.
 
 ## Phase 4: enrollment (REQ-ADM-024 to 025)
 

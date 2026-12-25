@@ -127,6 +127,15 @@ All of these are `approved` together. Details and choices: [docs/features/0005-e
 - [ ] A student who is not enrolled sees a lock in place of the picture, and no picture is requested.
 - [ ] The lesson page uses the whole window: the video, the lessons beside it (below it on a phone), and the way back to the course. The security headers of REQ-STU-011 stay as they are.
 
+### REQ-STU-017: Continue from the home page
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0013-portal-look-and-dashboard.md](../features/0013-portal-look-and-dashboard.md)
+
+**Acceptance criteria**
+- [ ] Above the list of REQ-STU-012, the home page greets the student by name and shows the next lesson of one course: its picture (REQ-STU-016), name, the course, the progress and a button that opens the lesson.
+- [ ] The course is one that is begun but not finished, else one not begun yet, the newest enrollment first. A course that is not available is never chosen. When every course is finished, there is no such card.
+
 ## Payments (REQ-STU-040 to 041)
 
 `approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md).
