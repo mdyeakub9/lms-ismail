@@ -6,6 +6,7 @@ import {
   PublicNoticeListQuerySchema,
   PublishWebsiteRequestSchema,
   SaveWebsiteDraftRequestSchema,
+  VideoIdParamsSchema,
   type NoticeListQuery,
   type NoticeRequest,
   type PublishWebsiteRequest,
@@ -20,6 +21,7 @@ import * as notices from "./notices.service.js";
 
 const body = <T>(res: Response) => res.locals.body as T;
 const noticeId = (res: Response) => (res.locals.params as { noticeId: string }).noticeId;
+const videoId = (res: Response) => (res.locals.params as { videoId: string }).videoId;
 const ctxOf = (req: Request) => ({ actor: authOf(req), meta: requestMeta(req) });
 
 // Landing page management (REQ-API-031). Mounted at /admin. Every route needs
@@ -41,6 +43,11 @@ export function createAdminLandingRouter(ctx: AuthContext, requireRoles: Require
   route(router, "post", "/website/publish", staff, validate({ body: PublishWebsiteRequestSchema }), handler(async (req, res) => {
     const { actor, meta } = ctxOf(req);
     res.status(200).json(await content.publishWebsite(ctx, actor, body<PublishWebsiteRequest>(res).version, meta));
+  }));
+
+  route(router, "get", "/website/videos/:videoId/picture", staff, validate({ params: VideoIdParamsSchema }), handler(async (_req, res) => {
+    const picture = await content.getDraftVideoPicture(ctx, videoId(res));
+    res.set("Cache-Control", "no-store").type("image/jpeg").status(200).send(picture);
   }));
 
   route(router, "get", "/notices", staff, validate({ query: AdminNoticeListQuerySchema }), handler(async (_req, res) => {
@@ -83,6 +90,11 @@ export function createPublicLandingRouter(ctx: AuthContext): Router {
 
   route(router, "get", "/website", publicAccess, validate({}), handler(async (_req, res) => {
     res.status(200).json(await content.getPublicWebsite(ctx));
+  }));
+
+  route(router, "get", "/website/videos/:videoId/picture", publicAccess, validate({ params: VideoIdParamsSchema }), handler(async (_req, res) => {
+    const picture = await content.getPublicVideoPicture(ctx, videoId(res));
+    res.set("Cache-Control", "no-store").type("image/jpeg").status(200).send(picture);
   }));
 
   route(router, "get", "/notices", publicAccess, validate({ query: PublicNoticeListQuerySchema }), handler(async (_req, res) => {

@@ -17,6 +17,7 @@ export const SECTION_ICONS: Record<SectionType, IconName> = {
   steps: "steps",
   stats: "chart",
   testimonials: "chat",
+  videos: "video",
   faq: "question",
   cta: "cursor",
 };

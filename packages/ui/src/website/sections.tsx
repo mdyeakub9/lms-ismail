@@ -4,12 +4,15 @@ import { Icon } from "./art.tsx";
 import { websiteLabels as t } from "./labels.ts";
 import { ContactList, CourseGrid, NoticeList, hasContact, type WebsiteFrame } from "./parts.tsx";
 import { TourPictureView } from "./pictures.tsx";
+import { ReviewVideo } from "./ReviewVideo.tsx";
 
 // The home page, section by section (REQ-LND-016).
 
 export type SectionsProps = WebsiteFrame & {
   courses: PublicCourseListItem[];
   notices: PublicNotice[];
+  /** Preview only: videos do not play. */
+  still?: boolean;
   /** Preview only: shown instead of leaving out a section that has nothing to show yet. */
   emptyText?: (section: WebsiteSection) => string;
 };
@@ -46,11 +49,11 @@ function Banner({ section, frame }: { section: SectionOf<"banner">; frame: Websi
 const lines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 
 /** The line under the title. */
-const intro = (section: WebsiteSection) => (section.type === "subjects" || section.type === "tour" || section.type === "cta" ? section.text : "");
+const intro = (section: WebsiteSection) => (section.type === "subjects" || section.type === "tour" || section.type === "videos" || section.type === "cta" ? section.text : "");
 
 /** The inside of every section but the banner; null when there is nothing to show. */
 function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: SectionsProps): ReactNode {
-  const { content, courses, notices, Link } = props;
+  const { content, courses, notices, Link, VideoPicture, still = false } = props;
   switch (section.type) {
     case "courses":
       return courses.length > 0 ? <CourseGrid courses={courses.slice(0, section.count)} Link={Link} /> : null;
@@ -137,6 +140,17 @@ function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: Secti
                 <blockquote>{item.quote}</blockquote>
                 <figcaption><strong>{item.name}</strong>{item.detail ? <span>{item.detail}</span> : null}</figcaption>
               </figure>
+            </li>
+          ))}
+        </ul>
+      ) : null;
+    case "videos":
+      return section.items.length > 0 ? (
+        <ul className="videos">
+          {section.items.map((item, i) => (
+            <li key={i} className="card">
+              <ReviewVideo videoId={item.video} name={item.name} still={still}><VideoPicture videoId={item.video} /></ReviewVideo>
+              <p><strong>{item.name}</strong>{item.detail ? <span className="muted">{item.detail}</span> : null}</p>
             </li>
           ))}
         </ul>

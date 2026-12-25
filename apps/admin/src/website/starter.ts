@@ -15,6 +15,7 @@ export const starterText = {
     steps: "How it works",
     stats: "In numbers",
     testimonials: "What students say",
+    videos: "Hear it from students",
     faq: "Questions and answers",
     cta: "Ready to start?",
   } satisfies Record<SectionType, string>,

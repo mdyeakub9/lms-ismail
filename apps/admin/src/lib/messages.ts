@@ -35,6 +35,7 @@ const TEXTS: Record<string, string> = {
   limit_reached: "You have reached the highest allowed number.",
   invalid_order: "The list changed in the meantime. Reload the page and try again.",
   version_conflict: "Another admin changed these texts in the meantime. Nothing was saved.",
+  lesson_video: "One of the review videos is the video of a lesson. Lessons stay private, so use another video.",
   invalid_status: "The course's status changed in the meantime. The page was reloaded.",
 };
 
@@ -499,10 +500,11 @@ export const websiteText = {
     steps: { name: "Steps", help: "How it works, step by step" },
     stats: { name: "Numbers", help: "Up to 4 large numbers" },
     testimonials: { name: "Student opinions", help: "What students say about you" },
+    videos: { name: "Review videos", help: "Up to 9 YouTube videos of students" },
     faq: { name: "Questions and answers", help: "Up to 12 common questions" },
     cta: { name: "Call to action", help: "A short text and one button" },
   } satisfies Record<SectionType, { name: string; help: string }>,
-  items: { subjects: "Group", tour: "Picture", features: "Advantage", steps: "Step", stats: "Number", testimonials: "Opinion", faq: "Question" },
+  items: { subjects: "Group", tour: "Picture", features: "Advantage", steps: "Step", stats: "Number", testimonials: "Opinion", videos: "Video", faq: "Question" },
   addItem: (name: string) => `Add: ${name.toLowerCase()}`,
   itemsFull: (n: number) => `This section can have up to ${n}.`,
   emptySection: {
@@ -518,6 +520,7 @@ export const websiteText = {
     steps: "Add a step. Visitors do not see this section without one.",
     stats: "Add a number. Visitors do not see this section without one.",
     testimonials: "Add an opinion. Visitors do not see this section without one.",
+    videos: "Add the YouTube link of a review video. Visitors do not see this section without one.",
     faq: "Add a question. Visitors do not see this section without one.",
     cta: "",
   } satisfies Record<SectionType, string>,
@@ -547,6 +550,8 @@ export const websiteText = {
   menuHelp: "About and Contact appear only when they have a text or details.",
   contactHelp: "What you leave empty is not shown.",
   phoneHint: "Digits and + ( ) - only, for example +880 1711-000000.",
+  videosHelp: "Upload the video to YouTube as unlisted or public, then paste its link here. Ask the student first: everyone can watch it.",
+  videoHint: "For example https://youtu.be/… Not the video of a lesson.",
   detailHint: "For example the class. May stay empty.",
   statLabel: "What it counts",
   searchHelp: "How the website appears in Google and other search results.",
@@ -571,6 +576,7 @@ export const websiteText = {
     label: "Label",
     icon: "Icon",
     value: "Number",
+    video: "YouTube link",
     quote: "What the student said",
     name: "Name",
     detail: "Detail",
@@ -582,7 +588,7 @@ export const websiteText = {
 
 type FieldName =
   | Exclude<keyof WebsiteContent, "sections">
-  | "title" | "badge" | "subtitle" | "subjects" | "picture" | "text" | "label" | "icon" | "value" | "quote" | "name" | "detail" | "question" | "answer";
+  | "title" | "badge" | "subtitle" | "subjects" | "picture" | "text" | "label" | "icon" | "value" | "video" | "quote" | "name" | "detail" | "question" | "answer";
 
 // Notices on the public website (REQ-ADM-031).
 export const noticeText = {

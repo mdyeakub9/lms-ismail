@@ -16,6 +16,7 @@ export function Mark() {
 const ICONS = {
   lock: "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
   play: "M8 5l11 7-11 7z",
+  close: "M6 6l12 12M18 6L6 18",
   search: "M17.500 11a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0zM16 16l5 5",
   mail: "M3 5h18v14H3zM3 7l9 7 9-7",
   phone: "M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z",

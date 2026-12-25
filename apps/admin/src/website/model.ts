@@ -52,6 +52,8 @@ export function newSection(sections: readonly WebsiteSection[], type: SectionTyp
       return { ...base, type, text: "", items: [{ title: s.groupTitle, subjects: s.subjects }] };
     case "tour":
       return { ...base, type, text: "", items: [{ picture: "lesson", title: s.itemTitle, text: s.itemText }] };
+    case "videos":
+      return { ...base, type, text: "", items: [] };
     case "about":
     case "contact":
       return { ...base, type };

@@ -7,6 +7,7 @@ import {
   THEMES,
   TOUR_PICTURES,
   WEBSITE_TEXT_LIMITS as L,
+  YouTubeVideoIdSchema,
   type WebsiteContent,
   type WebsiteSection,
 } from "@lms/shared";
@@ -89,6 +90,9 @@ export function SiteEditor({ part, content, onChange }: ContentProps & { part: S
 const backgrounds = BACKGROUNDS.map((value) => ({ value, label: t.backgrounds[value] }));
 const pictures = TOUR_PICTURES.map((value) => ({ value, label: t.pictures[value] }));
 const icons = FEATURE_ICONS.map((value) => ({ value, label: t.icons[value] }));
+
+/** The API keeps only the video ID; the admin sees a link again. */
+const asLink = (video: string) => (YouTubeVideoIdSchema.safeParse(video).success ? `https://youtu.be/${video}` : video);
 
 /** The fields that only this type of section has. */
 function OwnFields({ section, onSection, content, onChange }: ContentProps & { section: WebsiteSection; onSection: (section: WebsiteSection) => void }) {
@@ -218,6 +222,22 @@ function OwnFields({ section, onSection, content, onChange }: ContentProps & { s
             </>
           )}
         </Items>
+      );
+    case "videos":
+      return (
+        <>
+          <Text label={f.text} value={section.text} max={L.subtitle} onChange={(text) => onSection({ ...section, text })} />
+          <p className="muted">{t.videosHelp}</p>
+          <Items items={section.items} max={MAX_ITEMS.videos} name={t.items.videos} empty={{ video: "", name: "", detail: "" }} onChange={(items) => onSection({ ...section, items })}>
+            {(item, set) => (
+              <>
+                <Text label={f.video} required value={asLink(item.video)} max={300} hint={t.videoHint} onChange={(video) => set({ ...item, video })} />
+                <Text label={f.name} required value={item.name} max={L.name} onChange={(name) => set({ ...item, name })} />
+                <Text label={f.detail} value={item.detail} max={L.name} hint={t.detailHint} onChange={(detail) => set({ ...item, detail })} />
+              </>
+            )}
+          </Items>
+        </>
       );
     case "faq":
       return (

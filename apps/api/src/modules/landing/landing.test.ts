@@ -1,6 +1,7 @@
 import { DEFAULT_WEBSITE_CONTENT, type WebsiteSection } from "@lms/shared";
+import { randomBytes } from "node:crypto";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { as, loggedIn } from "../../test/accounts.js";
 import { setupTestApp } from "../../test/helpers.js";
 
@@ -166,6 +167,75 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
     expect(content.sections.map((s: WebsiteSection) => s.type)).toEqual(["banner", "courses", "notices", "about", "contact"]);
     expect(content.sections[0]).toMatchObject({ title: "Old headline", subtitle: "Old subtitle", button: { label: "Join" } });
     expect((await (await admin()).get("/admin/website")).body).toMatchObject({ version: 2, unpublishedChanges: false });
+  });
+});
+
+describe("review videos (REQ-ADM-034, REQ-API-035)", () => {
+  // New IDs for every run: lessons of an earlier run are still in the test database.
+  const newVideo = () => randomBytes(8).toString("base64url");
+  const VIDEO = newVideo();
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const picture = (id: string, area = "public") => `/${area}/website/videos/${id}/picture`;
+  const videos = (video: string, hidden = false) => ({
+    ...TEXT,
+    sections: [{ id: "v", type: "videos", hidden, background: "white", title: "Reviews", text: "", items: [{ video, name: "Karim", detail: "" }] }],
+  });
+  const youtube = () => {
+    const fake = vi.fn(async (_url: string) => new Response(JPEG));
+    vi.stubGlobal("fetch", fake);
+    return fake;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stores a pasted link as the video ID and gives visitors the picture once it is published", async () => {
+    const fake = youtube();
+    const api = await admin();
+    const saved = await api.put("/admin/website/draft", { version: 0, content: videos(`https://youtu.be/${VIDEO}?si=abc`) });
+    expect(saved.body.draft.sections[0].items[0].video).toBe(VIDEO);
+    expect((await visitor(picture(VIDEO))).status).toBe(404);
+    expect(fake).not.toHaveBeenCalled();
+    expect((await api.get(picture(VIDEO, "admin"))).status).toBe(200);
+    await api.post("/admin/website/publish", { version: 1 });
+    const res = await visitor(picture(VIDEO));
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toBe("image/jpeg");
+    expect(Buffer.compare(res.body as Buffer, JPEG)).toBe(0);
+    expect(fake).toHaveBeenCalledTimes(1);
+    expect(fake.mock.calls[0]?.[0]).toBe(`https://i.ytimg.com/vi/${VIDEO}/hqdefault.jpg`);
+  });
+
+  it("not allowed: other links, other pictures, a hidden section, no admin login", async () => {
+    const fake = youtube();
+    const api = await admin();
+    for (const link of ["", "https://example.com/watch?v=aBcDeFgHiJ1", "javascript:alert(1)", "https://vimeo.com/12345678901"]) {
+      expect((await api.put("/admin/website/draft", { version: 0, content: videos(link) })).status, link).toBe(400);
+    }
+    await api.put("/admin/website/draft", { version: 0, content: videos(VIDEO, true) });
+    await api.post("/admin/website/publish", { version: 1 });
+    expect((await visitor(picture(VIDEO))).status).toBe(404);
+    expect((await visitor(picture("zzzzzzzzzzz"))).status).toBe(404);
+    expect((await visitor(picture("not-an-id"))).status).toBe(400);
+    expect((await visitor(picture(VIDEO, "admin"))).status).toBe(401);
+    const student = as(t, (await loggedIn(t, "STUDENT")).token);
+    expect((await student.get(picture(VIDEO, "admin"))).status).toBe(403);
+    expect(fake).not.toHaveBeenCalled();
+  });
+
+  it("not allowed: the video of a lesson, when saving and when publishing (REQ-GLB-004)", async () => {
+    const api = await admin();
+    const teacher = await loggedIn(t, "INSTRUCTOR");
+    const course = await t.db.course.create({ data: { title: "Algebra", instructorId: teacher.user.id } });
+    const section = await t.db.courseSection.create({ data: { courseId: course.id, title: "One", position: 1 } });
+    const lesson = (youtubeVideoId: string) =>
+      t.db.lesson.create({ data: { courseId: course.id, sectionId: section.id, title: "First", position: 1, youtubeVideoId } });
+    const taken = newVideo();
+    await lesson(taken);
+    const refused = await api.put("/admin/website/draft", { version: 0, content: videos(taken) });
+    expect([refused.status, refused.body.error]).toEqual([409, "lesson_video"]);
+    expect((await api.put("/admin/website/draft", { version: 0, content: videos(VIDEO) })).status).toBe(200);
+    await lesson(VIDEO);
+    expect((await api.post("/admin/website/publish", { version: 1 })).status).toBe(409);
+    expect((await visitor("/public/website")).body.content).toBeNull();
   });
 });
 

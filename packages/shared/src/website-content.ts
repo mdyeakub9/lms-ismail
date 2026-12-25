@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VideoLinkSchema } from "./courses.ts";
 import { multiLine, singleLine } from "./text.ts";
 
 // What the public website shows: settings plus the sections of the home page
@@ -35,7 +36,7 @@ export const WEBSITE_TEXT_LIMITS = {
 const L = WEBSITE_TEXT_LIMITS;
 
 export const MAX_SECTIONS = 20;
-export const MAX_ITEMS = { features: 6, steps: 6, stats: 4, testimonials: 6, faq: 12, subjects: 4, tour: 4 } as const;
+export const MAX_ITEMS = { features: 6, steps: 6, stats: 4, testimonials: 6, faq: 12, subjects: 4, tour: 4, videos: 9 } as const;
 
 export const THEMES = ["green", "blue", "purple", "red", "teal"] as const;
 export const BACKGROUNDS = ["white", "light", "dark"] as const;
@@ -124,6 +125,13 @@ export const WebsiteSectionSchema = z.discriminatedUnion("type", [
       .array(z.strictObject({ picture: z.enum(TOUR_PICTURES), title: singleLine(1, L.itemTitle), text: singleLine(0, L.itemText) }))
       .max(MAX_ITEMS.tour),
   }),
+  z.strictObject({
+    ...base,
+    type: z.literal("videos"),
+    text: singleLine(0, L.subtitle),
+    /** Students talking about the courses. A pasted YouTube link becomes the video ID. */
+    items: z.array(z.strictObject({ video: VideoLinkSchema, name: singleLine(1, L.name), detail: singleLine(0, L.name) })).max(MAX_ITEMS.videos),
+  }),
   z.strictObject({ ...base, type: z.literal("cta"), text: singleLine(0, L.subtitle), button }),
 ]);
 export type WebsiteSection = z.infer<typeof WebsiteSectionSchema>;
@@ -132,7 +140,7 @@ export type SectionOf<T extends SectionType> = Extract<WebsiteSection, { type: T
 
 export const SECTION_TYPES = [
   "banner", "subjects", "courses", "tour", "steps", "features", "faq", "cta", "notices", "about", "contact", "text",
-  "stats", "testimonials",
+  "stats", "testimonials", "videos",
 ] as const satisfies readonly SectionType[];
 /** These show data that exists once, so a page has at most one of each. */
 export const ONCE_ONLY: readonly SectionType[] = ["banner", "courses", "notices", "about", "contact"];
@@ -221,6 +229,15 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContent = {
         { picture: "progress", title: "See how far you have come", text: "Mark a lesson as done and watch every subject fill up." },
         { picture: "phone", title: "Works on your phone", text: "No app to install. Open the website and carry on where you stopped." },
       ],
+    },
+    {
+      id: "videos",
+      type: "videos",
+      hidden: false,
+      background: "white",
+      title: "Hear it from students",
+      text: "Students talk about how they study with us.",
+      items: [],
     },
     {
       id: "steps",
