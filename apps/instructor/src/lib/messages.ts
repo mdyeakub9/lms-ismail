@@ -6,6 +6,7 @@ import { ApiError } from "./api.js";
 
 export const text = {
   common: {
+    photos: "Photos:",
     loading: "Loading…",
     pageNotFound: "Page not found.",
     save: "Save",
@@ -146,7 +147,9 @@ export const text = {
     deleteNotAllowed: "A course that was published once cannot be deleted. Ask an admin to unpublish it instead.",
     contentTitle: "Sections and lessons",
     dragHelp: "Drag sections and lessons to change their order, or use the up and down buttons.",
-    noSections: "No sections yet. Add the first section below.",
+    noSections: "No sections yet. Add the first section.",
+    sections: (count: number) => (count === 1 ? "1 section" : `${count} sections`),
+    sectionNumber: (number: number) => `Section ${number}`,
     sectionTitle: "Section title",
     addSection: "Add section",
     renameSection: "Rename section",

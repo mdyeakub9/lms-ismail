@@ -7,9 +7,9 @@ import {
   type NotReadyResponse,
   type SectionView,
 } from "@lms/shared";
-import { Alert, Badge, Button, Card, Field, FormModal, Icon, IconButton, Modal, PageHeader, TextArea, useToast } from "@lms/ui";
+import { Alert, Badge, Button, Card, CoverPhoto, Field, FormModal, Icon, IconButton, Modal, PhotoCredits, TextArea, useToast } from "@lms/ui";
 import { useState, type ReactNode } from "react";
-import { Sortable } from "../components/Sortable.js";
+import { Sortable, type MoveControls } from "../components/Sortable.js";
 import { ConfirmButton, formatDate, PlainText, StatusBadge } from "../components/ui.js";
 import { VideoPreview } from "../components/VideoPreview.js";
 import { ApiError, type ApiClient } from "../lib/api.js";
@@ -70,13 +70,20 @@ export function CoursePage({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader
-        title={course.title}
-        badge={<StatusBadge status={course.status} />}
-        back={<Link href="/"><Icon name="back" size={16} />{text.course.back}</Link>}
-        help={text.courses.changed(formatDate(course.updatedAt))}
-        actions={
-          canSubmit ? (
+      <header className="course-hero">
+        <Link className="hero-back" href="/"><Icon name="back" size={18} />{text.course.back}</Link>
+        <CoverPhoto seed={course.id} />
+        <div className="hero-text">
+          <StatusBadge status={course.status} />
+          <h1>{course.title}</h1>
+          <ul className="hero-facts">
+            <li><Icon name="steps" />{text.course.sections(course.sections.length)}</li>
+            <li><Icon name="video" />{text.common.lessons(course.sections.reduce((sum, s) => sum + s.lessons.length, 0))}</li>
+            <li>{text.courses.changed(formatDate(course.updatedAt))}</li>
+          </ul>
+        </div>
+        <div className="hero-actions">
+          {canSubmit ? (
             <ConfirmButton
               className="primary"
               label={text.course.submit}
@@ -92,9 +99,9 @@ export function CoursePage({ id }: { id: string }) {
               disabled={busy}
               onConfirm={() => act((a) => a.post<CourseDetail>(`${base}/cancel-submission`), text.course.submissionCancelled)}
             />
-          ) : null
-        }
-      />
+          ) : null}
+        </div>
+      </header>
 
       {course.reviewReason && (course.status === "CHANGES_REQUESTED" || course.status === "UNPUBLISHED") ? (
         <Alert kind="info">
@@ -130,6 +137,7 @@ export function CoursePage({ id }: { id: string }) {
               )}
             </Card>
           ) : null}
+          <PhotoCredits label={text.common.photos} seeds={[course.id]} />
         </div>
       </div>
     </>
@@ -218,7 +226,11 @@ function ContentCard({ course, locked, busy, actions, base }: PartProps) {
   };
 
   return (
-    <Card title={text.course.contentTitle}>
+    <Card
+      flush
+      title={text.course.contentTitle}
+      actions={!locked ? <Button icon="plus" onClick={() => setAdding(true)}>{text.course.addSection}</Button> : null}
+    >
       {!locked ? <p className="muted">{text.course.dragHelp} {text.course.limits}</p> : null}
       {course.sections.length === 0 ? <p className="muted">{text.course.noSections}</p> : null}
       <Sortable
@@ -231,9 +243,6 @@ function ContentCard({ course, locked, busy, actions, base }: PartProps) {
           <SectionBlock section={section} sections={course.sections} controls={controls} locked={locked} busy={busy} actions={actions} base={base} />
         )}
       </Sortable>
-      {!locked ? (
-        <Button icon="plus" onClick={() => setAdding(true)}>{text.course.addSection}</Button>
-      ) : null}
       {adding ? <SectionModal title={text.course.addSection} onSubmit={onAdd} onClose={() => setAdding(false)} /> : null}
     </Card>
   );
@@ -258,7 +267,7 @@ function SectionBlock({
 }: {
   section: SectionView;
   sections: SectionView[];
-  controls: ReactNode;
+  controls: MoveControls | null;
   locked: boolean;
   busy: boolean;
   actions: Actions;
@@ -280,10 +289,14 @@ function SectionBlock({
   return (
     <div className="section">
       <div className="section-head">
-        {controls}
-        <h3 className="grow">{section.title}</h3>
+        {controls?.handle}
+        <div className="grow">
+          <small>{text.course.sectionNumber(sections.indexOf(section) + 1)} · {text.common.lessons(section.lessons.length)}</small>
+          <h3>{section.title}</h3>
+        </div>
         {!locked ? (
           <span className="actions">
+            {controls?.buttons}
             <IconButton icon="edit" label={text.course.renameSection} onClick={() => setRenaming(true)} />
             <ConfirmButton
               icon="trash"
@@ -309,7 +322,7 @@ function SectionBlock({
         )}
       </Sortable>
 
-      {!locked ? <Button className="quiet" icon="plus" onClick={() => setAdding(true)}>{text.course.addLesson}</Button> : null}
+      {!locked ? <div className="section-foot"><Button className="quiet" icon="plus" onClick={() => setAdding(true)}>{text.course.addLesson}</Button></div> : null}
       {adding ? <LessonForm onSave={onAddLesson} onClose={() => setAdding(false)} /> : null}
       {renaming ? <SectionModal title={text.course.renameSection} value={section.title} onSubmit={onRename} onClose={() => setRenaming(false)} /> : null}
     </div>
@@ -329,7 +342,7 @@ function LessonRow({
   lesson: LessonView;
   section: SectionView;
   sections: SectionView[];
-  controls: ReactNode;
+  controls: MoveControls | null;
   locked: boolean;
   busy: boolean;
   actions: Actions;
@@ -347,17 +360,21 @@ function LessonRow({
   return (
     <div className="lesson">
       <div className="lesson-head">
-        {controls}
-        <span className="grow">
+        {controls?.handle}
+        {lesson.videoId ? (
+          <span className="lesson-tile"><IconButton icon="play" label={text.course.preview} onClick={() => setPreview(true)} /></span>
+        ) : (
+          <span className="lesson-tile lesson-tile-empty"><Icon name="video" /></span>
+        )}
+        <div className="grow">
           <strong>{lesson.title}</strong>
           {lesson.videoId ? null : <Badge tone="warn">{text.course.noVideo}</Badge>}
-        </span>
+          {lesson.notes ? <div className={locked ? undefined : "lesson-notes"}><PlainText value={lesson.notes} empty="" /></div> : null}
+        </div>
         <span className="actions">
-          {lesson.videoId ? (
-            <IconButton icon="play" label={text.course.preview} onClick={() => setPreview(true)} />
-          ) : null}
           {!locked ? (
             <>
+              {controls?.buttons}
               <IconButton icon="edit" label={text.course.editLesson} onClick={() => setEditing(true)} />
               <ConfirmButton
                 icon="trash"
@@ -371,7 +388,6 @@ function LessonRow({
           ) : null}
         </span>
       </div>
-      {lesson.notes ? <PlainText value={lesson.notes} empty="" /> : null}
       {preview && lesson.videoId ? (
         <Modal size="wide" title={lesson.title} closeLabel={text.common.close} onClose={() => setPreview(false)}>
           <VideoPreview videoId={lesson.videoId} title={lesson.title} />

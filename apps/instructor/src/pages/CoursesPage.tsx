@@ -1,5 +1,5 @@
 import { CourseStatusSchema, COURSE_TEXT_LIMITS, type CourseDetail, type CourseListItem, type CourseStatus, type Page } from "@lms/shared";
-import { Alert, Button, Card, Cover, Field, FormModal, PageHeader, Pager, Tabs, TextArea } from "@lms/ui";
+import { Alert, Button, Card, CoverPhoto, Field, FormModal, PageHeader, Pager, PhotoCredits, Tabs, TextArea } from "@lms/ui";
 import { useState } from "react";
 import { formatDate, StatusBadge } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
@@ -57,7 +57,7 @@ export function CoursesPage() {
           {data.items.map((course) => (
             <li key={course.id}>
               <Link href={`/courses/${course.id}`} className="course-card">
-                <Cover seed={course.id} />
+                <CoverPhoto seed={course.id} />
                 <span className="course-card-body">
                   <StatusBadge status={course.status} />
                   <strong>{course.title}</strong>
@@ -69,6 +69,7 @@ export function CoursesPage() {
           ))}
         </ul>
       ) : null}
+      <PhotoCredits label={text.common.photos} seeds={data?.items.map((course) => course.id) ?? []} />
       <Pager
         page={page}
         pages={pages}
