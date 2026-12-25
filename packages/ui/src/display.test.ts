@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { initials, steadyIndex } from "./display.js";
+import { initials } from "./display.js";
+import { steadyIndex } from "./steady.js";
 
 describe("shared look helpers (REQ-GLB-010)", () => {
   it("takes the first letters of at most two words", () => {

@@ -102,6 +102,9 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
   const faq = (id: string, answer = "Yes."): WebsiteSection => ({
     id, type: "faq", hidden: false, background: "light", title: "Questions", items: [{ question: "Is it easy?", answer }],
   });
+  const base = { hidden: false, background: "white", title: "Title", text: "" };
+  const SUBJECTS = { ...base, id: "s", type: "subjects", items: [{ title: "Science", subjects: "Physics\nChemistry" }] };
+  const TOUR = { ...base, id: "t", type: "tour", items: [{ picture: "lesson", title: "Lessons", text: "" }] };
   const put = async (sections: unknown[]) =>
     (await admin()).put("/admin/website/draft", { version: 0, content: { ...TEXT, sections } });
 
@@ -121,12 +124,33 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
       [{ ...faq("a"), html: "<script>" }],
       [faq("a"), faq("a")],
       [...TEXT.sections, { ...TEXT.sections[0], id: "second" }],
+      [{ ...TOUR, items: [{ ...TOUR.items[0], picture: "https://example.com/a.png" }] }],
+      [{ ...TOUR, items: Array(5).fill(TOUR.items[0]) }],
+      [{ ...SUBJECTS, items: Array(5).fill(SUBJECTS.items[0]) }],
+      [{ ...SUBJECTS, items: [{ title: "Science", subjects: "x".repeat(801) }] }],
       [{ ...cta, button: { label: "Go", target: "https://example.com" } }],
       Array.from({ length: 21 }, (_, i) => faq(`f${i}`)),
       Array.from({ length: 4 }, (_, i) => ({ ...faq(`f${i}`), items: Array(12).fill({ question: "Q", answer: "x".repeat(900) }) })),
     ];
     for (const sections of bad) expect((await put(sections)).status, JSON.stringify(sections).slice(0, 90)).toBe(400);
     expect((await put([{ ...cta, button: { label: "Go", target: "register" } }])).status).toBe(200);
+  });
+
+  it("publishes subjects and pictures of the Student portal (REQ-API-034)", async () => {
+    const api = await admin();
+    expect((await put([SUBJECTS, TOUR])).status).toBe(200);
+    expect((await api.post("/admin/website/publish", { version: 1 })).status).toBe(200);
+    expect((await visitor("/public/website")).body.content.sections).toEqual([SUBJECTS, TOUR]);
+  });
+
+  it("reads a banner stored when it had a drawing (REQ-API-034)", async () => {
+    const [{ badge: _, ...banner }] = TEXT.sections as [WebsiteSection & { type: "banner" }];
+    const old = { ...TEXT, sections: [{ ...banner, title: "Our headline", layout: "drawing" }, faq("a")] };
+    await t.db.websiteContent.create({
+      data: { key: "landing", draft: old, published: old, version: 3, publishedVersion: 3, updatedAt: new Date(), publishedAt: new Date() },
+    });
+    expect((await visitor("/public/website")).body.content.sections).toEqual([{ ...banner, badge: "", title: "Our headline", layout: "photo" }, faq("a")]);
+    expect((await (await admin()).get("/admin/website")).body).toMatchObject({ version: 3, unpublishedChanges: false });
   });
 
   it("reads texts stored before there were sections", async () => {
