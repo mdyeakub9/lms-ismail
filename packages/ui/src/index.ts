@@ -1,6 +1,8 @@
 // Common presentational components only. No API calls, no app-specific logic,
 // and no fixed screen texts: every text comes from the app (REQ-GLB-009).
 // The look (REQ-GLB-010) is in styles.css: import "@lms/ui/styles.css" once per app.
+export { AreaChart } from "./AreaChart.js";
+export type { ChartPoint } from "./AreaChart.js";
 export { BrandMark, CoverPhoto, PhotoCredits } from "./art.js";
 export { Button, IconButton } from "./Button.js";
 export type { ButtonProps } from "./Button.js";

@@ -67,7 +67,11 @@ export const text = {
   nav: {
     brand: "LMS Admin",
     menu: "Main menu",
-    dashboard: "Dashboard",
+    groupPeople: "People",
+    groupLearning: "Learning",
+    groupWebsite: "Website",
+    groupSystem: "System",
+    dashboard: "Overview",
     students: "Students",
     instructors: "Instructors",
     admins: "Admins",
@@ -114,14 +118,33 @@ export const text = {
     savePassword: "Save password",
   },
   dashboard: {
-    title: "Dashboard",
-    help: "Every account on the platform, by status.",
+    title: "Overview",
+    help: "Students, courses and payments at a glance.",
     addStudent: "Add student",
-    addStudentHelp: "Send an invitation by email",
     import: "Import from CSV",
-    importHelp: "Up to 500 students at once",
-    reviewCourses: "Review courses",
-    reviewCoursesHelp: "Approve or send back",
+    active: (n: string) => `${n} active`,
+    incomeMonth: "Income this month",
+    incomeTotal: (amount: string) => `${amount} in total`,
+    published: "Published courses",
+    inReview: (n: string) => `${n} waiting for review`,
+    trendTitle: "Last 30 days",
+    trendChoice: "What the chart shows",
+    income: "Income",
+    newStudents: "New students",
+    trendIncome: "Confirmed payments, last 30 days",
+    trendStudents: "New student accounts, last 30 days",
+    day: "Day",
+    todoTitle: "Needs your attention",
+    todoPayments: "Payments to check",
+    todoPaymentsHelp: "Confirm or reject",
+    todoCourses: "Courses to review",
+    todoCoursesHelp: "Approve or send back",
+    todoInvites: "Students without a password",
+    todoInvitesHelp: "Invitation not used yet",
+    latestPayments: "Recent payments",
+    allPayments: "All payments",
+    noPayments: "No payments yet.",
+    accounts: "Accounts by status",
   },
   people: {
     help: {
@@ -291,9 +314,6 @@ export const courseText = {
   reasonHint: "Up to 500 characters.",
   confirm: "Confirm",
   cancel: "Cancel",
-  dashboardTitle: "Courses",
-  dashboardInReview: "Waiting for review",
-  dashboardPublished: "Published",
 };
 
 // Enrollment (REQ-ADM-024, 025).
@@ -423,10 +443,6 @@ export const paymentText = {
   moveUp: (name: string) => `Move ${name} up`,
   moveDown: (name: string) => `Move ${name} down`,
 
-  dashboardPending: "Waiting for a check",
-  dashboardIncome: "Income",
-  dashboardMonth: "This month",
-  dashboardTotal: "Total",
 };
 
 // Asked before typed texts are lost.

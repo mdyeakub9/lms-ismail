@@ -158,6 +158,11 @@ export function formatMoney(amountMinor: number, currency: string): string {
   return `${currency} ${amount}`;
 }
 
+/** "40K": short, for the scale of a chart, without the currency. */
+export function formatMoneyShort(amountMinor: number, currency: string): string {
+  return new Intl.NumberFormat("en", { notation: "compact" }).format(amountMinor / 10 ** digitsOf(currency));
+}
+
 /** Turns typed text such as "1500" or "1,500.50" into minor units; null when it is not a valid amount. */
 export function parseMoney(input: string, currency: string): number | null {
   const digits = digitsOf(currency);

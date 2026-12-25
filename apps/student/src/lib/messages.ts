@@ -114,7 +114,12 @@ export const text = {
   },
   myCourses: {
     title: "My courses",
+    greeting: (name: string) => `Assalamu alaikum, ${name}`,
     help: "Pick up where you left off.",
+    nextLesson: "Next lesson",
+    continue: "Continue lesson",
+    start: "Start first lesson",
+    openCourse: "Course page",
     empty: "You are not enrolled in a course yet.",
     browse: "See all courses",
     progress: (done: number, all: number) => `${done} of ${all} lessons complete`,

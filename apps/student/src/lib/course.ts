@@ -1,4 +1,4 @@
-import type { StudentCourseDetail, StudentLessonItem } from "@lms/shared";
+import type { MyCourseItem, StudentCourseDetail, StudentLessonItem } from "@lms/shared";
 
 /** All lessons of a course in the order the student follows them. */
 export function lessonsInOrder(course: Pick<StudentCourseDetail, "sections">): StudentLessonItem[] {
@@ -21,4 +21,10 @@ export function neighbours(course: Pick<StudentCourseDetail, "sections">, lesson
 
 export function percent(done: number, all: number): number {
   return all === 0 ? 0 : Math.round((done / all) * 100);
+}
+
+/** The course for "continue" on the home page (REQ-STU-017): one that is begun but not finished, else one not begun yet. */
+export function courseToContinue<T extends Pick<MyCourseItem, "available" | "completedCount" | "lessonCount">>(courses: readonly T[]): T | undefined {
+  const open = courses.filter((c) => c.available && c.completedCount < c.lessonCount);
+  return open.find((c) => c.completedCount > 0) ?? open[0];
 }
