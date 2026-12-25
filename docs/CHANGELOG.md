@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Requirements: quizzes, questions under a lesson, course announcements and student progress for the instructor (REQ-API-050 to 054, REQ-INS-050 to 053, REQ-STU-050 to 052); feature discussion 0012.
 - Fix: the API starts under `pnpm dev` on Windows; its dev script now uses the Node.js watch mode instead of `tsx watch` (REQ-API-001).
 - Fix: `db:migrate` and `db:migrate:dev` read `DATABASE_URL` from the root `.env`, so the local steps in the README work; a value already set in the environment still wins (REQ-API-007).
 - Requirements: Phase 4 enrollment and Student portal detailed (REQ-STU-010 to 015, REQ-ADM-024 to 025, REQ-API-023 to 026); feature discussion 0005.

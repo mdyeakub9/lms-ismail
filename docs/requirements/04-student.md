@@ -2,7 +2,7 @@
 
 Also read [00-global.md](00-global.md): every `REQ-GLB` and `REQ-GLB-SEC` requirement applies here.
 
-REQ-STU-001 to 009 are one-line `draft` items copied from the plan doc. **A draft may not be built.** The Phase 4 part of REQ-STU-001 to 003 is detailed and approved as REQ-STU-010 to 015 below; the rest stays draft until a later `req:` PR.
+REQ-STU-001 to 009 are one-line `draft` items copied from the plan doc. **A draft may not be built.** The Phase 4 part of REQ-STU-001 to 003 is detailed and approved as REQ-STU-010 to 015 below, and REQ-STU-004 as REQ-STU-050; the rest stays draft until a later `req:` PR.
 
 ### REQ-STU-001: Dashboard (running courses, progress)
 
@@ -150,3 +150,38 @@ All of these are `approved` together. Details and choices: [docs/features/0005-e
 **Acceptance criteria**
 - [ ] List of the student's own payments, newest first: course, amount, method, transaction ID, date, status, and the reason when rejected or refunded.
 - [ ] A waiting payment can be cancelled after a confirmation. A rejected or cancelled one has a "Pay again" link.
+
+## Quizzes, questions and announcements (REQ-STU-050 to 052)
+
+All of these are `approved` together with REQ-API-050 to 054. Details and choices: [docs/features/0012-learning-tools.md](../features/0012-learning-tools.md).
+
+### REQ-STU-050: Take a quiz and see the result (REQ-STU-004)
+
+- **Status:** approved
+- **Source:** REQ-STU-004; owner, 2026-12-25
+
+**Acceptance criteria**
+- [ ] The course page of an enrolled student lists the open quizzes by section, with number of questions, time limit, tries used, and the best score with "passed" or "not passed".
+- [ ] The quiz page shows the rules and a start button, or "Continue" when a try is not finished. A running try shows the questions, how many are answered, and the time left when there is a limit.
+- [ ] Each chosen answer is saved at once; a failed save is said clearly. Handing in asks for confirmation and says how many questions are open. When the time is over the try ends by itself.
+- [ ] The result shows the score, passed or not, and for each question the own answer, the right one and the explanation. Right and wrong differ in words and icon, not only in colour.
+- [ ] Earlier results can be opened again.
+
+### REQ-STU-051: Ask a question under a lesson
+
+- **Status:** approved
+- **Source:** REQ-INS-006; owner, 2026-12-25
+
+**Acceptance criteria**
+- [ ] The lesson page shows the questions of this lesson with their replies, newest first, 10 per page, and a button to ask (up to 2,000 characters).
+- [ ] Questions of other students are shown without a name. The page says so before asking. Replies of the instructor carry the instructor's name.
+- [ ] Under an own question the student can reply, and delete it after a confirmation.
+
+### REQ-STU-052: Announcements
+
+- **Status:** approved
+- **Source:** REQ-INS-007; owner, 2026-12-25
+
+**Acceptance criteria**
+- [ ] An "Announcements" page in the menu lists the announcements of all courses the student is enrolled in, newest first, 25 per page, with course, title, text and date.
+- [ ] The course page shows the three newest ones of that course.
