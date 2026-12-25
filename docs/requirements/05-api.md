@@ -395,6 +395,15 @@ All of these are `approved` together with REQ-STU-010 to 015 and REQ-ADM-024 to 
 - [ ] Pictures are kept in Redis for a day, so YouTube is not asked each time. The access check runs on every request.
 - [ ] Rate limited per student. The answer is never stored by a proxy and does not contain the video ID. The video ID is not logged.
 
+### REQ-API-028: Last 30 days on the dashboard
+
+- **Status:** approved
+- **Source:** REQ-ADM-026
+
+**Acceptance criteria**
+- [ ] The dashboard answer has one entry for each of the last 30 calendar days, oldest first, ending today: the date, the confirmed income by the rules of REQ-API-045, and the number of student accounts created. Days follow the same time zone setting.
+- [ ] Only sums: no names, emails or payment details. Admin and Super Admin only, like the rest of the dashboard.
+
 ## Payments (REQ-API-040 to 045)
 
 All of these are `approved` together with REQ-ADM-040 to 044 and REQ-STU-040 to 041. Details and choices: [docs/features/0007-payments.md](../features/0007-payments.md). Numbers marked *(setting)* can be changed through configuration. This is the hand-checked part of REQ-API-004; an online gateway stays draft there.

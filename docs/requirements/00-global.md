@@ -99,13 +99,14 @@ All portals and the public website are in English.
 ### REQ-GLB-010: One shared look for the portals
 
 - **Status:** approved
-- **Source:** owner, 2026-12-24; [docs/features/0004-portal-redesign.md](../features/0004-portal-redesign.md)
+- **Source:** owner, 2026-12-24 and 2026-12-25; [docs/features/0004-portal-redesign.md](../features/0004-portal-redesign.md), [docs/features/0013-portal-look-and-dashboard.md](../features/0013-portal-look-and-dashboard.md)
 
-The portals share one look, following the design preview linked in the feature file. A redesign changes how a screen looks, never what it can do, who can see it or what data it shows.
+The portals share one look: simple and modern, in the tone of current SaaS products. A redesign changes how a screen looks, never what it can do, who can see it or what data it shows.
 
 **Acceptance criteria**
 - [ ] Buttons, status badges, fields, messages, tabs, icons and the colour and type settings live in `packages/ui` and are used by the portals. `packages/ui` stays presentational: no API calls and no app logic.
-- [ ] Brand green `#0E5A4A`, saffron `#F4B740` for things that need attention, and the Figtree font.
+- [ ] Brand green `#0B7355`, saffron `#F4B740` only for things that wait for someone, and the Geist font.
+- [ ] The side menu lies on a light grey ground with its pages in named groups where there are many; the page is a white sheet beside it. Cards have a thin line around them, not a heavy shadow.
 - [ ] The font is served from the portal's own origin. The security headers of REQ-GLB-SEC-002 are not loosened.
 - [ ] Text contrast is at least 4.5:1, buttons are at least 44 px high, keyboard focus is always visible, and every icon-only button has a text label for screen readers.
 - [ ] Every screen works at phone width (360 px); only wide tables scroll sideways, inside their own box.
