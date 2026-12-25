@@ -26,3 +26,4 @@ Option 1. The owner chose the look on 2026-12-25 from pictures of the new pages.
 
 - "Completed" stays what REQ-STU-015 says: the student marks a lesson complete.
 - Course pictures are photos that come with the portal, one steady photo per course. Uploading an own picture for a course is not part of this.
+- The Instructor portal uses the same photos and the same dark band on its course page (REQ-INS-015). The owner chose this on 2026-12-25 from pictures.
