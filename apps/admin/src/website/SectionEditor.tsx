@@ -1,9 +1,11 @@
 import {
   BACKGROUNDS,
+  BANNER_LAYOUTS,
   COURSE_COUNTS,
   FEATURE_ICONS,
   MAX_ITEMS,
   THEMES,
+  TOUR_PICTURES,
   WEBSITE_TEXT_LIMITS as L,
   type WebsiteContent,
   type WebsiteSection,
@@ -85,6 +87,7 @@ export function SiteEditor({ part, content, onChange }: ContentProps & { part: S
 }
 
 const backgrounds = BACKGROUNDS.map((value) => ({ value, label: t.backgrounds[value] }));
+const pictures = TOUR_PICTURES.map((value) => ({ value, label: t.pictures[value] }));
 const icons = FEATURE_ICONS.map((value) => ({ value, label: t.icons[value] }));
 
 /** The fields that only this type of section has. */
@@ -94,15 +97,45 @@ function OwnFields({ section, onSection, content, onChange }: ContentProps & { s
     case "banner":
       return (
         <>
+          <Text label={f.badge} value={section.badge} max={L.badge} hint={t.badgeHint} onChange={(badge) => onSection({ ...section, badge })} />
           <LongText label={f.subtitle} value={section.subtitle} max={L.subtitle} rows={3} onChange={(subtitle) => onSection({ ...section, subtitle: subtitle.replace(/\n/g, " ") })} />
           <Choice
             label={t.layout}
             value={section.layout}
-            options={(["drawing", "centred"] as const).map((value) => ({ value, label: t.layouts[value] }))}
+            options={BANNER_LAYOUTS.map((value) => ({ value, label: t.layouts[value] }))}
             onChange={(layout) => onSection({ ...section, layout })}
           />
           <ButtonFields title={t.firstButton} value={section.button} onChange={(button) => onSection({ ...section, button })} />
           <ButtonFields title={t.secondButton} value={section.secondButton} onChange={(secondButton) => onSection({ ...section, secondButton })} />
+        </>
+      );
+    case "subjects":
+      return (
+        <>
+          <Text label={f.text} value={section.text} max={L.subtitle} onChange={(text) => onSection({ ...section, text })} />
+          <Items items={section.items} max={MAX_ITEMS.subjects} name={t.items.subjects} empty={{ title: "", subjects: "" }} onChange={(items) => onSection({ ...section, items })}>
+            {(item, set) => (
+              <>
+                <Text label={f.title} required value={item.title} max={L.itemTitle} onChange={(title) => set({ ...item, title })} />
+                <LongText label={f.subjects} required rows={6} value={item.subjects} max={L.subjects} onChange={(subjects) => set({ ...item, subjects })} />
+              </>
+            )}
+          </Items>
+        </>
+      );
+    case "tour":
+      return (
+        <>
+          <Text label={f.text} value={section.text} max={L.subtitle} onChange={(text) => onSection({ ...section, text })} />
+          <Items items={section.items} max={MAX_ITEMS.tour} name={t.items.tour} empty={{ picture: "lesson" as const, title: "", text: "" }} onChange={(items) => onSection({ ...section, items })}>
+            {(item, set) => (
+              <>
+                <Select label={f.picture} value={item.picture} options={pictures} onChange={(picture) => set({ ...item, picture })} />
+                <Text label={f.title} required value={item.title} max={L.itemTitle} onChange={(title) => set({ ...item, title })} />
+                <LongText label={f.text} rows={2} value={item.text} max={L.itemText} onChange={(text) => set({ ...item, text })} />
+              </>
+            )}
+          </Items>
         </>
       );
     case "courses":
@@ -213,7 +246,10 @@ export function SectionEditor(props: ContentProps & { section: WebsiteSection; o
     <>
       <Text label={t.fields.title} required value={section.title} max={L.title} onChange={(title) => onSection({ ...section, title })} />
       <OwnFields {...props} />
-      <Choice label={t.background} value={section.background} options={backgrounds} onChange={(background) => onSection({ ...section, background })} />
+      {/* The photo is the background of a banner with a photo. */}
+      {section.type === "banner" && section.layout === "photo" ? null : (
+        <Choice label={t.background} value={section.background} options={backgrounds} onChange={(background) => onSection({ ...section, background })} />
+      )}
     </>
   );
 }

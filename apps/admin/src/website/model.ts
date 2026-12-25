@@ -38,9 +38,9 @@ export function newSection(sections: readonly WebsiteSection[], type: SectionTyp
       return {
         ...base,
         type,
-        background: "dark",
+        badge: "",
         subtitle: "",
-        layout: "drawing",
+        layout: "photo",
         button: { label: s.register, target: "register" },
         secondButton: { label: "", target: "courses" },
       };
@@ -48,6 +48,10 @@ export function newSection(sections: readonly WebsiteSection[], type: SectionTyp
       return { ...base, type, count: 6 };
     case "notices":
       return { ...base, type, count: 3 };
+    case "subjects":
+      return { ...base, type, text: "", items: [{ title: s.groupTitle, subjects: s.subjects }] };
+    case "tour":
+      return { ...base, type, text: "", items: [{ picture: "lesson", title: s.itemTitle, text: s.itemText }] };
     case "about":
     case "contact":
       return { ...base, type };

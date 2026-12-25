@@ -1,12 +1,14 @@
 import { MAX_SECTIONS, type SectionType, type WebsiteSection } from "@lms/shared";
-import { Button, Icon, IconButton, type IconName } from "@lms/ui";
+import { Button, ConfirmButton, Icon, IconButton, type IconName } from "@lms/ui";
 import { useState } from "react";
 import { websiteText as t } from "../lib/messages.js";
 import { SITE_PARTS, moveTo, type SitePart } from "./model.js";
 
 export const SECTION_ICONS: Record<SectionType, IconName> = {
   banner: "home",
+  subjects: "check",
   courses: "book",
+  tour: "eye",
   notices: "bell",
   about: "info",
   contact: "phone",
@@ -27,11 +29,14 @@ export function PartList({
   onSections,
   onOpen,
   onAdd,
+  onReadyMade,
 }: {
   sections: WebsiteSection[];
   onSections: (sections: WebsiteSection[]) => void;
   onOpen: (part: string) => void;
   onAdd: () => void;
+  /** Replaces the sections with the ready-made page (REQ-ADM-033). */
+  onReadyMade: () => void;
 }) {
   const [dragged, setDragged] = useState<string | null>(null);
   return (
@@ -70,6 +75,7 @@ export function PartList({
         ))}
       </ul>
       {sections.length < MAX_SECTIONS ? <Button icon="plus" className="add-part" onClick={onAdd}>{t.addSection}</Button> : <p className="muted">{t.sectionsFull(MAX_SECTIONS)}</p>}
+      <ConfirmButton className="add-part" label={t.readyMade} question={t.confirmReadyMade} cancelLabel={t.cancel} onConfirm={onReadyMade} />
       <h3>{t.siteTitle}</h3>
       <ul className="parts">
         {SITE_PARTS.map((part) => (

@@ -1,8 +1,9 @@
 import type { ButtonTarget, PublicCourseListItem, PublicNotice, SectionOf, WebsiteSection } from "@lms/shared";
 import type { ReactNode } from "react";
-import { HeroArt, Icon } from "./art.tsx";
+import { Icon } from "./art.tsx";
 import { websiteLabels as t } from "./labels.ts";
 import { ContactList, CourseGrid, NoticeList, hasContact, type WebsiteFrame } from "./parts.tsx";
+import { TourPictureView } from "./pictures.tsx";
 
 // The home page, section by section (REQ-LND-016).
 
@@ -25,22 +26,27 @@ function SectionButton({ button, frame, className }: { button: ButtonData; frame
 }
 
 function Banner({ section, frame }: { section: SectionOf<"banner">; frame: WebsiteFrame }) {
+  const photo = section.layout === "photo";
   return (
-    <section className={`hero bg-${section.background} hero-${section.layout}`} data-part={section.id}>
-      <div className="wrap hero-in">
-        <div className="hero-text">
-          <h1>{section.title}</h1>
-          {section.subtitle ? <p>{section.subtitle}</p> : null}
-          <div className="actions">
-            <SectionButton button={section.button} frame={frame} className="btn btn-accent" />
-            <SectionButton button={section.secondButton} frame={frame} className="btn btn-line" />
-          </div>
+    <section className={photo ? "hero hero-photo" : `hero bg-${section.background}`} data-part={section.id}>
+      <div className="wrap hero-text">
+        {section.badge ? <p className="hero-badge">{section.badge}</p> : null}
+        <h1>{section.title}</h1>
+        {section.subtitle ? <p className="lead">{section.subtitle}</p> : null}
+        <div className="actions">
+          <SectionButton button={section.button} frame={frame} className="btn btn-primary" />
+          <SectionButton button={section.secondButton} frame={frame} className="btn" />
         </div>
-        {section.layout === "drawing" ? <HeroArt /> : null}
       </div>
+      {photo ? <div className="hero-picture" role="img" aria-label={t.photoOf} /> : null}
     </section>
   );
 }
+
+const lines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+
+/** The line under the title. */
+const intro = (section: WebsiteSection) => (section.type === "subjects" || section.type === "tour" || section.type === "cta" ? section.text : "");
 
 /** The inside of every section but the banner; null when there is nothing to show. */
 function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: SectionsProps): ReactNode {
@@ -65,6 +71,33 @@ function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: Secti
           {section.text ? <p className="plain">{section.text}</p> : null}
           <SectionButton button={section.button} frame={props} className="btn btn-primary" />
         </div>
+      ) : null;
+    case "subjects":
+      return section.items.length > 0 ? (
+        <ul className="subjects">
+          {section.items.map((group, i) => (
+            <li key={i} className="card">
+              <h3>{group.title}</h3>
+              <ul>
+                {lines(group.subjects).map((subject, n) => <li key={n}><Icon name="check" /><span>{subject}</span></li>)}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      ) : null;
+    case "tour":
+      return section.items.length > 0 ? (
+        <ul className="tour">
+          {section.items.map((item, i) => (
+            <li key={i} className="card">
+              <div className="tour-text">
+                <h3>{item.title}</h3>
+                {item.text ? <p className="muted">{item.text}</p> : null}
+              </div>
+              <TourPictureView name={item.picture} />
+            </li>
+          ))}
+        </ul>
       ) : null;
     case "features":
       return section.items.length > 0 ? (
@@ -112,7 +145,7 @@ function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: Secti
       return section.items.length > 0 ? (
         <div className="faq">
           {section.items.map((item, i) => (
-            <details key={i} className="card">
+            <details key={i}>
               <summary>{item.question}</summary>
               <p className="plain">{item.answer}</p>
             </details>
@@ -120,12 +153,7 @@ function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: Secti
         </div>
       ) : null;
     case "cta":
-      return (
-        <>
-          {section.text ? <p className="lead">{section.text}</p> : null}
-          <SectionButton button={section.button} frame={props} className="btn btn-accent" />
-        </>
-      );
+      return section.button.label ? <SectionButton button={section.button} frame={props} className="btn btn-primary" /> : <></>;
   }
 }
 
@@ -138,8 +166,9 @@ function Block({ section, props }: { section: Exclude<WebsiteSection, { type: "b
       <div className="wrap">
         <div className="block-head">
           <h2>{section.title}</h2>
-          {section.type === "courses" ? <Link href="/courses">{t.allCourses}</Link> : null}
-          {section.type === "notices" ? <Link href="/notices">{t.allNotices}</Link> : null}
+          {intro(section) ? <p className="lead">{intro(section)}</p> : null}
+          {section.type === "courses" ? <Link href="/courses" className="more">{t.allCourses}</Link> : null}
+          {section.type === "notices" ? <Link href="/notices" className="more">{t.allNotices}</Link> : null}
         </div>
         {inside}
       </div>
