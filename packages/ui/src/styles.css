@@ -200,7 +200,6 @@ input::file-selector-button { font: inherit; font-weight: 600; font-size: 0.9rem
 .split-ok { background: var(--brand); }
 .split-warn { background: var(--accent); }
 .split-bad { background: #d2563f; }
-.cover { display: block; width: 100%; height: 132px; }
 .cover-photo { width: 100%; aspect-ratio: 16 / 9; background: var(--brand) center / cover; }
 .photo-credits { margin: 0.9rem 0 0; color: var(--muted); font-size: 0.8rem; }
 .photo-credits a { color: inherit; }

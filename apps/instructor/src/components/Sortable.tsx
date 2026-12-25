@@ -3,6 +3,12 @@ import { useState, type DragEvent, type ReactNode } from "react";
 import { text } from "../lib/messages.js";
 import { moveItem } from "../lib/order.js";
 
+/** What a row shows to move it: the drag handle and the up/down buttons. Null while the order is locked. */
+export interface MoveControls {
+  handle: ReactNode;
+  buttons: ReactNode;
+}
+
 /**
  * A list whose order can be changed by drag-and-drop or, for keyboard users,
  * with up/down buttons (REQ-INS-011). `onReorder` gets the complete new list
@@ -19,7 +25,7 @@ export function Sortable<T extends { id: string }>({
   disabled: boolean;
   onReorder: (ids: string[]) => void;
   className?: string;
-  children: (item: T, controls: ReactNode) => ReactNode;
+  children: (item: T, controls: MoveControls | null) => ReactNode;
 }) {
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
@@ -42,8 +48,8 @@ export function Sortable<T extends { id: string }>({
   return (
     <ol className={className}>
       {items.map((item, index) => {
-        const controls = disabled ? null : (
-          <span className="order-controls">
+        const controls = disabled ? null : {
+          handle: (
             <span
               className="drag-handle"
               title={text.course.dragHandle}
@@ -53,10 +59,14 @@ export function Sortable<T extends { id: string }>({
             >
               <Icon name="grip" />
             </span>
-            <IconButton icon="up" label={text.course.moveUp} disabled={index === 0} onClick={() => reorder(index, index - 1)} />
-            <IconButton icon="down" label={text.course.moveDown} disabled={index === items.length - 1} onClick={() => reorder(index, index + 1)} />
-          </span>
-        );
+          ),
+          buttons: (
+            <>
+              <IconButton icon="up" label={text.course.moveUp} disabled={index === 0} onClick={() => reorder(index, index - 1)} />
+              <IconButton icon="down" label={text.course.moveDown} disabled={index === items.length - 1} onClick={() => reorder(index, index + 1)} />
+            </>
+          ),
+        };
         return (
           <li
             key={item.id}
