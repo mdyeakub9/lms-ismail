@@ -61,10 +61,10 @@ async function audit(
 
 const ownCourse = (actor: AuthInfo, courseId: string) => ({ id: courseId, instructorId: actor.userId, deletedAt: null });
 
-async function loadDetail(db: Tx | AuthContext["db"], actor: AuthInfo, courseId: string): Promise<CourseDetail> {
+async function loadDetail(ctx: AuthContext, db: Tx | AuthContext["db"], actor: AuthInfo, courseId: string): Promise<CourseDetail> {
   const row = await db.course.findFirst({ where: ownCourse(actor, courseId), select: detailSelect });
   if (!row) throw notFound();
-  return toDetail(row, false);
+  return toDetail(ctx, row, false);
 }
 
 /**
@@ -98,7 +98,7 @@ async function change(
     return (await work(tx)) ?? {};
   });
   await audit(ctx, actor, action, meta, { courseId, ...details });
-  return loadDetail(ctx.db, actor, courseId);
+  return loadDetail(ctx, ctx.db, actor, courseId);
 }
 
 // ---------------------------------------------------------------- courses (REQ-INS-010, 014)
@@ -123,11 +123,11 @@ export async function listCourses(
       take: query.pageSize,
     }),
   ]);
-  return { items: rows.map((r) => toListItem(r, false)), total, page: query.page, pageSize: query.pageSize };
+  return { items: rows.map((r) => toListItem(ctx, r, false)), total, page: query.page, pageSize: query.pageSize };
 }
 
 export async function getCourse(ctx: AuthContext, actor: AuthInfo, courseId: string): Promise<CourseDetail> {
-  return loadDetail(ctx.db, actor, courseId);
+  return loadDetail(ctx, ctx.db, actor, courseId);
 }
 
 export async function createCourse(
@@ -159,7 +159,7 @@ export async function createCourse(
     course = await create();
   }
   await audit(ctx, actor, "COURSE_CREATED", meta, { courseId: course.id });
-  return loadDetail(ctx.db, actor, course.id);
+  return loadDetail(ctx, ctx.db, actor, course.id);
 }
 
 export async function updateCourse(
@@ -216,12 +216,12 @@ export async function submitCourse(ctx: AuthContext, actor: AuthInfo, courseId: 
       const exists = await tx.course.findFirst({ where: ownCourse(actor, courseId), select: { id: true } });
       throw exists ? conflict("invalid_status") : notFound();
     }
-    const problems = problemsOf(await loadDetail(tx, actor, courseId));
+    const problems = problemsOf(await loadDetail(ctx, tx, actor, courseId));
     if (problems.length > 0) throw new NotReadyError(problems);
     await tx.course.update({ where: { id: courseId }, data: { status: "IN_REVIEW", reviewReason: null } });
   });
   await audit(ctx, actor, "COURSE_SUBMITTED", meta, { courseId });
-  return loadDetail(ctx.db, actor, courseId);
+  return loadDetail(ctx, ctx.db, actor, courseId);
 }
 
 export async function cancelSubmission(
@@ -240,7 +240,7 @@ export async function cancelSubmission(
     throw exists ? conflict("invalid_status") : notFound();
   }
   await audit(ctx, actor, "COURSE_SUBMISSION_CANCELLED", meta, { courseId });
-  return loadDetail(ctx.db, actor, courseId);
+  return loadDetail(ctx, ctx.db, actor, courseId);
 }
 
 // ---------------------------------------------------------------- sections (REQ-INS-011)

@@ -71,6 +71,7 @@ describe("course list and view (REQ-ADM-021)", () => {
     expect(list.body.items[0]).toEqual({
       id: waiting.id,
       title: `Waiting ${tag}`,
+      coverUrl: null,
       status: "IN_REVIEW",
       lessonCount: 1,
       updatedAt: expect.any(String),

@@ -1,6 +1,8 @@
 import type { CourseDetail, CourseListItem } from "@lms/shared";
 import { HttpError } from "../../lib/errors.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import type { AuthContext } from "../auth/index.js";
+import { coverUrl } from "./cover.js";
 
 // Loading and shaping course answers (REQ-API-019 to 022). Answers carry only
 // what the screens need; the video ID is in them because only the course's
@@ -19,6 +21,7 @@ export const detailSelect = {
   status: true,
   reviewReason: true,
   firstPublishedAt: true,
+  coverKey: true,
   createdAt: true,
   updatedAt: true,
   instructor: { select: { id: true, name: true } },
@@ -40,7 +43,7 @@ export const detailSelect = {
 
 type DetailRow = Prisma.CourseGetPayload<{ select: typeof detailSelect }>;
 
-export function toDetail(row: DetailRow, withInstructor: boolean): CourseDetail {
+export function toDetail(ctx: AuthContext, row: DetailRow, withInstructor: boolean): CourseDetail {
   const sections = row.sections.map((s) => ({
     id: s.id,
     title: s.title,
@@ -60,6 +63,7 @@ export function toDetail(row: DetailRow, withInstructor: boolean): CourseDetail 
     description: row.description,
     status: row.status,
     reviewReason: row.reviewReason,
+    coverUrl: coverUrl(ctx, row.coverKey),
     everPublished: row.firstPublishedAt !== null,
     lessonCount: sections.reduce((n, s) => n + s.lessons.length, 0),
     createdAt: row.createdAt.toISOString(),
@@ -73,6 +77,7 @@ export const listSelect = {
   id: true,
   title: true,
   status: true,
+  coverKey: true,
   updatedAt: true,
   instructor: { select: { id: true, name: true } },
   _count: { select: { lessons: { where: { deletedAt: null } } } },
@@ -80,11 +85,12 @@ export const listSelect = {
 
 type ListRow = Prisma.CourseGetPayload<{ select: typeof listSelect }>;
 
-export function toListItem(row: ListRow, withInstructor: boolean): CourseListItem {
+export function toListItem(ctx: AuthContext, row: ListRow, withInstructor: boolean): CourseListItem {
   return {
     id: row.id,
     title: row.title,
     status: row.status,
+    coverUrl: coverUrl(ctx, row.coverKey),
     lessonCount: row._count.lessons,
     updatedAt: row.updatedAt.toISOString(),
     ...(withInstructor ? { instructor: { id: row.instructor.id, name: row.instructor.name } } : {}),

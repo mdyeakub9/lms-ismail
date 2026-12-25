@@ -167,7 +167,7 @@ describe("student course API (REQ-API-025, 026)", () => {
     expect(detail.text).not.toContain(VIDEO);
     const mine = await s.api.get("/student/my-courses");
     expect(mine.body.items).toEqual([
-      { id: course.id, title: "Biology", instructorName: "Test User", lessonCount: 2, completedCount: 1, enrolledAt: expect.any(String), available: true },
+      { id: course.id, title: "Biology", coverUrl: null, instructorName: "Test User", lessonCount: 2, completedCount: 1, enrolledAt: expect.any(String), available: true },
     ]);
     // Another student's progress is their own.
     expect((await other.api.get("/student/my-courses")).body.items[0].completedCount).toBe(0);
@@ -220,7 +220,7 @@ describe("student course API (REQ-API-025, 026)", () => {
     const list = await s.api.get(`/student/courses?q=${tag.toUpperCase()}`);
     expect(list.body).toMatchObject({ total: 1, page: 1, pageSize: 25 });
     expect(list.body.items).toEqual([
-      { id: course.id, title: `Open ${tag}`, summary: "Cells", instructorName: "Test User", lessonCount: 2, enrolled: false },
+      { id: course.id, title: `Open ${tag}`, summary: "Cells", coverUrl: null, instructorName: "Test User", lessonCount: 2, enrolled: false },
     ]);
     await course.admin.post("/admin/enrollments", { studentId: s.user.id, courseId: course.id });
     expect((await s.api.get(`/student/courses?q=${tag}`)).body.items[0].enrolled).toBe(true);

@@ -27,6 +27,15 @@ export const CourseDescriptionSchema = multiLine(COURSE_TEXT_LIMITS.description)
 export const ItemTitleSchema = singleLine(COURSE_TEXT_LIMITS.itemTitle.min, COURSE_TEXT_LIMITS.itemTitle.max);
 export const LessonNotesSchema = multiLine(COURSE_TEXT_LIMITS.notes);
 
+/** What an uploaded cover picture may be (REQ-API-071). */
+export const COVER_LIMITS = {
+  types: ["image/jpeg", "image/png", "image/webp"],
+  maxBytes: 5 * 1024 * 1024,
+  maxPixels: 40_000_000,
+  minWidth: 640,
+  minHeight: 360,
+} as const;
+
 // ---------------------------------------------------------------- YouTube (REQ-INS-012, REQ-GLB-004)
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -176,6 +185,8 @@ export interface CourseListItem {
   id: string;
   title: string;
   status: CourseStatus;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   lessonCount: number;
   updatedAt: string;
   /** Admin lists only. */
@@ -190,6 +201,8 @@ export interface CourseDetail {
   status: CourseStatus;
   /** Reason of the last "send back" or "unpublish", shown to the instructor. */
   reviewReason: string | null;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   /** A course that was ever published can no longer be deleted (REQ-INS-014). */
   everPublished: boolean;
   lessonCount: number;

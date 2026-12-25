@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- API: an admin uploads or removes the cover picture of a course. It is scanned for malware, redrawn as a new picture and kept in a private bucket; course answers hold a short-lived link. New services in docker compose and new settings in `.env.example` (REQ-API-070 to 072).
+- Requirements: instructors upload a cover picture for a course, with private file storage and a malware scan (REQ-API-070 to 072, REQ-INS-070, REQ-STU-070, REQ-ADM-070, REQ-LND-070); feature discussion 0015, decision 0005.
 - Requirements: admins upload a cover picture for a course, with private file storage and a malware scan (REQ-API-070 to 072, REQ-INS-070, REQ-STU-070, REQ-ADM-070, REQ-LND-070); feature discussion 0015, decision 0006.
 - Production on Coolify: one image per app, a Compose file with a private database and Redis, migrations on every deployment, and a database user for the API that can only read and change rows (REQ-GLB-002, REQ-GLB-SEC-002, 009, 010); decision 0005 and docs/deployment.md.
 - Fix: the API starts under `pnpm dev` on Windows; its dev script now uses the Node.js watch mode instead of `tsx watch` (REQ-API-001).

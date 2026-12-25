@@ -26,7 +26,7 @@ describe("public courses (REQ-API-032)", () => {
 
     const list = await request(t.app).get(`/public/courses?q=${tag.toUpperCase()}`);
     expect(list.status).toBe(200);
-    const item = { id: live.id, title: `Physics ${tag}`, summary: "Short", instructorName: "Test User", lessonCount: 1 };
+    const item = { id: live.id, title: `Physics ${tag}`, summary: "Short", coverUrl: null, instructorName: "Test User", lessonCount: 1 };
     expect(list.body).toEqual({ items: [item], total: 1, page: 1, pageSize: 12 });
 
     const one = await request(t.app).get(`/public/courses/${live.id}`);

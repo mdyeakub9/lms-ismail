@@ -49,6 +49,9 @@ function isTimeZone(value: string): boolean {
   }
 }
 
+/** File storage and malware scanner (REQ-API-070): all set, or none and uploads are refused. */
+const UPLOAD_KEYS = ["STORAGE_BUCKET_URL", "STORAGE_REGION", "STORAGE_KEY_ID", "STORAGE_SECRET", "CLAMAV_HOST"] as const;
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -105,6 +108,18 @@ const EnvSchema = z.object({
   PAYMENT_TIME_ZONE: z.string().refine(isTimeZone).default("Asia/Dhaka"),
   PAYMENTS_PER_HOUR: int(10),
   PAYMENT_MAX_METHODS: int(20),
+  // Uploads (REQ-API-070, 071).
+  STORAGE_BUCKET_URL: z.url({ protocol: /^https?$/ }).optional(),
+  STORAGE_REGION: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  STORAGE_KEY_ID: z.string().optional(),
+  STORAGE_SECRET: z.string().optional(),
+  CLAMAV_HOST: z.string().optional(),
+  CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  COVER_UPLOADS_PER_HOUR: int(30),
+}).superRefine((env, ctx) => {
+  const missing = UPLOAD_KEYS.filter((key) => env[key] === undefined);
+  if (missing.length === 0 || missing.length === UPLOAD_KEYS.length) return;
+  for (const key of missing) ctx.addIssue({ code: "custom", path: [key], message: "required for uploads" });
 });
 
 export type Env = z.infer<typeof EnvSchema>;
