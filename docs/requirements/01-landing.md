@@ -142,3 +142,15 @@ For now the website addresses only students of the Dakhil exam 2027. Where this 
 - [ ] Course cards show photos. The photographers are named on the page where the licence asks for it.
 - [ ] The ready-made page makes no claim that is not true today: no numbers of students, results or opinions.
 - [ ] Every text of the page can be changed in the website builder (REQ-ADM-033). The page works at 360 px width, and text has a contrast of at least 4.5 to 1 in every colour theme.
+
+### REQ-LND-018: Review videos
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0016-review-videos.md](../features/0016-review-videos.md)
+
+**Acceptance criteria**
+- [ ] The review videos section shows a card for each video: its picture, a play button, the name and the detail. On a phone the cards are in a row that scrolls sideways inside its own box.
+- [ ] A click opens the video in a window on the same page, with the `youtube-nocookie.com` player. Esc and a close button close it and stop the video.
+- [ ] Before the click the page loads nothing from YouTube. The pictures come from our own origin. This is the only exception to "no cookies" in REQ-LND-015, and only for a visitor who plays a video.
+- [ ] The Content-Security-Policy allows frames only from `https://www.youtube-nocookie.com`. Nothing else in the security headers changes.
+- [ ] The section is left out while it has no video. The ready-made page (REQ-LND-017) has the section without videos.

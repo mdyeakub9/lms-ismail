@@ -292,6 +292,16 @@ Adds to the website builder of REQ-ADM-032.
 - [ ] The banner has a short text above its title that may stay empty. Its layouts are "with photo" and "centred"; the layout with a drawing is gone.
 - [ ] "Use the ready-made page" replaces the sections of the draft with the page of REQ-LND-017. It asks first, and visitors see nothing of it until the admin publishes.
 
+### REQ-ADM-034: Review videos in the website builder
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0016-review-videos.md](../features/0016-review-videos.md)
+
+**Acceptance criteria**
+- [ ] One more section type: review videos, up to 9. Each has a YouTube link and a name, and may have a detail such as the class or madrasa.
+- [ ] The preview shows the picture of the video. Videos do not play in the preview.
+- [ ] A link that is not a YouTube video, or a video that is used in a lesson, is refused with a clear message.
+
 ## Payments (REQ-ADM-040 to 044)
 
 `approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md). This is the first part of REQ-ADM-005.
