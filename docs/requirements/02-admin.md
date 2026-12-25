@@ -238,6 +238,18 @@ For Admin and Super Admin. Replaces the form of REQ-ADM-030; its rules for draft
 - [ ] The preview shows changes while typing, in desktop and phone width, with the published courses and notices. A click on a part of the preview opens its settings. Links in the preview do nothing.
 - [ ] A text that is missing or not valid is named, and the part that it belongs to opens. Closing with unsaved changes asks first.
 
+### REQ-ADM-033: Subjects, portal pictures and the ready-made page
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0011-dakhil-landing-page.md](../features/0011-dakhil-landing-page.md)
+
+Adds to the website builder of REQ-ADM-032.
+
+**Acceptance criteria**
+- [ ] Two more section types: subjects (up to 4 groups, each with a title and one subject on each line) and pictures of the Student portal (up to 4, each picked from a fixed list, with a title and a text).
+- [ ] The banner has a short text above its title that may stay empty. Its layouts are "with photo" and "centred"; the layout with a drawing is gone.
+- [ ] "Use the ready-made page" replaces the sections of the draft with the page of REQ-LND-017. It asks first, and visitors see nothing of it until the admin publishes.
+
 ## Payments (REQ-ADM-040 to 044)
 
 `approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md). This is the first part of REQ-ADM-005.

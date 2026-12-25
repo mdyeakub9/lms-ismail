@@ -127,3 +127,18 @@ REQ-LND-001 to 007 are one-line `draft` items copied from the plan doc. **A draf
 - [ ] A section without anything to show (no published course, no notice, no about text, no contact detail) is left out.
 - [ ] The menu shows only the page links the admin switched on, and only for pages that have content.
 - [ ] Every theme and background keeps text readable (contrast of at least 4.5 to 1) and works at 360 px width. The security headers do not change.
+
+### REQ-LND-017: Landing page for Dakhil 2027 students
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0011-dakhil-landing-page.md](../features/0011-dakhil-landing-page.md)
+
+For now the website addresses only students of the Dakhil exam 2027. Where this design differs from the colours, font and layouts of REQ-LND-015 and REQ-ADM-032, this requirement applies to the website.
+
+**Acceptance criteria**
+- [ ] The ready-made home page says in the banner that it is for Dakhil 2027 students, and lists all their subjects in groups.
+- [ ] The banner shows a real photo (Darul Uloom Deoband). No drawings of people or buildings are used.
+- [ ] The page has a section with pictures of the Student portal (lesson page, progress, payment, phone), made with example data and hidden from screen readers.
+- [ ] Course cards show photos. The photographers are named on the page where the licence asks for it.
+- [ ] The ready-made page makes no claim that is not true today: no numbers of students, results or opinions.
+- [ ] Every text of the page can be changed in the website builder (REQ-ADM-033). The page works at 360 px width, and text has a contrast of at least 4.5 to 1 in every colour theme.
