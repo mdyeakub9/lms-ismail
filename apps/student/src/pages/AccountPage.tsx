@@ -1,5 +1,5 @@
 import type { RecoveryCodesResponse, TwoFactorSetupResponse } from "@lms/shared";
-import { Alert, Button, Card, ConfirmButton, Field, FormModal, PageHeader, useToast } from "@lms/ui";
+import { Alert, Badge, Button, ConfirmButton, Field, FormModal, PageHeader, ProfileHeader, SettingsRow, SettingsSection, useToast } from "@lms/ui";
 import { useState } from "react";
 import { QrCode } from "../components/QrCode.js";
 import { ApiError } from "../lib/api.js";
@@ -13,27 +13,36 @@ export function AccountPage() {
   const [changing, setChanging] = useState(false);
   return (
     <>
-      <PageHeader title={text.account.title} />
-      <Card>
-        <dl className="details">
-          <dt>{text.account.name}</dt><dd>{me.name}</dd>
-          <dt>{text.account.email}</dt><dd>{me.email}</dd>
-        </dl>
-      </Card>
-      <Card title={text.account.changeTitle}>
-        <p>{text.account.changeHelp}</p>
-        <Button onClick={() => setChanging(true)}>{text.account.change}</Button>
-      </Card>
-      <TwoFactor />
-      <Card title={text.account.devicesTitle}>
-        <p>{text.account.devicesHelp}</p>
-        <ConfirmButton
-          label={text.account.logoutAll}
-          question={text.account.logoutAllQuestion}
-          cancelLabel={text.common.cancel}
-          onConfirm={() => void logout(true)}
-        />
-      </Card>
+      <PageHeader title={text.account.title} help={text.account.help} />
+      <ProfileHeader name={me.name} detail={me.email}>
+        <Badge tone="neutral">{text.nav.role}</Badge>
+        <Badge tone={me.twoFactorEnabled ? "ok" : "neutral"}>{me.twoFactorEnabled ? text.account.twoFactorIsOn : text.account.twoFactorIsOff}</Badge>
+      </ProfileHeader>
+      <SettingsSection title={text.account.profileTitle} help={text.account.profileHelp}>
+        <SettingsRow icon="user" title={text.account.name}>{me.name}</SettingsRow>
+        <SettingsRow icon="mail" title={text.account.email}>{me.email}</SettingsRow>
+      </SettingsSection>
+      <SettingsSection title={text.account.securityTitle} help={text.account.securityHelp}>
+        <SettingsRow icon="lock" title={text.account.password} action={<Button onClick={() => setChanging(true)}>{text.account.change}</Button>}>{text.account.changeHelp}</SettingsRow>
+        <TwoFactor />
+      </SettingsSection>
+      <SettingsSection title={text.account.devicesTitle} help={text.account.devicesNote}>
+        <SettingsRow icon="logout" title={text.account.logoutTitle} action={<Button onClick={() => void logout()}>{text.nav.logout}</Button>}>{text.account.logoutHelp}</SettingsRow>
+        <SettingsRow
+          icon="devices"
+          title={text.account.everywhereTitle}
+          action={
+            <ConfirmButton
+              label={text.account.logoutAll}
+              question={text.account.logoutAllQuestion}
+              cancelLabel={text.common.cancel}
+              onConfirm={() => void logout(true)}
+            />
+          }
+        >
+          {text.account.devicesHelp}
+        </SettingsRow>
+      </SettingsSection>
       {changing ? <ChangePassword onClose={() => setChanging(false)} /> : null}
     </>
   );
@@ -112,10 +121,24 @@ function TwoFactor() {
   );
 
   return (
-    <Card title={text.account.twoFactorTitle}>
+    <>
+      <SettingsRow
+        icon="key"
+        title={text.account.twoFactorTitle}
+        badge={<Badge tone={me.twoFactorEnabled ? "ok" : "neutral"}>{me.twoFactorEnabled ? text.account.on : text.account.off}</Badge>}
+        action={
+          step.kind === "codes" ? null : me.twoFactorEnabled ? (
+            <Button className="danger" onClick={() => setStep({ kind: "off" })}>{text.account.turnOffShort}</Button>
+          ) : (
+            <Button className="primary" disabled={busy} onClick={onStart}>{text.account.turnOn}</Button>
+          )
+        }
+      >
+        {me.twoFactorEnabled ? text.account.twoFactorOnHelp : text.account.twoFactorOffHelp}
+      </SettingsRow>
       {step.kind === "codes" ? (
         // These codes are shown only once, so they stay in the page until the student says they are saved.
-        <>
+        <div className="settings-more">
           <Alert kind="info">{text.account.saveCodes}</Alert>
           <ol className="codes">{step.codes.map((code) => <li key={code}><code>{code}</code></li>)}</ol>
           <Button
@@ -128,18 +151,8 @@ function TwoFactor() {
           >
             {text.account.savedCodes}
           </Button>
-        </>
-      ) : me.twoFactorEnabled ? (
-        <>
-          <p>{text.account.twoFactorOnHelp}</p>
-          <Button className="danger" onClick={() => setStep({ kind: "off" })}>{text.account.turnOff}</Button>
-        </>
-      ) : (
-        <>
-          <p>{text.account.twoFactorOffHelp}</p>
-          <Button className="primary" disabled={busy} onClick={onStart}>{text.account.turnOn}</Button>
-        </>
-      )}
+        </div>
+      ) : null}
       {step.kind === "scan" ? (
         <FormModal
           title={text.account.turnOnTitle}
@@ -171,6 +184,6 @@ function TwoFactor() {
           {codeField}
         </FormModal>
       ) : null}
-    </Card>
+    </>
   );
 }

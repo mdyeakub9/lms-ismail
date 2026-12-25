@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
+import { useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { BrandMark } from "./art.js";
 import { IconButton } from "./Button.js";
 import { Avatar } from "./display.js";
@@ -31,11 +31,19 @@ export function AppShell({
   onLogout: () => void;
   children: ReactNode;
 }) {
+  const nav = useRef<HTMLElement>(null);
+  const active = items.find((item) => item.active)?.href;
+  // On a phone the menu is one row that scrolls sideways: keep the current page's link in view.
+  useEffect(() => {
+    const row = nav.current;
+    const link = row?.querySelector<HTMLElement>("[aria-current]");
+    if (row && link) row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
+  }, [active]);
   return (
     <div className="shell">
       <div className="side">
         <div className="brand"><BrandMark size={28} />{brand}</div>
-        <nav aria-label={menuLabel}>
+        <nav ref={nav} aria-label={menuLabel}>
           <ul>
             {items.map((item) => (
               <li key={item.href}>

@@ -1,4 +1,4 @@
-import { Button, Card, ConfirmButton, Field, FormModal, PageHeader, useToast } from "@lms/ui";
+import { Badge, Button, ConfirmButton, Field, FormModal, PageHeader, ProfileHeader, SettingsRow, SettingsSection, useToast } from "@lms/ui";
 import { useState } from "react";
 import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
@@ -12,28 +12,37 @@ export function AccountPage() {
 
   return (
     <>
-      <PageHeader title={text.account.title} />
-      <Card>
-        <dl className="details">
-          <dt>{text.account.name}</dt><dd>{me.name}</dd>
-          <dt>{text.account.email}</dt><dd>{me.email}</dd>
-          <dt>{text.account.role}</dt><dd>{text.nav.role}</dd>
-          <dt>{text.account.twoFactor}</dt><dd>{me.twoFactorEnabled ? text.account.on : text.account.off}</dd>
-        </dl>
-      </Card>
-      <Card title={text.account.changeTitle}>
-        <p>{text.account.changeHelp}</p>
-        <Button onClick={() => setChanging(true)}>{text.account.change}</Button>
-      </Card>
-      <Card title={text.account.devicesTitle}>
-        <p>{text.account.devicesHelp}</p>
-        <ConfirmButton
-          label={text.account.logoutAll}
-          question={text.account.logoutAllQuestion}
-          cancelLabel={text.common.cancel}
-          onConfirm={() => void logout(true)}
-        />
-      </Card>
+      <PageHeader title={text.account.title} help={text.account.help} />
+      <ProfileHeader name={me.name} detail={me.email}>
+        <Badge tone="neutral">{text.nav.role}</Badge>
+        <Badge tone={me.twoFactorEnabled ? "ok" : "neutral"}>{me.twoFactorEnabled ? text.account.twoFactorIsOn : text.account.twoFactorIsOff}</Badge>
+      </ProfileHeader>
+      <SettingsSection title={text.account.profileTitle} help={text.account.profileHelp}>
+        <SettingsRow icon="user" title={text.account.name}>{me.name}</SettingsRow>
+        <SettingsRow icon="mail" title={text.account.email}>{me.email}</SettingsRow>
+        <SettingsRow icon="shield" title={text.account.role}>{text.nav.role}</SettingsRow>
+      </SettingsSection>
+      <SettingsSection title={text.account.securityTitle} help={text.account.securityHelp}>
+        <SettingsRow icon="lock" title={text.account.password} action={<Button onClick={() => setChanging(true)}>{text.account.change}</Button>}>{text.account.changeHelp}</SettingsRow>
+        <SettingsRow icon="key" title={text.account.twoFactor} badge={<Badge tone={me.twoFactorEnabled ? "ok" : "warn"}>{me.twoFactorEnabled ? text.account.on : text.account.off}</Badge>}>{text.account.twoFactorHelp}</SettingsRow>
+      </SettingsSection>
+      <SettingsSection title={text.account.devicesTitle} help={text.account.devicesNote}>
+        <SettingsRow icon="logout" title={text.account.logoutTitle} action={<Button onClick={() => void logout()}>{text.nav.logout}</Button>}>{text.account.logoutHelp}</SettingsRow>
+        <SettingsRow
+          icon="devices"
+          title={text.account.everywhereTitle}
+          action={
+            <ConfirmButton
+              label={text.account.logoutAll}
+              question={text.account.logoutAllQuestion}
+              cancelLabel={text.common.cancel}
+              onConfirm={() => void logout(true)}
+            />
+          }
+        >
+          {text.account.devicesHelp}
+        </SettingsRow>
+      </SettingsSection>
       {changing ? <ChangePassword onClose={() => setChanging(false)} /> : null}
     </>
   );

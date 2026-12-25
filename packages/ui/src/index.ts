@@ -15,5 +15,6 @@ export { AppShell, AuthLayout } from "./layout.js";
 export type { LinkComponent, NavItem } from "./layout.js";
 export { FormModal } from "./FormModal.js";
 export { Modal } from "./Modal.js";
+export { ProfileHeader, SettingsRow, SettingsSection } from "./settings.js";
 export { ToastProvider, useToast } from "./Toast.js";
 export type { Toaster } from "./Toast.js";
