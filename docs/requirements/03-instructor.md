@@ -143,3 +143,22 @@ All Instructor portal screens use the look of REQ-GLB-010. Every rule in REQ-INS
 - [ ] The course builder uses icon buttons on sections and lessons. Drag-and-drop and the up/down buttons both stay.
 - [ ] The course builder lists what is still missing before the course can be submitted (the same checks as today).
 - [ ] Every action that asks for confirmation today still does.
+
+## Course cover picture (REQ-INS-070)
+
+Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-cover-picture.md).
+
+### REQ-INS-070: Own cover picture for a course
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25 ("course er tumbnail upload ta missing lagtece")
+
+This replaces "nothing is uploaded or stored" in REQ-INS-015. A course without an own picture keeps the photo of REQ-INS-015.
+
+**Acceptance criteria**
+- [ ] The course page has a "Cover picture" part. The instructor picks a picture in a modal, sees a preview in the shape of the cover, and uploads it. The result is a toast.
+- [ ] The modal names the allowed types, the size limit and the best size. A wrong type or a file that is too big is refused before it is sent.
+- [ ] The picture can be changed and removed (after a confirmation), but not while the course waits for review. On a published course the change is live at once.
+- [ ] "My courses" and the course page show the own picture. Photographers are named only for the portal's own photos.
+- [ ] When a picture cannot be loaded, a plain cover is shown.
+- [ ] The Content-Security-Policy allows pictures only from the portal itself and from our own bucket (REQ-GLB-SEC-002).

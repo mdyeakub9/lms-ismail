@@ -340,3 +340,16 @@ All Admin portal screens use the look of REQ-GLB-010. Every rule in REQ-ADM-012 
 
 **Acceptance criteria**
 - [ ] The course page shows how many students are enrolled and lists them, 25 per page, with name, email and enrollment date, each linking to the student's details page.
+
+## Course cover picture (REQ-ADM-070)
+
+Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-cover-picture.md).
+
+### REQ-ADM-070: See the cover picture of a course
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25 ("course er tumbnail upload ta missing lagtece")
+
+**Acceptance criteria**
+- [ ] The course page shows the course's own picture, so the admin sees it before approving, and the course list shows it small. Admins cannot change it (REQ-ADM-021).
+- [ ] The Content-Security-Policy allows pictures only from the portal itself and from our own bucket (REQ-GLB-SEC-002).

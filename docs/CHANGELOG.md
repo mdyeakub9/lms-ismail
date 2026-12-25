@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Requirements: instructors upload a cover picture for a course, with private file storage and a malware scan (REQ-API-070 to 072, REQ-INS-070, REQ-STU-070, REQ-ADM-070, REQ-LND-070); feature discussion 0015, decision 0005.
 - Fix: the API starts under `pnpm dev` on Windows; its dev script now uses the Node.js watch mode instead of `tsx watch` (REQ-API-001).
 - Fix: `db:migrate` and `db:migrate:dev` read `DATABASE_URL` from the root `.env`, so the local steps in the README work; a value already set in the environment still wins (REQ-API-007).
 - Requirements: Phase 4 enrollment and Student portal detailed (REQ-STU-010 to 015, REQ-ADM-024 to 025, REQ-API-023 to 026); feature discussion 0005.

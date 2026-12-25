@@ -142,3 +142,12 @@ For now the website addresses only students of the Dakhil exam 2027. Where this 
 - [ ] Course cards show photos. The photographers are named on the page where the licence asks for it.
 - [ ] The ready-made page makes no claim that is not true today: no numbers of students, results or opinions.
 - [ ] Every text of the page can be changed in the website builder (REQ-ADM-033). The page works at 360 px width, and text has a contrast of at least 4.5 to 1 in every colour theme.
+
+### REQ-LND-070: Own cover pictures on the website
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25 ("course er tumbnail upload ta missing lagtece"); [docs/features/0015-course-cover-picture.md](../features/0015-course-cover-picture.md)
+
+**Acceptance criteria**
+- [ ] Course cards and the course page show the course's own picture when it has one, otherwise the photo of REQ-LND-017.
+- [ ] The Content-Security-Policy allows pictures only from the website itself and from our own bucket. The other security headers do not change.
