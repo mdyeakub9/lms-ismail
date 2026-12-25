@@ -144,7 +144,7 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
   });
 
   it("reads a banner stored when it had a drawing (REQ-API-034)", async () => {
-    const [{ badge: _, ...banner }] = TEXT.sections as [WebsiteSection & { type: "banner" }];
+    const banner = Object.fromEntries(Object.entries(TEXT.sections[0] ?? {}).filter(([field]) => field !== "badge"));
     const old = { ...TEXT, sections: [{ ...banner, title: "Our headline", layout: "drawing" }, faq("a")] };
     await t.db.websiteContent.create({
       data: { key: "landing", draft: old, published: old, version: 3, publishedVersion: 3, updatedAt: new Date(), publishedAt: new Date() },

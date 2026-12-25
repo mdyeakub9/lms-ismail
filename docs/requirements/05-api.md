@@ -326,6 +326,16 @@ Read-only endpoints under `/public`, no login needed.
 - [ ] The public answer (REQ-API-032) leaves out hidden sections.
 - [ ] Texts saved or published before this change are kept: they are read as sections in the order of the old home page.
 
+### REQ-API-034: Website content for the new sections
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0011-dakhil-landing-page.md](../features/0011-dakhil-landing-page.md)
+
+**Acceptance criteria**
+- [ ] The section types and the banner text of REQ-ADM-033 have schemas with fixed fields and limits. The rules of REQ-API-033 stay the same.
+- [ ] Texts saved or published before this change are kept. A banner with a drawing is read as a banner with the photo.
+- [ ] Until an admin publishes, visitors get the ready-made page of REQ-LND-017.
+
 ## Phase 4: enrollment and student course access (REQ-API-023 to 026)
 
 All of these are `approved` together with REQ-STU-010 to 015 and REQ-ADM-024 to 025. Details and choices: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). Numbers marked *(setting)* can be changed through configuration.

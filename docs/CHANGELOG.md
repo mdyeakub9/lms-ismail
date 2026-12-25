@@ -36,6 +36,7 @@
 - Phase 2 Admin portal (REQ-ADM-012 to 020): login with 2FA (first-time setup with QR code and recovery codes), forgot/reset/set/change password, logout and logout everywhere, 30-minute idle logout, access token in memory only; dashboard counts; student, instructor and admin lists with search, filter and pages; add by invitation, re-send, block/unblock with reason; CSV student import; Super Admin audit log; strict security headers for the built portal.
 - New landing page for Dakhil 2027 students: photo of Darul Uloom Deoband, all subjects in groups, pictures of the Student portal and photos on the course cards; the website builder can change all of it, and older texts are kept (REQ-LND-017, REQ-ADM-033, REQ-API-034).
 - Website builder (REQ-ADM-032, REQ-API-033, REQ-LND-016): the home page is made of sections that admins add, order, hide, copy and remove in a full-page modal with a live desktop and phone preview; twelve kinds of sections, five colour themes, menu links, footer and search texts. Texts saved before keep working. Notices are added and changed in a modal, with results as toasts (REQ-ADM-031, REQ-GLB-011).
+- Requirements: landing page for Dakhil 2027 students (REQ-LND-017, REQ-ADM-033, REQ-API-034); feature discussion 0011.
 - Requirements: website builder (REQ-ADM-032, REQ-API-033, REQ-LND-016); feature discussion 0009.
 - Fix: the public website opens again with `pnpm dev` (REQ-LND-008). `next dev` could not follow the `.js` imports in `packages/shared`.
 - Public website: the course page shows the course's price (REQ-LND-010).
