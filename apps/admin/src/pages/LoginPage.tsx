@@ -72,23 +72,22 @@ export function LoginPage({ idle }: { idle?: boolean }) {
   };
 
   return (
-    <AuthLayout brand={text.nav.brand} title={t.title}>
+    <AuthLayout brand={text.nav.brand} title={t.title} subtitle={step.kind === "password" ? t.help : undefined}>
       {idle && step.kind === "password" ? <Alert kind="info">{t.idle}</Alert> : null}
 
       {step.kind === "password" && (
         <form onSubmit={onPassword}>
-          <p className="muted">{t.help}</p>
-          <Field label={t.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
-          <Field label={t.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
+          <Field icon="mail" label={t.email} name="email" type="email" autoComplete="username" required maxLength={254} autoFocus />
+          <Field icon="lock" label={t.password} name="password" type="password" autoComplete="current-password" required maxLength={128} />
           <Button type="submit" className="primary" disabled={busy}>{t.submit}</Button>
-          <p className="muted"><Link href="/forgot-password">{t.forgot}</Link></p>
+          <p className="auth-links"><Link href="/forgot-password">{t.forgot}</Link></p>
         </form>
       )}
 
       {step.kind === "code" && (
         <form onSubmit={onCode(step.ticket)}>
           <p>{t.codeHelp}</p>
-          <Field label={t.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
+          <Field icon="shield" label={t.code} name="code" autoComplete="one-time-code" inputMode="text" required maxLength={11} autoFocus />
           <Button type="submit" className="primary" disabled={busy}>{t.continue}</Button>
         </form>
       )}
@@ -101,7 +100,7 @@ export function LoginPage({ idle }: { idle?: boolean }) {
           </div>
           <p className="muted">{t.cannotScan}</p>
           <code className="secret">{step.setup.secret}</code>
-          <Field label={t.code} name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} />
+          <Field icon="shield" label={t.code} name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} />
           <Button type="submit" className="primary" disabled={busy}>{t.turnOn}</Button>
         </form>
       )}

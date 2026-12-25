@@ -1,7 +1,7 @@
 // Common presentational components only. No API calls, no app-specific logic,
 // and no fixed screen texts: every text comes from the app (REQ-GLB-009).
 // The look (REQ-GLB-010) is in styles.css: import "@lms/ui/styles.css" once per app.
-export { BrandMark, Cover, CoverPhoto, LoginArt, PhotoCredits } from "./art.js";
+export { BrandMark, Cover, CoverPhoto, PhotoCredits } from "./art.js";
 export { Button, IconButton } from "./Button.js";
 export type { ButtonProps } from "./Button.js";
 export { Alert, Avatar, Badge, Card, initials, PageHeader, Pager, Person, SplitBar, steadyIndex } from "./display.js";

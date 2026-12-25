@@ -3,12 +3,13 @@ import { Button } from "./Button.js";
 import { Icon, type IconName } from "./Icon.js";
 import { Modal } from "./Modal.js";
 
-export function Field({ label, hint, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+export function Field({ label, hint, icon, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; icon?: IconName }) {
   const id = useId();
+  const control = <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
+      {icon ? <span className="with-icon"><Icon name={icon} />{control}</span> : control}
       {hint ? <small id={`${id}-hint`}>{hint}</small> : null}
     </div>
   );
