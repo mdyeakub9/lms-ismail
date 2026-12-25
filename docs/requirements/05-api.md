@@ -458,3 +458,64 @@ All of these are `approved` together with REQ-ADM-040 to 044 and REQ-STU-040 to 
 - [ ] An audit entry (who, which payment or course, IP, device) for: payment sent, cancelled, confirmed, rejected, recorded, refunded, price changed (old and new price), payment method added or changed.
 - [ ] Logs and audit entries never contain a transaction ID or payment instructions.
 - [ ] Dashboard numbers: payments waiting; income of the current month and in total, in the site currency. Income is CONFIRMED payments, so a refund takes the amount out again. Months follow a time zone *(setting, default Asia/Dhaka)*.
+
+## Quizzes, questions, announcements and student progress (REQ-API-050 to 054)
+
+All of these are `approved` together with REQ-INS-050 to 053 and REQ-STU-050 to 052. Details and choices: [docs/features/0012-learning-tools.md](../features/0012-learning-tools.md). Numbers marked *(setting)* can be changed through configuration.
+
+### REQ-API-050: Tables for quizzes, questions and announcements
+
+- **Status:** approved
+- **Source:** REQ-API-003 (part needed here)
+
+**Acceptance criteria**
+- [ ] quizzes (course, section, title, pass mark, time limit, number of tries, open or not), quiz questions (text, choices, right choice, explanation, position), quiz attempts (quiz, student, the questions given, answers, start, end of time, finished, score).
+- [ ] A quiz question that is changed gets a new row and the old one is kept, so an old attempt always shows the questions as they were given.
+- [ ] lesson questions (lesson, student, text, waiting for the teacher or not) and their replies; course announcements (course, title, text).
+- [ ] UUID IDs, Prisma only, an index on every foreign key. Soft delete for quizzes, quiz questions, lesson questions and announcements. The database itself refuses a second unfinished attempt of the same student for the same quiz.
+
+### REQ-API-051: Instructor quiz endpoints
+
+- **Status:** approved
+- **Source:** REQ-INS-050, 051, REQ-GLB-SEC-005, 006, 012
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `instructor` portal and the role INSTRUCTOR. Each endpoint has a "not allowed" test. A quiz of another instructor's course answers "not found".
+- [ ] Create, read, change and delete quizzes and their questions, change the order of questions, open and close a quiz, with the rules of REQ-INS-050.
+- [ ] At most 100 quizzes per course and 100 questions per quiz *(setting)*.
+- [ ] List of results of one quiz, paginated (at most 100 per page): student name and ID, number of tries, best score, date of the last try. Never the student's email.
+- [ ] Every change writes an audit entry with IDs only, never the text. Writes are limited like REQ-API-020.
+
+### REQ-API-052: Student quiz endpoints
+
+- **Status:** approved
+- **Source:** REQ-STU-050, REQ-GLB-SEC-003, 005, 006
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `student` portal and the role STUDENT, for an open quiz of a published course in which the student has an ACTIVE enrollment. Every other case answers "not found". Each endpoint has a "not allowed" test, and a student can never read or change another student's attempt.
+- [ ] The right choices and the explanations are returned only for a finished attempt. A test checks this.
+- [ ] Start gives the unfinished attempt if there is one. A new one is refused when the number of tries is used up; two starts at once make one attempt.
+- [ ] Each answer is saved by itself. The server alone decides when the time is over and works out the score. After the end nothing can be changed, and the saved answers count.
+- [ ] Writes are limited like REQ-API-025.
+
+### REQ-API-053: Question and announcement endpoints
+
+- **Status:** approved
+- **Source:** REQ-INS-052, 053, REQ-STU-051, 052, REQ-GLB-SEC-003, 005, 006, 012
+
+**Acceptance criteria**
+- [ ] Student endpoints follow the access rule of lessons (REQ-API-025). Instructor endpoints work only for the instructor's own courses. Every other case answers "not found", and each endpoint has a "not allowed" test.
+- [ ] A student never gets the name or ID of another student who asked. The answer says only whether a question is the student's own.
+- [ ] A student can reply only under an own question and delete only an own question. The instructor can reply to and delete every question of the own courses.
+- [ ] Questions and replies are limited to 20 per hour per student *(setting)*. Instructor writes are limited like REQ-API-020.
+- [ ] All lists are paginated (at most 100 per page); at most 100 replies under one question *(setting)*.
+- [ ] Instructor changes write an audit entry with IDs only, never the text.
+
+### REQ-API-054: Student progress for the instructor
+
+- **Status:** approved
+- **Source:** REQ-INS-051, REQ-INS-005, REQ-GLB-SEC-005, 009
+
+**Acceptance criteria**
+- [ ] For one own course: the students with an ACTIVE enrollment, paginated (at most 100 per page), search by part of the name, with ID, name, enrollment date, lessons completed, date of the last completed lesson, and number of open quizzes passed.
+- [ ] Never the email or anything about the student's other courses. Has a "not allowed" test.
