@@ -181,7 +181,57 @@ Works with any authenticator app (Google Authenticator, Microsoft Authenticator,
 
 ### Email delivery in Phase 1
 
-Emails (verification, reset, alerts) are sent over SMTP using settings from the environment. Locally they go to a test mailbox (Mailpit in Docker). Which email provider is used in production is decided before launch.
+Emails (verification, reset, alerts) are sent over SMTP using settings from the environment. Locally they go to a test mailbox (Mailpit in Docker). In production they go through Brevo, with the queue of REQ-API-100 to 103.
+
+## Email queue (REQ-API-100 to 103)
+
+All of these are `approved` together with REQ-ADM-100. Details and choices: [docs/features/0020-email-queue-brevo.md](../features/0020-email-queue-brevo.md). Numbers marked *(setting)* can be changed through configuration.
+
+### REQ-API-100: Every email is saved before it is sent
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("be carefull jate kono mail pathano miss na hoy"); [docs/features/0020-email-queue-brevo.md](../features/0020-email-queue-brevo.md)
+
+**Acceptance criteria**
+- [ ] Every email the API sends goes through one queue table in PostgreSQL. No module sends an email directly.
+- [ ] The email is saved in the same transaction as the change that causes it (for example a new account), so one cannot exist without the other. A request does not wait for the email to be sent, and its answer does not show whether an email was queued.
+- [ ] A row holds the kind of email, the user ID, other record IDs if needed, status (WAITING, SENDING, SENT, NOT_NEEDED, FAILED), number of tries, next try and dates. Never the address, the text, a link or a token.
+- [ ] The same kind of email for the same user and the same records is not queued a second time while one is still waiting.
+
+### REQ-API-101: Daily limit, the rest goes the next day
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("daily jodi 300 limit sesh hoye jay tahole tumi porer din schedule korba")
+
+**Acceptance criteria**
+- [ ] At most 300 emails *(setting)* are handed to the mail server in any 24 hours. Every try counts, also a failed one.
+- [ ] Emails over the limit stay WAITING and are sent by themselves as soon as the limit allows. Nobody has to do anything.
+- [ ] Order: first password resets and security alerts (lockout, ended login, password changed, someone registered with your email), then email confirmations, then invitations and everything else. Oldest first within a group.
+- [ ] 50 of the daily emails *(setting)* are kept for the first group; the others stop at 250.
+- [ ] The limit also holds with several API servers and after a restart. A test checks this with two senders at once.
+
+### REQ-API-102: No email is lost
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30
+
+**Acceptance criteria**
+- [ ] If the mail server cannot be reached or answers with a temporary error or a login error, the email stays in the queue and is tried again, with longer pauses up to 1 hour, until it is sent.
+- [ ] Only a final refusal of that one email by the mail server makes it FAILED. It stays in the table and is shown to admins (REQ-ADM-100).
+- [ ] An email that was being sent when a server stopped is sent again. In that rare case it may arrive twice.
+- [ ] An email that no longer makes sense when its turn comes is not sent and becomes NOT_NEEDED: the account is blocked or deleted, the address is already confirmed, or the password of an invited account is already set.
+- [ ] Rows in WAITING, SENDING or FAILED are never deleted by the API.
+- [ ] Logs show only the kind of email and the error type, never the address, text or link.
+
+### REQ-API-103: Links are made when the email is sent
+
+- **Status:** approved
+- **Source:** REQ-API-007 (tokens only as hashes), 008, 011, 017
+
+**Acceptance criteria**
+- [ ] The token of a confirmation, reset or invitation link is made at the moment of sending, so its time (24 hours, 30 minutes, 72 hours) starts then and not while the email waits.
+- [ ] Asking for a new link still cancels the older one at once.
+- [ ] A new try after an error makes a new link; the link of the earlier try stops working.
 
 ## Phase 2: admin core (REQ-API-016 to 018)
 

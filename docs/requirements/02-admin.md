@@ -166,6 +166,20 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] Filter by action, by person (actor or target) and by date range.
 - [ ] Read only: nothing can be changed or deleted from here.
 
+## Emails (REQ-ADM-100)
+
+### REQ-ADM-100: See waiting and failed emails
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("jate kono mail pathano miss na hoy"); [docs/features/0020-email-queue-brevo.md](../features/0020-email-queue-brevo.md)
+
+**Acceptance criteria**
+- [ ] An "Emails" page for Admin and Super Admin shows how many emails were sent in the last 24 hours out of the limit, how many are waiting, and how many failed.
+- [ ] A list of waiting and failed emails, 25 per page: person, kind of email, status, date. Never the text or a link.
+- [ ] "Send again" on a failed email puts it back in the queue, within the daily limit, and writes an audit entry.
+- [ ] An Admin sees and re-sends only emails to students and instructors; emails to admin accounts are for the Super Admin only (REQ-API-016).
+- [ ] The endpoints check login, portal and role, validate every input, and each has a "not allowed" test. Writes are limited like REQ-API-016.
+
 ## Phase 3: course review (REQ-ADM-021 to 022)
 
 `approved` together with REQ-INS-008 to 014. Details: [docs/features/0003-course-management-phase-3.md](../features/0003-course-management-phase-3.md). API rules: REQ-API-021.
