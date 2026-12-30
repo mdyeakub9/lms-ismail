@@ -1,5 +1,5 @@
 import type { StudentCourseDetail } from "@lms/shared";
-import { Alert, Avatar, CoverPhoto, Icon, PhotoCredits } from "@lms/ui";
+import { Alert, Avatar, CoverPhoto, Icon, PhotoCredits, Skeleton } from "@lms/ui";
 import { Outline } from "../components/Outline.js";
 import { PayInfo } from "../components/PayInfo.js";
 import { PlainText, Progress } from "../components/ui.js";
@@ -13,7 +13,7 @@ import { useLoad } from "../lib/useLoad.js";
 export function CoursePage({ id }: { id: string }) {
   const { api } = useSession();
   const { data: course, error } = useLoad(`course:${id}`, () => api.get<StudentCourseDetail>(`/student/courses/${id}`));
-  if (!course) return error ? <Alert>{error}</Alert> : <p className="muted">{text.common.loading}</p>;
+  if (!course) return error ? <Alert>{error}</Alert> : <Skeleton label={text.common.loading} rows={4} />;
 
   const next = nextLesson(course);
   const allDone = course.lessonCount > 0 && course.completedCount === course.lessonCount;
@@ -43,7 +43,7 @@ export function CoursePage({ id }: { id: string }) {
               </div>
               <Progress done={course.completedCount} all={course.lessonCount} />
               {allDone ? <Alert kind="success">{text.course.allDone}</Alert> : null}
-              {next ? <Link href={`/courses/${course.id}/lessons/${next.id}`} className={allDone ? "button" : "button primary"}><Icon name="play" size={18} />{startLabel}</Link> : null}
+              {next ? <div className="main-action"><Link href={`/courses/${course.id}/lessons/${next.id}`} className={allDone ? "button" : "button primary"}><Icon name="play" size={18} />{startLabel}</Link></div> : null}
             </div>
           ) : (
             <div className="course-buy-body">

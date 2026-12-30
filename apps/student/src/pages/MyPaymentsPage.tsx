@@ -1,5 +1,5 @@
 import { formatMoney, type Page, type PaymentStatus, type StudentPayment } from "@lms/shared";
-import { Alert, Badge, Card, ConfirmButton, PageHeader, useToast, type Tone } from "@lms/ui";
+import { Alert, Badge, Card, ConfirmButton, PageHeader, Skeleton, useToast, type Tone } from "@lms/ui";
 import { useState } from "react";
 import { ListPager } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
@@ -45,6 +45,7 @@ export function MyPaymentsPage() {
     <>
       <PageHeader title={t.title} count={data?.total} help={t.help} />
       <Alert>{error}</Alert>
+      {!data && !error ? <Skeleton label={text.common.loading} rows={3} /> : null}
       {data?.items.length === 0 ? <p className="muted">{t.empty}</p> : null}
       {data && data.items.length > 0 ? (
         <Card flush>

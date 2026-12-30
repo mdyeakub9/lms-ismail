@@ -1,5 +1,5 @@
 import type { MyCourseItem, Page } from "@lms/shared";
-import { Alert, Badge, Card, PhotoCredits, PageHeader } from "@lms/ui";
+import { Alert, Badge, Card, PhotoCredits, PageHeader, Skeleton } from "@lms/ui";
 import { ContinueCard } from "../components/ContinueCard.js";
 import { CourseCard } from "../components/CourseCard.js";
 import { ListPager, Progress } from "../components/ui.js";
@@ -24,6 +24,7 @@ export function MyCoursesPage() {
     <>
       <PageHeader title={text.myCourses.greeting(me.name.trim().split(/\s+/)[0] ?? "")} help={text.myCourses.help} />
       <Alert>{error}</Alert>
+      {!data && !error ? <Skeleton label={text.common.loading} rows={3} /> : null}
       {data?.total === 0 ? (
         <Card>
           <p>{text.myCourses.empty}</p>

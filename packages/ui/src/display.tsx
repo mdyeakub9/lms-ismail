@@ -66,6 +66,16 @@ export function PageHeader({
   );
 }
 
+/** Grey blocks in the place of what is loading. */
+export function Skeleton({ label, rows = 3 }: { label: string; rows?: number }) {
+  return (
+    <div className="skeleton" role="status">
+      {Array.from({ length: rows }, (_, i) => <span key={i} />)}
+      <p className="sr-only">{label}</p>
+    </div>
+  );
+}
+
 /** Same text, same number: used to give a person or course a steady colour. */
 export function steadyIndex(text: string, size: number): number {
   let sum = 0;

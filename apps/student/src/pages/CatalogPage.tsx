@@ -1,5 +1,5 @@
 import type { CatalogItem, Page } from "@lms/shared";
-import { Alert, Badge, Button, PhotoCredits, PageHeader, SearchInput } from "@lms/ui";
+import { Alert, Badge, Button, PhotoCredits, PageHeader, Skeleton, SearchInput } from "@lms/ui";
 import type { FormEvent } from "react";
 import { CourseCard } from "../components/CourseCard.js";
 import { ListPager } from "../components/ui.js";
@@ -41,6 +41,7 @@ export function CatalogPage() {
         <Button type="submit">{text.catalog.searchButton}</Button>
       </form>
       <Alert>{error}</Alert>
+      {!data && !error ? <Skeleton label={text.common.loading} rows={4} /> : null}
       {data?.items.length === 0 ? <p className="muted">{text.catalog.empty}</p> : null}
       {data && data.items.length > 0 ? (
         <>

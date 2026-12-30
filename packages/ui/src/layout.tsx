@@ -4,7 +4,7 @@ import { IconButton } from "./Button.js";
 import { Avatar } from "./display.js";
 import { Icon, type IconName } from "./Icon.js";
 
-export type NavItem = { href: string; label: string; icon: IconName; active: boolean; /** Heading above this item: the start of a group. */ group?: string | undefined };
+export type NavItem = { href: string; label: string; icon: IconName; active: boolean; /** Heading above this item: the start of a group. */ group?: string | undefined; /** Shorter label for the tab bar. */ short?: string };
 
 /** The app's own router link: this package knows nothing about routing. */
 export type LinkComponent = ComponentType<{ href: string; className?: string; children: ReactNode; "aria-current"?: "page" }>;
@@ -19,6 +19,7 @@ export function AppShell({
   role,
   logoutLabel,
   onLogout,
+  tabBar = false,
   children,
 }: {
   brand: string;
@@ -29,6 +30,8 @@ export function AppShell({
   role: string;
   logoutLabel: string;
   onLogout: () => void;
+  /** On a phone, show the menu as a bar at the bottom, like an app. For up to five items; logging out is then on the account page. */
+  tabBar?: boolean;
   children: ReactNode;
 }) {
   const nav = useRef<HTMLElement>(null);
@@ -40,7 +43,7 @@ export function AppShell({
     if (row && link) row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
   }, [active]);
   return (
-    <div className="shell">
+    <div className={tabBar ? "shell shell-tabs" : "shell"}>
       <div className="side">
         <div className="brand"><BrandMark size={28} />{brand}</div>
         <nav ref={nav} aria-label={menuLabel}>
@@ -50,7 +53,8 @@ export function AppShell({
                 {item.group ? <div className="nav-group">{item.group}</div> : null}
                 <Link href={item.href} {...(item.active ? { className: "active", "aria-current": "page" as const } : {})}>
                   <Icon name={item.icon} size={18} />
-                  {item.label}
+                  <span className="nav-label">{item.label}</span>
+                  {tabBar ? <span className="tab-label" aria-hidden="true">{item.short ?? item.label}</span> : null}
                 </Link>
               </li>
             ))}

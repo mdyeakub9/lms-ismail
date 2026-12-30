@@ -6,7 +6,7 @@ export type { ChartPoint } from "./AreaChart.js";
 export { BrandMark, CoverPhoto, PhotoCredits } from "./art.js";
 export { Button, IconButton } from "./Button.js";
 export type { ButtonProps } from "./Button.js";
-export { Alert, Avatar, Badge, Card, initials, PageHeader, Pager, Person, SplitBar, steadyIndex } from "./display.js";
+export { Alert, Avatar, Badge, Card, initials, PageHeader, Pager, Person, Skeleton, SplitBar, steadyIndex } from "./display.js";
 export type { SplitPart, Tone } from "./display.js";
 export { ConfirmButton, Field, SearchInput, Tabs, TextArea } from "./forms.js";
 export { Icon } from "./Icon.js";
