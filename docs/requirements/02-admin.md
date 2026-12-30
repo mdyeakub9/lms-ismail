@@ -176,14 +176,14 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - **Source:** REQ-ADM-004
 
 **Acceptance criteria**
-- [ ] Admin and Super Admin see a list of all courses, 25 per page, with title, instructor name, status, number of lessons and last change date. "Waiting for review" courses come first by default.
+- [ ] Admin and Super Admin see a list of all courses, 25 per page, with title, status, number of subjects, instructors and lessons, and last change date.
 - [ ] Search by part of the title; filter by status and by instructor.
-- [ ] Course page shows the details, sections and lessons in order, with the video preview (`youtube-nocookie.com`). Admins cannot change the course content.
-- [ ] The dashboard (REQ-ADM-014) also shows the number of courses waiting for review and published.
+- [ ] Course page shows the details, sections and lessons in order, with the video preview (`youtube-nocookie.com`). Admins change the course and its subjects (REQ-ADM-090, 091); sections and lessons are changed only by the instructors of the subject.
+- [ ] The dashboard (REQ-ADM-014) also shows the number of draft and published courses.
 
 ### REQ-ADM-022: Approve, send back and unpublish (Phase 3 part of REQ-ADM-004)
 
-- **Status:** approved
+- **Status:** dropped (owner, 2026-12-30; replaced by REQ-ADM-091 as soon as those are built)
 - **Source:** REQ-ADM-004 ("course approve and publish")
 
 **Acceptance criteria**
@@ -192,19 +192,47 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] Every button asks for confirmation. Each action is in the audit log with the admin, the course and the reason.
 - [ ] Students see a published course as described in REQ-STU-012 to 014 (Phase 4).
 
-## Subjects in a course (REQ-ADM-090)
+## Courses, subjects and their instructors (REQ-ADM-090 to 092)
 
-`approved` together with REQ-API-090 to 092, REQ-INS-090 and REQ-STU-090. Details: [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md).
+`approved` together with REQ-API-090 to 093, REQ-INS-090 to 091 and REQ-STU-090. Details: [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md).
 
-### REQ-ADM-090: Subjects in the course review
+### REQ-ADM-090: Create a course and its subjects
 
 - **Status:** approved
-- **Source:** owner, 2026-12-30 ("course name is Dhakil-2027 for example and all subject will be under this like, arabic, bangla, ict etc"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+- **Source:** owner, 2026-12-30 ("admin course create korbe and subject create korbe shekhane instructor ke invite korbe tokhon instructor sey course e video dite parbe", "ekadhik instructor o thakte pare"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+A course, for example "Dakhil-2027", holds subjects, for example Arabic, Bangla and ICT. A subject holds sections, and a section holds lessons.
 
 **Acceptance criteria**
-- [ ] The course page of REQ-ADM-021 lists the subjects in order with their number of sections and lessons, and opens one subject at a time with its sections, lessons and video preview.
-- [ ] The course list also shows the number of subjects.
-- [ ] Approve, send back, unpublish, price, payment and enrollment stay for the whole course. There is no price and no access for a single subject.
+- [ ] Admin and Super Admin create a course: title (3 to 150 characters), short summary (up to 300), description (plain text, up to 5,000). It starts as a draft. They can change these later.
+- [ ] On the course page they add, rename and delete subjects (name 1 to 100 characters) and change their order by drag-and-drop or up/down buttons. Two subjects of one course cannot have the same name. At most 20 subjects per course *(setting)*.
+- [ ] Deleting a subject that has lessons asks for confirmation, names how many lessons go with it, and deletes them too.
+- [ ] The course page lists the subjects with their instructors and their number of sections and lessons, and opens one subject at a time with its sections, lessons and video preview.
+- [ ] There is no price, payment or enrollment for a single subject; these stay on the course.
+
+### REQ-ADM-091: Publish, unpublish and delete a course
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("admin course create korbe and subject create korbe shekhane instructor ke invite korbe tokhon instructor sey course e video dite parbe", "ekadhik instructor o thakte pare"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+**Acceptance criteria**
+- [ ] Admin and Super Admin publish a draft or unpublished course when at least one subject has a lesson and every lesson has a video. Otherwise the page lists what is missing. Subjects without lessons are allowed.
+- [ ] Unpublish needs a reason (up to 500 characters). A course that was never published can be deleted (soft delete).
+- [ ] Each of these asks for confirmation and is in the audit log with the admin and the course.
+- [ ] There is no review step any more: what an instructor adds to a published course is live at once, and is in the audit log.
+
+### REQ-ADM-092: Invite instructors to a subject
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("admin course create korbe and subject create korbe shekhane instructor ke invite korbe tokhon instructor sey course e video dite parbe", "ekadhik instructor o thakte pare"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+**Acceptance criteria**
+- [ ] For each subject the admin adds one or more instructors, and can add the same instructor to several subjects or, in one step, to all subjects of the course. At most 10 instructors per subject *(setting)*.
+- [ ] The admin picks an existing instructor by name or email, or types the name and email of a new one. A new one gets the invitation of REQ-ADM-016; an existing one gets an email that names the course and the subject.
+- [ ] The instructor can work in the subject at once, or as soon as the password is set. Nothing has to be accepted.
+- [ ] An email that belongs to a student or an admin is refused with a clear message.
+- [ ] The admin can remove an instructor from a subject after a confirmation. The instructor loses access at the next request; the lessons stay.
+- [ ] The details page of an instructor lists the subjects of that instructor. Each add and remove is in the audit log.
 
 ## Landing page management (REQ-ADM-030 to 032)
 
@@ -327,9 +355,9 @@ All Admin portal screens use the look of REQ-GLB-010. Every rule in REQ-ADM-012 
 **Acceptance criteria**
 - [ ] Light side menu with an icon for each page, and the person's name, role and "Log out" at the bottom.
 - [ ] Log in, 2FA and password pages show the form beside an illustration; on a phone the form comes first.
-- [ ] Dashboard: the total and a bar by status for students and for instructors, each status linking to the filtered list; the course numbers of REQ-ADM-021; and shortcuts to add a student, import from CSV and review courses.
+- [ ] Dashboard: the total and a bar by status for students and for instructors, each status linking to the filtered list; the course numbers of REQ-ADM-021; and shortcuts to add a student, import from CSV and open the courses.
 - [ ] Student, instructor and admin lists show initials with name and email together, and the status filter as tabs.
-- [ ] Course review shows the lesson and its video beside the decision and the lesson list.
+- [ ] The course page shows the lesson and its video beside the lesson list.
 - [ ] Every action that asks for confirmation or a reason today still does.
 
 ## Phase 4: enrollment (REQ-ADM-024 to 025)

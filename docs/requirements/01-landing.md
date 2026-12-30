@@ -59,7 +59,7 @@ REQ-LND-001 to 007 are one-line `draft` items copied from the plan doc. **A draf
 - **Source:** owner, 2026-12-24; [docs/features/0006-landing-management.md](../features/0006-landing-management.md)
 
 **Acceptance criteria**
-- [ ] Published courses, 12 per page, newest first, with title, summary, instructor name and number of lessons.
+- [ ] Published courses, 12 per page, newest first, with title, summary, instructor names (shortened when there are more than two) and number of lessons.
 - [ ] Search by part of the title. (Categories do not exist yet.)
 
 ### REQ-LND-010: Course details page
@@ -68,7 +68,7 @@ REQ-LND-001 to 007 are one-line `draft` items copied from the plan doc. **A draf
 - **Source:** owner, 2026-12-24; [docs/features/0006-landing-management.md](../features/0006-landing-management.md)
 
 **Acceptance criteria**
-- [ ] Title, summary, description, instructor name, and the subjects in order, each with its section and lesson titles (REQ-API-092). A course with one subject shows its sections directly.
+- [ ] Title, summary, description, and the subjects in order, each with the names of its instructors and its section and lesson titles (REQ-API-092). A course with one subject shows its sections directly.
 - [ ] No video, no lesson notes, and a clear message that lessons open after enrollment. The enroll button leads to the Student portal.
 - [ ] The price is added with payments (feature 0007).
 - [ ] A course that is not published answers with a "not found" page.
