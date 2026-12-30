@@ -92,7 +92,7 @@ The same screens and rules as the Admin portal (REQ-ADM-012), for the `instructo
 - [ ] Add, edit and delete a lesson: title (1 to 150 characters), YouTube video, notes (plain text, up to 5,000).
 - [ ] Change the order of sections, and of lessons inside a section, by drag-and-drop. Up/down buttons do the same for keyboard users.
 - [ ] A lesson can be moved to another section of the same course.
-- [ ] At most 30 sections and 300 lessons per course *(setting)*.
+- [ ] At most 30 sections and 300 lessons per subject *(setting)*. Until subjects (REQ-INS-090) are built, the same numbers count per course.
 - [ ] Text the instructor typed is always shown as plain text (line breaks kept), never as HTML.
 
 ### REQ-INS-012: YouTube video on a lesson (Phase 3 part of REQ-INS-002)
@@ -126,6 +126,27 @@ The same screens and rules as the Admin portal (REQ-ADM-012), for the `instructo
 **Acceptance criteria**
 - [ ] An instructor can delete a course only if it was never published. It asks for confirmation.
 - [ ] Delete is a soft delete (`deleted_at`); a deleted course is gone from every list and cannot be opened.
+
+## Subjects in a course (REQ-INS-090)
+
+`approved` together with REQ-API-090 to 092, REQ-ADM-090 and REQ-STU-090. Details: [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md).
+
+### REQ-INS-090: Subjects in the course builder
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("course name is Dhakil-2027 for example and all subject will be under this like, arabic, bangla, ict etc"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+A course, for example "Dakhil-2027", holds subjects, for example Arabic, Bangla and ICT. A subject holds sections, and a section holds lessons.
+
+**Acceptance criteria**
+- [ ] The course page lists the subjects of the course in order, each with its number of sections and lessons. Opening a subject shows its sections and lessons, with everything REQ-INS-011 and 012 allow.
+- [ ] Add, rename and delete a subject (name 1 to 100 characters). Two subjects of one course cannot have the same name. Deleting a subject that has sections asks for confirmation, names how many lessons go with it, and deletes them too. The last subject of a course cannot be deleted.
+- [ ] Change the order of subjects by drag-and-drop, and with up/down buttons.
+- [ ] A section can be moved to another subject of the same course, and a lesson to a section of any subject of the same course.
+- [ ] At most 20 subjects per course *(setting)*.
+- [ ] A new course starts with one subject, named by the instructor in the "New course" form.
+- [ ] A course can be submitted for review (REQ-INS-013) when at least one subject has a lesson and every lesson has a video. Subjects without lessons are allowed, so all subjects can be listed from the first day.
+- [ ] The rules for a course in review or published (REQ-INS-013) count for subjects as well.
 
 ## Portal redesign (REQ-INS-015)
 

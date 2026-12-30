@@ -68,7 +68,7 @@ REQ-LND-001 to 007 are one-line `draft` items copied from the plan doc. **A draf
 - **Source:** owner, 2026-12-24; [docs/features/0006-landing-management.md](../features/0006-landing-management.md)
 
 **Acceptance criteria**
-- [ ] Title, summary, description, instructor name, and the section and lesson titles in order.
+- [ ] Title, summary, description, instructor name, and the subjects in order, each with its section and lesson titles (REQ-API-092). A course with one subject shows its sections directly.
 - [ ] No video, no lesson notes, and a clear message that lessons open after enrollment. The enroll button leads to the Student portal.
 - [ ] The price is added with payments (feature 0007).
 - [ ] A course that is not published answers with a "not found" page.

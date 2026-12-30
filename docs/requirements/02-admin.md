@@ -192,6 +192,20 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 - [ ] Every button asks for confirmation. Each action is in the audit log with the admin, the course and the reason.
 - [ ] Students see a published course as described in REQ-STU-012 to 014 (Phase 4).
 
+## Subjects in a course (REQ-ADM-090)
+
+`approved` together with REQ-API-090 to 092, REQ-INS-090 and REQ-STU-090. Details: [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md).
+
+### REQ-ADM-090: Subjects in the course review
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("course name is Dhakil-2027 for example and all subject will be under this like, arabic, bangla, ict etc"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+**Acceptance criteria**
+- [ ] The course page of REQ-ADM-021 lists the subjects in order with their number of sections and lessons, and opens one subject at a time with its sections, lessons and video preview.
+- [ ] The course list also shows the number of subjects.
+- [ ] Approve, send back, unpublish, price, payment and enrollment stay for the whole course. There is no price and no access for a single subject.
+
 ## Landing page management (REQ-ADM-030 to 032)
 
 Details: [docs/features/0006-landing-management.md](../features/0006-landing-management.md). API rules: REQ-API-031.
