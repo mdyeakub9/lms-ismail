@@ -219,7 +219,7 @@ A course, for example "Dakhil-2027", holds subjects, for example Arabic, Bangla 
 - [ ] Admin and Super Admin publish a draft or unpublished course when at least one subject has a lesson and every lesson has a video. Otherwise the page lists what is missing. Subjects without lessons are allowed.
 - [ ] Unpublish needs a reason (up to 500 characters). A course that was never published can be deleted (soft delete).
 - [ ] Each of these asks for confirmation and is in the audit log with the admin and the course.
-- [ ] There is no review step any more: what an instructor adds to a published course is live at once, and is in the audit log.
+- [ ] There is no review step any more, so no page counts or lists courses waiting for review (this also ends that part of the dashboard): what an instructor adds to a published course is live at once, and is in the audit log.
 
 ### REQ-ADM-092: Invite instructors to a subject
 
@@ -355,7 +355,7 @@ All Admin portal screens use the look of REQ-GLB-010. Every rule in REQ-ADM-012 
 **Acceptance criteria**
 - [ ] Light side menu with an icon for each page, and the person's name, role and "Log out" at the bottom.
 - [ ] Log in, 2FA and password pages show the form beside an illustration; on a phone the form comes first.
-- [ ] Dashboard: the total and a bar by status for students and for instructors, each status linking to the filtered list; the course numbers of REQ-ADM-021; and shortcuts to add a student, import from CSV and open the courses.
+- [ ] Dashboard: the total and a bar by status for students and for instructors, each status linking to the filtered list; the course numbers of REQ-ADM-021; and shortcuts to add a student, import from CSV and review courses.
 - [ ] Student, instructor and admin lists show initials with name and email together, and the status filter as tabs.
 - [ ] The course page shows the lesson and its video beside the lesson list.
 - [ ] Every action that asks for confirmation or a reason today still does.
