@@ -49,6 +49,31 @@ REQ-STU-001 to 009 are one-line `draft` items copied from the plan doc. **A draf
 - **Status:** draft
 - **Source:** plan doc, 2026-12-18
 
+## Dakhil registration (REQ-STU-080 to 081)
+
+REQ-STU-080 is `approved` together with REQ-API-080, 081 and 083; REQ-STU-081 waits for the owner. Details: [docs/features/0018-dakhil-registration.md](../features/0018-dakhil-registration.md).
+
+### REQ-STU-080: Buy the registration, a course, or both
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("dhakil registration service", "kew chaile duita eksathew nite pare")
+
+**Acceptance criteria**
+- [ ] While the service is open, the student finds the Dakhil registration with its description and price, and can buy it alone or together with one published course that has a price.
+- [ ] The payment page of a course offers to add the registration, unless the service is closed or the student already has it.
+- [ ] Before paying, the page shows each part with its price, the total, the payment methods with their instructions (for example the bKash number) and the field for the transaction ID. It follows REQ-STU-040 in everything else.
+- [ ] After sending, the page says that the payment is waiting for a check and names what the student gets once it is accepted.
+- [ ] The student sees the status of their registration: payment being checked, in progress, done, or cancelled.
+- [ ] "My payments" shows what each payment was for.
+
+### REQ-STU-081: Fill in the registration details
+
+- **Status:** draft (waiting for owner: which details are asked)
+- **Source:** owner, 2026-12-30 ("dhakil registration service", "kew chaile duita eksathew nite pare")
+
+**Acceptance criteria**
+- [ ] The student fills in the details of REQ-API-082 before paying, and can read them later.
+
 ## Phase 4: Student portal (REQ-STU-010 to 015)
 
 All of these are `approved` together. Details and choices: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). The API rules for them are REQ-API-023 to 026 in [05-api.md](05-api.md). The portal only hides what the API already refuses; every rule is checked on the server.
