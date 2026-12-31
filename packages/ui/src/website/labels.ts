@@ -21,6 +21,8 @@ export const websiteLabels = {
   close: "Close",
   photoOf: "Darul Uloom Deoband, with its white domes above the gardens",
   photos: "Photos:",
+  quickLinks: "Next steps",
+  plus: "and",
   /** Texts inside the small pictures of the Student portal. Examples, hidden from screen readers. */
   picture: {
     course: "Mathematics",

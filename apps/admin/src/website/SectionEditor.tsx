@@ -4,8 +4,10 @@ import {
   COURSE_COUNTS,
   FEATURE_ICONS,
   MAX_ITEMS,
+  PATTERNS,
   THEMES,
   TOUR_PICTURES,
+  WEBSITE_PHOTOS,
   WEBSITE_TEXT_LIMITS as L,
   YouTubeVideoIdSchema,
   type WebsiteContent,
@@ -89,6 +91,8 @@ export function SiteEditor({ part, content, onChange }: ContentProps & { part: S
 
 const backgrounds = BACKGROUNDS.map((value) => ({ value, label: t.backgrounds[value] }));
 const pictures = TOUR_PICTURES.map((value) => ({ value, label: t.pictures[value] }));
+const patterns = PATTERNS.map((value) => ({ value, label: t.patterns[value] }));
+const photos = WEBSITE_PHOTOS.map((value) => ({ value, label: t.photos[value] }));
 const icons = FEATURE_ICONS.map((value) => ({ value, label: t.icons[value] }));
 
 /** The API keeps only the video ID; the admin sees a link again. */
@@ -109,8 +113,52 @@ function OwnFields({ section, onSection, content, onChange }: ContentProps & { s
             options={BANNER_LAYOUTS.map((value) => ({ value, label: t.layouts[value] }))}
             onChange={(layout) => onSection({ ...section, layout })}
           />
+          {section.layout === "arches"
+            ? section.photos.map((photo, i) => (
+                <Select
+                  key={i}
+                  label={t.archPhoto(i + 1)}
+                  value={photo}
+                  options={photos}
+                  onChange={(chosen) => {
+                    const [left, middle, right] = section.photos;
+                    onSection({ ...section, photos: [i === 0 ? chosen : left, i === 1 ? chosen : middle, i === 2 ? chosen : right] });
+                  }}
+                />
+              ))
+            : null}
           <ButtonFields title={t.firstButton} value={section.button} onChange={(button) => onSection({ ...section, button })} />
           <ButtonFields title={t.secondButton} value={section.secondButton} onChange={(secondButton) => onSection({ ...section, secondButton })} />
+        </>
+      );
+    case "services":
+      return (
+        <>
+          <Text label={f.text} value={section.text} max={L.subtitle} onChange={(text) => onSection({ ...section, text })} />
+          <Items
+            items={section.items}
+            max={MAX_ITEMS.services}
+            name={t.items.services}
+            empty={{ photo: "books" as const, label: "", title: "", text: "", points: "", button: { label: "", target: "register" as const } }}
+            onChange={(items) => onSection({ ...section, items })}
+          >
+            {(item, set) => (
+              <>
+                <Select label={f.photo} value={item.photo} options={photos} onChange={(photo) => set({ ...item, photo })} />
+                <Text label={f.badge} value={item.label} max={L.badge} hint={t.badgeHint} onChange={(label) => set({ ...item, label })} />
+                <Text label={f.title} required value={item.title} max={L.itemTitle} onChange={(title) => set({ ...item, title })} />
+                <LongText label={f.text} rows={2} value={item.text} max={L.itemText} onChange={(text) => set({ ...item, text: text.replace(/\n/g, " ") })} />
+                <LongText label={f.points} rows={3} value={item.points} max={L.points} onChange={(points) => set({ ...item, points })} />
+                <ButtonFields title={t.button} value={item.button} onChange={(button) => set({ ...item, button })} />
+              </>
+            )}
+          </Items>
+          <fieldset className="group">
+            <legend>{t.together}</legend>
+            <Text label={f.title} value={section.together.title} max={L.itemTitle} hint={t.togetherHint} onChange={(title) => onSection({ ...section, together: { ...section.together, title } })} />
+            <LongText label={f.text} rows={2} value={section.together.text} max={L.itemText} onChange={(text) => onSection({ ...section, together: { ...section.together, text: text.replace(/\n/g, " ") } })} />
+            <ButtonFields title={t.button} value={section.together.button} onChange={(button) => onSection({ ...section, together: { ...section.together, button } })} />
+          </fieldset>
         </>
       );
     case "subjects":
@@ -254,6 +302,7 @@ function OwnFields({ section, onSection, content, onChange }: ContentProps & { s
       return (
         <>
           <Text label={f.text} value={section.text} max={L.subtitle} onChange={(text) => onSection({ ...section, text })} />
+          <Select label={f.photo} value={section.photo} options={[{ value: "none" as const, label: t.noPhoto }, ...photos]} onChange={(photo) => onSection({ ...section, photo })} />
           <ButtonFields title={t.button} value={section.button} onChange={(button) => onSection({ ...section, button })} />
         </>
       );
@@ -268,7 +317,10 @@ export function SectionEditor(props: ContentProps & { section: WebsiteSection; o
       <OwnFields {...props} />
       {/* The photo is the background of a banner with a photo. */}
       {section.type === "banner" && section.layout === "photo" ? null : (
-        <Choice label={t.background} value={section.background} options={backgrounds} onChange={(background) => onSection({ ...section, background })} />
+        <>
+          <Choice label={t.background} value={section.background} options={backgrounds} onChange={(background) => onSection({ ...section, background })} />
+          <Select label={t.pattern} value={section.pattern} options={patterns} onChange={(pattern) => onSection({ ...section, pattern })} />
+        </>
       )}
     </>
   );

@@ -101,11 +101,17 @@ describe("website texts (REQ-ADM-030, REQ-API-031, 032)", () => {
 
 describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
   const faq = (id: string, answer = "Yes."): WebsiteSection => ({
-    id, type: "faq", hidden: false, background: "light", title: "Questions", items: [{ question: "Is it easy?", answer }],
+    id, type: "faq", hidden: false, background: "light", pattern: "none", title: "Questions", items: [{ question: "Is it easy?", answer }],
   });
-  const base = { hidden: false, background: "white", title: "Title", text: "" };
+  const base = { hidden: false, background: "white", pattern: "none", title: "Title", text: "" };
   const SUBJECTS = { ...base, id: "s", type: "subjects", items: [{ title: "Science", subjects: "Physics\nChemistry" }] };
   const TOUR = { ...base, id: "t", type: "tour", items: [{ picture: "lesson", title: "Lessons", text: "" }] };
+  const button = { label: "Start", target: "register" };
+  const SERVICE = { photo: "pen", label: "", title: "Dakhil registration", text: "", points: "One\nTwo", button };
+  const SERVICES = {
+    ...base, id: "o", type: "services", pattern: "arches", items: [SERVICE],
+    together: { title: "Both", text: "", button: { label: "Go", target: "services" } },
+  };
   const put = async (sections: unknown[]) =>
     (await admin()).put("/admin/website/draft", { version: 0, content: { ...TEXT, sections } });
 
@@ -119,7 +125,7 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
   });
 
   it("not allowed: unknown types or fields, repeats, typed-in addresses and too much text", async () => {
-    const cta = { id: "c", type: "cta", hidden: false, background: "dark", title: "Start", text: "" };
+    const cta = { id: "c", type: "cta", hidden: false, background: "dark", pattern: "stars", title: "Start", text: "", photo: "iwan" };
     const bad: unknown[][] = [
       [{ ...faq("a"), type: "html" }],
       [{ ...faq("a"), html: "<script>" }],
@@ -130,6 +136,13 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
       [{ ...SUBJECTS, items: Array(5).fill(SUBJECTS.items[0]) }],
       [{ ...SUBJECTS, items: [{ title: "Science", subjects: "x".repeat(801) }] }],
       [{ ...cta, button: { label: "Go", target: "https://example.com" } }],
+      [{ ...faq("a"), pattern: "https://example.com/a.svg" }],
+      [{ ...cta, button, photo: "../secret.jpg" }],
+      [{ ...TEXT.sections[0], photos: ["quran", "pen"] }],
+      [SERVICES, { ...SERVICES, id: "o2" }],
+      [{ ...SERVICES, items: [{ ...SERVICE, photo: "https://example.com/a.jpg" }] }],
+      [{ ...SERVICES, items: [{ ...SERVICE, price: 500 }] }],
+      [{ ...SERVICES, items: Array(5).fill(SERVICE) }],
       Array.from({ length: 21 }, (_, i) => faq(`f${i}`)),
       Array.from({ length: 4 }, (_, i) => ({ ...faq(`f${i}`), items: Array(12).fill({ question: "Q", answer: "x".repeat(900) }) })),
     ];
@@ -142,6 +155,29 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
     expect((await put([SUBJECTS, TOUR])).status).toBe(200);
     expect((await api.post("/admin/website/publish", { version: 1 })).status).toBe(200);
     expect((await visitor("/public/website")).body.content.sections).toEqual([SUBJECTS, TOUR]);
+  });
+
+  it("publishes services with their photos and pattern (REQ-API-036)", async () => {
+    const api = await admin();
+    expect((await put([SERVICES])).status).toBe(200);
+    expect((await api.post("/admin/website/publish", { version: 1 })).status).toBe(200);
+    expect((await visitor("/public/website")).body.content.sections).toEqual([SERVICES]);
+  });
+
+  it("keeps texts stored before there were patterns and photos to choose (REQ-API-036)", async () => {
+    const without = (section: object, ...fields: string[]) => Object.fromEntries(Object.entries(section).filter(([field]) => !fields.includes(field)));
+    const [banner, cta] = [TEXT.sections.find((s) => s.type === "banner"), TEXT.sections.find((s) => s.type === "cta")];
+    const old = {
+      ...TEXT,
+      sections: [{ ...without(banner ?? {}, "pattern", "photos"), layout: "photo" }, without(faq("a"), "pattern"), without(cta ?? {}, "pattern", "photo")],
+    };
+    await t.db.websiteContent.create({
+      data: { key: "landing", draft: old, published: old, version: 1, publishedVersion: 1, updatedAt: new Date(), publishedAt: new Date() },
+    });
+    const { sections } = (await visitor("/public/website")).body.content;
+    expect(sections[0]).toMatchObject({ layout: "photo", pattern: "none" });
+    expect(sections[1]).toEqual(faq("a"));
+    expect(sections[2]).toEqual({ ...cta, pattern: "none", photo: "none" });
   });
 
   it("reads a banner stored when it had a drawing (REQ-API-034)", async () => {
@@ -178,7 +214,7 @@ describe("review videos (REQ-ADM-034, REQ-API-035)", () => {
   const picture = (id: string, area = "public") => `/${area}/website/videos/${id}/picture`;
   const videos = (video: string, hidden = false) => ({
     ...TEXT,
-    sections: [{ id: "v", type: "videos", hidden, background: "white", title: "Reviews", text: "", items: [{ video, name: "Karim", detail: "" }] }],
+    sections: [{ id: "v", type: "videos", hidden, background: "white", pattern: "none", title: "Reviews", text: "", items: [{ video, name: "Karim", detail: "" }] }],
   });
   const youtube = () => {
     const fake = vi.fn(async (_url: string) => new Response(JPEG));

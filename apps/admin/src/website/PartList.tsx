@@ -6,6 +6,7 @@ import { SITE_PARTS, moveTo, type SitePart } from "./model.js";
 
 export const SECTION_ICONS: Record<SectionType, IconName> = {
   banner: "home",
+  services: "star",
   subjects: "check",
   courses: "book",
   tour: "eye",
@@ -13,7 +14,7 @@ export const SECTION_ICONS: Record<SectionType, IconName> = {
   about: "info",
   contact: "phone",
   text: "log",
-  features: "star",
+  features: "check",
   steps: "steps",
   stats: "chart",
   testimonials: "chat",

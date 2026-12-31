@@ -3,6 +3,8 @@ import type {
   ButtonTarget,
   CourseStatus,
   BannerLayout,
+  Pattern,
+  WebsitePhoto,
   FeatureIcon,
   ImportRowError,
   PaymentStatus,
@@ -488,7 +490,8 @@ export const websiteText = {
 
   siteParts: { colours: "Colours", header: "Name and menu", footer: "Footer", info: "About and contact", search: "Search engines" },
   types: {
-    banner: { name: "Top banner", help: "Headline, buttons and the photo" },
+    banner: { name: "Top banner", help: "Headline, buttons and photos" },
+    services: { name: "Services", help: "Up to 4 services, and taking them together" },
     subjects: { name: "Subjects", help: "Up to 4 groups of subjects" },
     courses: { name: "Courses", help: "The newest published courses" },
     tour: { name: "Look inside", help: "Up to 4 pictures of the Student portal" },
@@ -504,11 +507,12 @@ export const websiteText = {
     faq: { name: "Questions and answers", help: "Up to 12 common questions" },
     cta: { name: "Call to action", help: "A short text and one button" },
   } satisfies Record<SectionType, { name: string; help: string }>,
-  items: { subjects: "Group", tour: "Picture", features: "Advantage", steps: "Step", stats: "Number", testimonials: "Opinion", videos: "Video", faq: "Question" },
+  items: { services: "Service", subjects: "Group", tour: "Picture", features: "Advantage", steps: "Step", stats: "Number", testimonials: "Opinion", videos: "Video", faq: "Question" },
   addItem: (name: string) => `Add: ${name.toLowerCase()}`,
   itemsFull: (n: number) => `This section can have up to ${n}.`,
   emptySection: {
     banner: "",
+    services: "Add a service. Visitors do not see this section without one.",
     subjects: "Add a group of subjects. Visitors do not see this section without one.",
     courses: "No published course yet. Visitors do not see this section until there is one.",
     tour: "Add a picture. Visitors do not see this section without one.",
@@ -528,15 +532,25 @@ export const websiteText = {
   background: "Background",
   backgrounds: { white: "White", light: "Light", dark: "Dark" } satisfies Record<Background, string>,
   layout: "Layout",
-  layouts: { photo: "With photo", centred: "Centred" } satisfies Record<BannerLayout, string>,
+  layouts: { arches: "Photos in arches", photo: "Wide photo", centred: "Centred" } satisfies Record<BannerLayout, string>,
   pictures: { lesson: "Lesson page", progress: "Progress", payment: "Payment", phone: "Phone" } satisfies Record<TourPicture, string>,
+  archPhoto: (n: number) => `Photo in arch ${n}`,
+  photos: {
+    deoband: "Darul Uloom Deoband", quran: "Open Quran", pen: "Pen and notebooks", books: "Stack of books", library: "Library",
+    courtyard: "Madrasa courtyard", tiles: "Blue tiles", iwan: "Mosque portal", gate: "White domes",
+  } satisfies Record<WebsitePhoto, string>,
+  noPhoto: "No photo",
+  pattern: "Islamic pattern",
+  patterns: { none: "None", stars: "Stars", rosettes: "Rosettes", petals: "Petals", arches: "Arches" } satisfies Record<Pattern, string>,
+  together: "Taking them together",
+  togetherHint: "Leave empty to leave this part out.",
   badgeHint: "A few words above the title. May stay empty.",
   themes: { green: "Green", blue: "Blue", purple: "Purple", red: "Red", teal: "Teal" } satisfies Record<Theme, string>,
   icons: {
     book: "Book", video: "Video", clock: "Clock", star: "Star", shield: "Shield", chat: "Speech bubble", users: "People", award: "Medal",
   } satisfies Record<FeatureIcon, string>,
   targets: {
-    register: "Register", login: "Log in", courses: "Courses", notices: "Notices", about: "About", contact: "Contact",
+    register: "Register", login: "Log in", services: "Services on the home page", courses: "Courses", notices: "Notices", about: "About", contact: "Contact",
   } satisfies Record<ButtonTarget, string>,
   button: "Button",
   firstButton: "First button",
@@ -571,6 +585,8 @@ export const websiteText = {
     badge: "Small text above the title",
     subtitle: "Subtitle",
     subjects: "Subjects, one on each line",
+    points: "Points, one on each line",
+    photo: "Photo",
     picture: "Picture",
     text: "Text",
     label: "Label",
@@ -588,7 +604,7 @@ export const websiteText = {
 
 type FieldName =
   | Exclude<keyof WebsiteContent, "sections">
-  | "title" | "badge" | "subtitle" | "subjects" | "picture" | "text" | "label" | "icon" | "value" | "video" | "quote" | "name" | "detail" | "question" | "answer";
+  | "title" | "badge" | "subtitle" | "subjects" | "points" | "photo" | "picture" | "text" | "label" | "icon" | "value" | "video" | "quote" | "name" | "detail" | "question" | "answer";
 
 // Notices on the public website (REQ-ADM-031).
 export const noticeText = {
