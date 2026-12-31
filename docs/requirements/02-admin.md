@@ -302,6 +302,17 @@ Adds to the website builder of REQ-ADM-032.
 - [ ] The preview shows the picture of the video. Videos do not play in the preview.
 - [ ] A link that is not a YouTube video, or a video that is used in a lesson, is refused with a clear message.
 
+### REQ-ADM-035: Services, photos and patterns in the website builder
+
+- **Status:** approved
+- **Source:** owner, 2026-12-31; [docs/features/0021-services-and-patterns.md](../features/0021-services-and-patterns.md)
+
+**Acceptance criteria**
+- [ ] One more section type, once per page: services. It has a text, up to 4 services (photo, small text, title, text, points, button) and a part for taking them together (title, text, button) that is left out while its title is empty.
+- [ ] Photos are chosen from a fixed list: for a service, for each of the three arches of the banner, and for the call to action, which may have none.
+- [ ] The banner has a third layout, "photos in arches". Every section has a choice of pattern, or none.
+- [ ] A button can lead to the services on the home page.
+
 ## Payments (REQ-ADM-040 to 044)
 
 `approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md). This is the first part of REQ-ADM-005.

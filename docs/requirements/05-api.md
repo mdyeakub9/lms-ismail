@@ -440,6 +440,15 @@ Read-only endpoints under `/public`, no login needed.
 - [ ] Saving or publishing a draft with a video that is used in a lesson is refused (REQ-GLB-004).
 - [ ] The picture of a review video is loaded by the API as in REQ-API-027. Without a login it is answered only for a video in a visible section of the published page; Admin and Super Admin can also load it for a draft. Everything else answers "not found".
 
+### REQ-API-036: Services, photos and patterns in the website content
+
+- **Status:** approved
+- **Source:** owner, 2026-12-31; [docs/features/0021-services-and-patterns.md](../features/0021-services-and-patterns.md)
+
+**Acceptance criteria**
+- [ ] The website content accepts what REQ-ADM-035 describes. A photo or pattern that is not on the list, a second services section and unknown fields are refused.
+- [ ] Texts saved or published before this change are kept and look as before: no pattern, and no photo in the call to action.
+
 ## Phase 4: enrollment and student course access (REQ-API-023 to 026)
 
 All of these are `approved` together with REQ-STU-010 to 015 and REQ-ADM-024 to 025. Details and choices: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). Numbers marked *(setting)* can be changed through configuration.

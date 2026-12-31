@@ -154,3 +154,16 @@ For now the website addresses only students of the Dakhil exam 2027. Where this 
 - [ ] Before the click the page loads nothing from YouTube. The pictures come from our own origin. This is the only exception to "no cookies" in REQ-LND-015, and only for a visitor who plays a video.
 - [ ] The Content-Security-Policy allows frames only from `https://www.youtube-nocookie.com`. Nothing else in the security headers changes.
 - [ ] The section is left out while it has no video. The ready-made page (REQ-LND-017) has the section without videos.
+
+### REQ-LND-019: Our services, real photos and Islamic patterns
+
+- **Status:** approved
+- **Source:** owner, 2026-12-31; [docs/features/0021-services-and-patterns.md](../features/0021-services-and-patterns.md)
+
+**Acceptance criteria**
+- [ ] The ready-made page (REQ-LND-017) opens with a banner that names the Dakhil registration and the Dakhil-2027 course, beside three real photos in the shape of an arch. This replaces the full-width photo there; that layout can still be chosen.
+- [ ] The section after it shows the services: the Dakhil registration and the Dakhil-2027 course as cards with a photo, a text, points and a button, and a part for taking both together.
+- [ ] A section can have a geometric Islamic pattern in its background: stars, rosettes, petals or arches, in the colours of the theme. The ready-made page uses all four. Patterns are decoration: hidden from screen readers, and text on them keeps a contrast of at least 4.5 to 1.
+- [ ] The call to action can have a photo. All photos are real. The photographers are named on the page where the licence asks for it.
+- [ ] On a phone the buttons of the banner stay at the bottom of the screen once the banner is scrolled away.
+- [ ] The page shows no price, payment number, number of students, result or opinion that the owner has not given.
