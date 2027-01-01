@@ -195,6 +195,14 @@ export interface CourseInstructor {
   name: string;
 }
 
+/**
+ * The instructors of a course in one short line (REQ-STU-090, REQ-LND-009):
+ * all names, or the first two and how many more there are.
+ */
+export function shortNames(names: readonly string[], more: (n: number) => string): string {
+  return names.length > 2 ? `${names.slice(0, 2).join(", ")} ${more(names.length - 2)}` : names.join(", ");
+}
+
 /** One subject with its content: for its own instructors and for admins. */
 export interface SubjectDetail {
   id: string;

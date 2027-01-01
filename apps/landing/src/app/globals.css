@@ -14,7 +14,9 @@
 .syllabus summary:focus-visible { outline-offset: -3px; }
 .syllabus li { display: flex; gap: 12px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); }
 .syllabus li .icon { color: var(--brand); }
-.syllabus > p { padding: 14px 20px; }
+.syllabus summary > :first-child > .small { display: block; }
+.syllabus h3 { padding: 16px 20px 10px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+.syllabus p { padding: 14px 20px; }
 @media (max-width: 820px) {
   .course-page { grid-template-columns: minmax(0, 1fr); }
   .enroll { position: static; }

@@ -5,7 +5,7 @@ import { match, useLocation } from "./lib/router.js";
 import { useSession } from "./lib/session.js";
 import { AccountPage } from "./pages/AccountPage.js";
 import { AuditLogPage } from "./pages/AuditLogPage.js";
-import { CourseReviewPage } from "./pages/CourseReviewPage.js";
+import { CoursePage } from "./pages/CoursePage.js";
 import { CoursesPage } from "./pages/CoursesPage.js";
 import { DashboardPage } from "./pages/DashboardPage.js";
 import { ImportPage } from "./pages/ImportPage.js";
@@ -15,12 +15,13 @@ import { ForgotPasswordPage, TokenPasswordPage } from "./pages/PasswordPages.js"
 import { PaymentDetailPage } from "./pages/PaymentDetailPage.js";
 import { PaymentMethodsPage } from "./pages/PaymentMethodsPage.js";
 import { PaymentsPage } from "./pages/PaymentsPage.js";
+import { SubjectPage } from "./pages/SubjectPage.js";
 import { UserDetailPage } from "./pages/UserDetailPage.js";
 import { UsersPage } from "./pages/UsersPage.js";
 import { WebsitePage } from "./pages/WebsitePage.js";
 import { isRolePage } from "./pages/roles.js";
 
-// Admin portal (REQ-ADM-012 to 023, 030, 031, 040 to 044). The pages only hide what the API already
+// Admin portal (REQ-ADM-012 to 023, 030, 031, 040 to 044, 090 to 092). The pages only hide what the API already
 // refuses; every rule is checked on the server.
 export function App() {
   const { state } = useSession();
@@ -47,7 +48,11 @@ function route(path: string, superAdmin: boolean) {
   if (path === "/audit-log" && superAdmin) return <AuditLogPage />;
   if (path === "/courses") return <CoursesPage />;
   const course = match("/courses/:id", path);
-  if (course?.id && UuidSchema.safeParse(course.id).success) return <CourseReviewPage key={course.id} id={course.id} />;
+  if (course?.id && UuidSchema.safeParse(course.id).success) return <CoursePage key={course.id} id={course.id} />;
+  const subject = match("/courses/:id/subjects/:subjectId", path);
+  if (subject?.id && subject.subjectId && UuidSchema.safeParse(subject.id).success && UuidSchema.safeParse(subject.subjectId).success) {
+    return <SubjectPage key={subject.subjectId} courseId={subject.id} id={subject.subjectId} />;
+  }
   if (path === "/payments") return <PaymentsPage />;
   if (path === "/payments/methods") return <PaymentMethodsPage canEdit={superAdmin} />;
   const payment = match("/payments/:id", path);

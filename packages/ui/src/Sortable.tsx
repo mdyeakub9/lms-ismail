@@ -1,7 +1,7 @@
-import { Icon, IconButton } from "@lms/ui";
 import { useState, type DragEvent, type ReactNode } from "react";
-import { text } from "../lib/messages.js";
-import { moveItem } from "../lib/order.js";
+import { IconButton } from "./Button.js";
+import { Icon } from "./Icon.js";
+import { moveItem } from "./order.js";
 
 /** What a row shows to move it: the drag handle and the up/down buttons. Null while the order is locked. */
 export interface MoveControls {
@@ -11,17 +11,19 @@ export interface MoveControls {
 
 /**
  * A list whose order can be changed by drag-and-drop or, for keyboard users,
- * with up/down buttons (REQ-INS-011). `onReorder` gets the complete new list
+ * with up/down buttons (REQ-INS-011, REQ-ADM-090). `onReorder` gets the complete new list
  * of IDs, which is what the API expects.
  */
 export function Sortable<T extends { id: string }>({
   items,
+  labels,
   disabled,
   onReorder,
   className,
   children,
 }: {
   items: readonly T[];
+  labels: { drag: string; up: string; down: string };
   disabled: boolean;
   onReorder: (ids: string[]) => void;
   className?: string;
@@ -52,7 +54,7 @@ export function Sortable<T extends { id: string }>({
           handle: (
             <span
               className="drag-handle"
-              title={text.course.dragHandle}
+              title={labels.drag}
               aria-hidden="true"
               onPointerDown={() => setArmed(index)}
               onPointerUp={() => setArmed(null)}
@@ -62,8 +64,8 @@ export function Sortable<T extends { id: string }>({
           ),
           buttons: (
             <>
-              <IconButton icon="up" label={text.course.moveUp} disabled={index === 0} onClick={() => reorder(index, index - 1)} />
-              <IconButton icon="down" label={text.course.moveDown} disabled={index === items.length - 1} onClick={() => reorder(index, index + 1)} />
+              <IconButton icon="up" label={labels.up} disabled={index === 0} onClick={() => reorder(index, index - 1)} />
+              <IconButton icon="down" label={labels.down} disabled={index === items.length - 1} onClick={() => reorder(index, index + 1)} />
             </>
           ),
         };

@@ -9,7 +9,7 @@ import { CoursesPage } from "./pages/CoursesPage.js";
 import { LoginPage } from "./pages/LoginPage.js";
 import { ForgotPasswordPage, TokenPasswordPage } from "./pages/PasswordPages.js";
 
-// Instructor portal (REQ-INS-008 to 015). The pages only hide what the API
+// Instructor portal (REQ-INS-008 to 015, 090, 091). The pages only hide what the API
 // already refuses; every rule is checked on the server.
 export function App() {
   const { state } = useSession();

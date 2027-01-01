@@ -21,7 +21,7 @@ export function DashboardPage() {
         <PeoplePanel title={text.nav.instructors} href="/instructors" counts={data?.instructors} />
       </div>
       <div className="dash-row">
-        <Total group={courseText.dashboardTitle} label={courseText.dashboardInReview} value={show(data?.courses.inReview)} href="/courses?status=IN_REVIEW" />
+        <Total group={courseText.dashboardTitle} label={courseText.dashboardDraft} value={show(data?.courses.draft)} href="/courses?status=DRAFT" />
         <Total group={courseText.dashboardTitle} label={courseText.dashboardPublished} value={show(data?.courses.published)} href="/courses?status=PUBLISHED" />
       </div>
       <div className="dash-row">
@@ -32,7 +32,7 @@ export function DashboardPage() {
       <div className="dash-row">
         <Shortcut icon="plus" title={t.addStudent} help={t.addStudentHelp} href="/students?add=1" />
         <Shortcut icon="upload" title={t.import} help={t.importHelp} href="/students/import" />
-        <Shortcut icon="book" title={t.reviewCourses} help={t.reviewCoursesHelp} href="/courses" />
+        <Shortcut icon="book" title={t.manageCourses} help={t.manageCoursesHelp} href="/courses" />
       </div>
     </>
   );

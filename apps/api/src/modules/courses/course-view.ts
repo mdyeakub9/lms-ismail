@@ -115,7 +115,7 @@ export async function lockCourse(tx: Tx, courseId: string, now: Date): Promise<v
  * the same IDs, each once.
  */
 export function assertReorder(current: string[], seen: string[], wanted: string[]): void {
-  if (current.length !== seen.length || current.some((id, i) => id !== seen[i])) throw conflict("changed_meanwhile");
+  if (current.length !== seen.length || current.some((id, i) => id !== seen.at(i))) throw conflict("changed_meanwhile");
   const set = new Set(wanted);
   if (set.size !== wanted.length || set.size !== current.length || !current.every((id) => set.has(id))) {
     throw new HttpError(400, "invalid_order");

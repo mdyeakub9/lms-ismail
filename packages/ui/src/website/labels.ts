@@ -12,6 +12,7 @@ export const websiteLabels = {
   allNotices: "See all notices",
   readMore: "Read more",
   by: (name: string) => `By ${name}`,
+  moreNames: (n: number) => `and ${n} more`,
   lessons: (n: number) => (n === 1 ? "1 lesson" : `${n} lessons`),
   email: "Email",
   phone: "Phone",
