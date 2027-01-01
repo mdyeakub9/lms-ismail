@@ -10,11 +10,11 @@ export function Layout({ children }: { children: ReactNode }) {
   const me = useMe();
   const { logout } = useSession();
   const { path } = useLocation();
-  const links: { href: string; label: string; icon: IconName }[] = [
-    { href: "/", label: t.myCourses, icon: "book" },
-    { href: "/catalog", label: t.catalog, icon: "search" },
-    { href: "/payments", label: t.payments, icon: "wallet" },
-    { href: "/account", label: t.account, icon: "user" },
+  const links: { href: string; label: string; short: string; icon: IconName }[] = [
+    { href: "/", label: t.myCourses, short: t.tabHome, icon: "book" },
+    { href: "/catalog", label: t.catalog, short: t.tabCatalog, icon: "search" },
+    { href: "/payments", label: t.payments, short: t.tabPayments, icon: "wallet" },
+    { href: "/account", label: t.account, short: t.tabAccount, icon: "user" },
   ];
 
   return (
@@ -27,6 +27,7 @@ export function Layout({ children }: { children: ReactNode }) {
       role={t.role}
       logoutLabel={t.logout}
       onLogout={() => void logout()}
+      tabBar
     >
       {children}
     </AppShell>

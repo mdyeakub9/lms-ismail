@@ -4,6 +4,7 @@ import type {
   AuditLogQuery,
   AuditPerson,
   CreateUserRequest,
+  DashboardDay,
   DashboardResponse,
   ImportErrorResponse,
   ImportResponse,
@@ -12,15 +13,16 @@ import type {
   ManagedUser,
   Page,
 } from "@lms/shared";
-import { AUDIT_PAGE_SIZE } from "@lms/shared";
+import { AUDIT_PAGE_SIZE, DASHBOARD_TREND_DAYS } from "@lms/shared";
 import { HttpError } from "../../lib/errors.js";
+import { beforeLastDays, dayFormatter, lastDays } from "../../lib/local-days.js";
 import { HOUR, MINUTE } from "../../lib/rate-limit.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { Role } from "../../generated/prisma/enums.js";
 import { writeAudit } from "../audit/index.js";
 import { courseCounts } from "../courses/index.js";
-import { paymentTotals } from "../payments/index.js";
+import { incomeByDay, paymentTotals } from "../payments/index.js";
 import { sendInvitation, type AuthContext, type AuthInfo } from "../auth/index.js";
 import { parseStudentCsv } from "./csv.js";
 
@@ -103,7 +105,7 @@ async function loadManageable(ctx: AuthContext, actor: AuthInfo, id: string): Pr
 export async function dashboard(ctx: AuthContext): Promise<DashboardResponse> {
   const count = (role: Role, status: AccountStatus) =>
     ctx.db.user.count({ where: { role, deletedAt: null, ...statusWhere(status) } });
-  const [sa, sb, si, ia, ib, ii, courses, payments] = await Promise.all([
+  const [sa, sb, si, ia, ib, ii, courses, payments, trend] = await Promise.all([
     count("STUDENT", "active"),
     count("STUDENT", "blocked"),
     count("STUDENT", "invited"),
@@ -112,13 +114,38 @@ export async function dashboard(ctx: AuthContext): Promise<DashboardResponse> {
     count("INSTRUCTOR", "invited"),
     courseCounts(ctx.db),
     paymentTotals(ctx),
+    dashboardTrend(ctx),
   ]);
   return {
     students: { active: sa, blocked: sb, invited: si },
     instructors: { active: ia, blocked: ib, invited: ii },
     courses,
     payments,
+    trend,
   };
+}
+
+/** Income and new student accounts of each of the last 30 days, in the site's time zone (REQ-API-028). */
+async function dashboardTrend(ctx: AuthContext): Promise<DashboardDay[]> {
+  const now = ctx.now();
+  const [income, students] = await Promise.all([
+    incomeByDay(ctx, DASHBOARD_TREND_DAYS),
+    ctx.db.user.findMany({
+      where: { role: "STUDENT", deletedAt: null, createdAt: { gte: beforeLastDays(now, DASHBOARD_TREND_DAYS) } },
+      select: { createdAt: true },
+    }),
+  ]);
+  const dayOf = dayFormatter(ctx.env.PAYMENT_TIME_ZONE);
+  const created = new Map<string, number>();
+  for (const { createdAt } of students) {
+    const day = dayOf(createdAt);
+    created.set(day, (created.get(day) ?? 0) + 1);
+  }
+  return lastDays(now, ctx.env.PAYMENT_TIME_ZONE, DASHBOARD_TREND_DAYS).map((date) => ({
+    date,
+    incomeMinor: income.get(date) ?? 0,
+    newStudents: created.get(date) ?? 0,
+  }));
 }
 
 // ---------------------------------------------------------------- lists (REQ-ADM-015, 018)

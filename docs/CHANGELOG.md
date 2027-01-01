@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Requirements: two-factor authentication is optional for every role, in all portals; staff switch it on or off on their account page (REQ-GLB-SEC-004, REQ-ADM-012, REQ-INS-008, REQ-API-012, 015, 017); feature discussion 0022.
 - A course holds subjects, for example Dakhil-2027 with Arabic, Bangla and ICT. Admins create the course and its subjects, invite one or more instructors to each subject, and publish; the review step is gone. Instructors add sections, lessons and videos only in their own subjects. Students and visitors see the lessons by subject. Every course from before keeps its lessons, enrollments and payments, and gets one subject with its own title (REQ-API-090 to 093, REQ-ADM-090 to 092, REQ-INS-090, 091, REQ-STU-090).
 - Public website: course cards and the course page show the course's own cover picture, otherwise a photo; pictures are allowed only from the website itself and our own bucket (REQ-LND-070).
 - Portals: an admin uploads, changes and removes the cover picture of a course, with a preview; the Instructor and Student portals show it in place of the portal's photo (REQ-ADM-070, REQ-INS-070, REQ-STU-070).
@@ -16,12 +17,20 @@
 - Admin portal: every form and question opens in a modal and every result is a toast: people, course review, prices, enrollments, payments, payment methods, CSV import, login and password pages (REQ-GLB-011).
 - Instructor portal: new course, course details, sections, lessons, video preview and change password open in a modal; every question is a modal and every result a toast (REQ-GLB-011).
 - Student portal: change password, two-step login on and off and every question open in a modal; results of payments, lessons, login and registration are toasts (REQ-GLB-011).
+- Two-step login is optional for everyone: admins and instructors log in with their password, and switch two-step login on or off on their account page. Who has it on keeps it on (REQ-GLB-SEC-004, REQ-API-012, 015, 017, REQ-ADM-012, REQ-INS-008).
 - Requirements: lesson pictures and a clear difference between completed and open lessons (REQ-API-027, REQ-STU-016).
 - API: an enrolled student gets the picture of a lesson's video from the API itself; the video ID and YouTube's address stay hidden (REQ-API-027).
 - Student portal: new course and lesson pages with a picture for every lesson, a clear difference between completed and open lessons, progress in percent, and the video in the whole window. Course covers are photos (REQ-STU-016).
 - Login, register, two-step and password pages of all three portals have a new look: logo and form in one column, icons in the fields, and a photo of Darul Uloom Deoband in place of the drawing (REQ-GLB-010).
 - Requirements: the Instructor portal shows course photos in place of drawn covers, and the course page opens with them (REQ-INS-015).
 - Instructor portal: the course page opens with the cover photo, status, number of sections and lessons and the submit button; sections and lessons are one clear list. Course covers are photos (REQ-INS-015).
+- Requirements: a simple, modern look for the portals, a dashboard with a 30-day chart and what needs attention, and "continue lesson" on the student's home page (REQ-GLB-010, REQ-ADM-023, REQ-ADM-026, REQ-STU-017, REQ-API-028); feature discussion 0013.
+- New look for all three portals: Geist font, new green, grouped menu on a grey ground, the page as a white sheet, calmer cards, tables and buttons, Lucide icons (REQ-GLB-010).
+- Admin dashboard: key numbers, a 30-day chart of income and new students, what needs attention, recent payments and accounts by status (REQ-ADM-026, REQ-API-028).
+- Student portal: the home page opens with the next lesson to continue (REQ-STU-017).
+- Student portal on a phone works like an app: tab bar at the bottom, main button always in reach, the video stays in view on the lesson page, modals slide up from the bottom, and it can be put on the home screen (REQ-STU-018).
+- My account in all three portals: the person at the top, then one segment each for profile, security and devices (REQ-GLB-010).
+- Requirements: the Student portal works like an app on a phone (REQ-STU-018); feature discussion 0017.
 - Requirements: payments checked by hand detailed (REQ-API-040 to 045, REQ-ADM-040 to 044, REQ-STU-040 to 041); feature discussion 0007.
 - Phase 3 Instructor portal (REQ-INS-008 to 014): login with 2FA (first-time setup with QR code and recovery codes), forgot/reset/set/change password, logout and logout everywhere, 30-minute idle logout, access token in memory only; strict security headers (only the youtube-nocookie player may be framed); My courses list with status filter and pages; new course; course builder with sections and lessons, drag-and-drop and up/down ordering, moving lessons between sections, YouTube link check and preview; submit for review, cancel, review reasons, delete never-published courses. All screen text in one messages file (REQ-GLB-009).
 - Requirements: a course holds subjects, for example Dakhil-2027 with Arabic, Bangla and ICT. Admins create courses and subjects and invite one or more instructors to each subject; the review step ends (REQ-API-090 to 093, REQ-ADM-090 to 092, REQ-INS-090 to 091, REQ-STU-090; REQ-ADM-022, REQ-INS-013 and 014 dropped; REQ-GLB-004, REQ-GLB-SEC-005, REQ-LND-009 and 010, REQ-INS-010, 011 and 015, REQ-ADM-021 and 023, REQ-API-019 to 022 and 032 changed); feature discussion 0019.

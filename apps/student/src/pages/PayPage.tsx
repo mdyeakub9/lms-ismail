@@ -1,5 +1,5 @@
 import { formatMoney, type CoursePaymentInfo } from "@lms/shared";
-import { Alert, Card, Icon, PageHeader } from "@lms/ui";
+import { Alert, Card, Icon, PageHeader, Skeleton } from "@lms/ui";
 import { useState } from "react";
 import { PayForm } from "../components/PayForm.js";
 import { text } from "../lib/messages.js";
@@ -17,7 +17,7 @@ export function PayPage({ id }: { id: string }) {
   const { data: info, error, reload } = useLoad(`payment:${id}`, () => api.get<CoursePaymentInfo>(`/student/courses/${id}/payment`));
   const [adding, setAdding] = useState(query.get("registration") === "1");
 
-  if (!info) return error ? <Alert>{error}</Alert> : <p className="muted">{text.common.loading}</p>;
+  if (!info) return error ? <Alert>{error}</Alert> : <Skeleton label={text.common.loading} />;
   const { priceMinor, currency, registrationPriceMinor } = info;
   const extra = adding ? registrationPriceMinor : null;
 

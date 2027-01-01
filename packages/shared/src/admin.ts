@@ -162,6 +162,17 @@ export interface DashboardResponse {
   courses: { draft: number; published: number };
   /** REQ-API-045: amounts are in the smallest unit of `currency`. */
   payments: { pending: number; incomeThisMonthMinor: number; incomeTotalMinor: number; currency: string };
+  /** REQ-API-028: the last 30 calendar days, oldest first, ending today. */
+  trend: DashboardDay[];
+}
+
+export const DASHBOARD_TREND_DAYS = 30;
+
+export interface DashboardDay {
+  /** "2026-12-25", in the site's time zone. */
+  date: string;
+  incomeMinor: number;
+  newStudents: number;
 }
 
 export type ImportSkipReason = "exists" | "duplicate";

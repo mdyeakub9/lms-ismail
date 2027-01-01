@@ -115,7 +115,7 @@ describe("invitations (REQ-ADM-016, REQ-API-017)", () => {
     expect(await t.db.auditLog.count({ where: { action: "PASSWORD_SET", actorId: stored.id } })).toBe(1);
   });
 
-  it("instructor and admin invitations link to their own portals; staff still set up 2FA", async () => {
+  it("instructor and admin invitations link to their own portals; staff can log in without 2FA", async () => {
     const sup = await loggedIn(t, "SUPER_ADMIN");
     const instructor = uniqueEmail("teacher");
     const admin = uniqueEmail("admin");
@@ -126,8 +126,7 @@ describe("invitations (REQ-ADM-016, REQ-API-017)", () => {
 
     const token = tokenFromMail(t.mails, admin);
     expect((await request(t.app).post("/auth/password/set").send({ token, password: PASSWORD })).status).toBe(200);
-    const step1 = await login(admin, "admin");
-    expect(step1.body.status).toBe("two_factor_setup_required");
+    expect((await login(admin, "admin")).body.accessToken).toBeTruthy();
   });
 
   it("an email that already has an account is refused", async () => {
@@ -238,7 +237,11 @@ describe("lists, details and dashboard (REQ-ADM-014, 015, 018)", () => {
     const after = (await as(t, admin.token).get("/admin/dashboard")).body;
     expect(after.students.active).toBe(before.students.active + 1);
     expect(after.instructors.invited).toBe(before.instructors.invited + 1);
-    expect(Object.keys(after).sort()).toEqual(["courses", "instructors", "payments", "students"]);
+    expect(Object.keys(after).sort()).toEqual(["courses", "instructors", "payments", "students", "trend"]);
+    // REQ-API-028: 30 days, today last, numbers only.
+    expect(after.trend).toHaveLength(30);
+    expect(Object.keys(after.trend[29]).sort()).toEqual(["date", "incomeMinor", "newStudents"]);
+    expect(after.trend[29].newStudents).toBe(before.trend[29].newStudents + 1);
   });
 });
 

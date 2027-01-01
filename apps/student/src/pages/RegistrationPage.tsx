@@ -1,5 +1,5 @@
 import type { StudentRegistrationInfo } from "@lms/shared";
-import { Alert, Card, Icon, PageHeader } from "@lms/ui";
+import { Alert, Card, Icon, PageHeader, Skeleton } from "@lms/ui";
 import { PayForm } from "../components/PayForm.js";
 import { RegistrationBadge } from "../components/RegistrationCard.js";
 import { PlainText } from "../components/ui.js";
@@ -16,7 +16,7 @@ export function RegistrationPage() {
   const { api } = useSession();
   const { data: info, error, reload } = useLoad("registration", () => api.get<StudentRegistrationInfo>("/student/registration"));
 
-  if (!info) return error ? <Alert>{error}</Alert> : <p className="muted">{text.common.loading}</p>;
+  if (!info) return error ? <Alert>{error}</Alert> : <Skeleton label={text.common.loading} />;
   return (
     <>
       <PageHeader

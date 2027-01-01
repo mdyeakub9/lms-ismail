@@ -1,5 +1,5 @@
 import { shortNames, type StudentCourseDetail, type StudentSubject } from "@lms/shared";
-import { Alert, Icon, SubjectMark } from "@lms/ui";
+import { Alert, Icon, Skeleton, SubjectMark } from "@lms/ui";
 import { CourseFrame } from "../components/CourseFrame.js";
 import { Outline } from "../components/Outline.js";
 import { PlainText, Progress } from "../components/ui.js";
@@ -16,7 +16,7 @@ const t = text.course;
 export function CoursePage({ id }: { id: string }) {
   const { api } = useSession();
   const { data: course, error } = useLoad(`course:${id}`, () => api.get<StudentCourseDetail>(`/student/courses/${id}`));
-  if (!course) return error ? <Alert>{error}</Alert> : <p className="muted">{text.common.loading}</p>;
+  if (!course) return error ? <Alert>{error}</Alert> : <Skeleton label={text.common.loading} rows={4} />;
 
   // A course with one subject shows its sections directly, without the extra step.
   const only = course.subjects.length === 1 ? course.subjects[0] : undefined;

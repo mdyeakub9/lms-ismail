@@ -10,6 +10,8 @@ interface SessionValue {
   state: SessionState;
   /** Called by the login page with a new access token. */
   startSession: (accessToken: string) => Promise<void>;
+  /** Reads the user again after a change on the account page. */
+  reloadMe: () => Promise<void>;
   logout: (everywhere?: boolean) => Promise<void>;
 }
 
@@ -70,7 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await loadMe();
   }, [api, loadMe]);
 
-  const value = useMemo(() => ({ api, state, startSession, logout }), [api, state, startSession, logout]);
+  const value = useMemo(() => ({ api, state, startSession, reloadMe: loadMe, logout }), [api, state, startSession, loadMe, logout]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

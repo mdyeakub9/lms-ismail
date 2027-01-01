@@ -1,5 +1,5 @@
 import type { StudentCourseDetail } from "@lms/shared";
-import { Alert, Icon } from "@lms/ui";
+import { Alert, Icon, Skeleton } from "@lms/ui";
 import { CourseFrame } from "../components/CourseFrame.js";
 import { Outline } from "../components/Outline.js";
 import { nextLesson } from "../lib/course.js";
@@ -14,7 +14,7 @@ const t = text.course;
 export function SubjectPage({ courseId, id }: { courseId: string; id: string }) {
   const { api } = useSession();
   const { data: course, error } = useLoad(`course:${courseId}`, () => api.get<StudentCourseDetail>(`/student/courses/${courseId}`));
-  if (!course) return error ? <Alert>{error}</Alert> : <p className="muted">{text.common.loading}</p>;
+  if (!course) return error ? <Alert>{error}</Alert> : <Skeleton label={text.common.loading} rows={4} />;
 
   const subject = course.subjects.find((s) => s.id === id);
   if (!subject) return <><Alert>{t.notFound}</Alert><p><Link href={`/courses/${courseId}`}>{text.lesson.back}</Link></p></>;

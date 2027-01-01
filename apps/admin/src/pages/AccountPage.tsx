@@ -1,12 +1,13 @@
-import { Button, Card, ConfirmButton, Field, FormModal, PageHeader, useToast } from "@lms/ui";
+import { Badge, Button, ConfirmButton, Field, FormModal, PageHeader, ProfileHeader, SettingsRow, SettingsSection, useToast } from "@lms/ui";
 import { useState } from "react";
+import { TwoFactorCard } from "../components/TwoFactorCard.js";
 import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
 import { useMe, useSession } from "../lib/session.js";
 
 const t = text.account;
 
-// REQ-ADM-012: change password and "log out on all devices".
+// REQ-ADM-012: change password, optional two-step login and "log out on all devices".
 export function AccountPage() {
   const me = useMe();
   const { logout } = useSession();
@@ -14,28 +15,37 @@ export function AccountPage() {
 
   return (
     <>
-      <PageHeader title={t.title} />
-      <Card>
-        <dl className="details">
-          <dt>{t.name}</dt><dd>{me.name}</dd>
-          <dt>{t.email}</dt><dd>{me.email}</dd>
-          <dt>{t.role}</dt><dd>{me.role === "SUPER_ADMIN" ? text.nav.superAdmin : text.nav.admin}</dd>
-          <dt>{t.twoFactor}</dt><dd>{me.twoFactorEnabled ? text.common.on : text.common.off}</dd>
-        </dl>
-      </Card>
-      <Card title={t.changeTitle}>
-        <p>{t.changeHelp}</p>
-        <Button onClick={() => setChanging(true)}>{t.change}</Button>
-      </Card>
-      <Card title={t.devicesTitle}>
-        <p>{t.devicesHelp}</p>
-        <ConfirmButton
-          label={t.logoutAll}
-          question={t.logoutAllQuestion}
-          cancelLabel={text.common.cancel}
-          onConfirm={() => void logout(true)}
-        />
-      </Card>
+      <PageHeader title={t.title} help={t.help} />
+      <ProfileHeader name={me.name} detail={me.email}>
+        <Badge tone="neutral">{me.role === "SUPER_ADMIN" ? text.nav.superAdmin : text.nav.admin}</Badge>
+        <Badge tone={me.twoFactorEnabled ? "ok" : "neutral"}>{me.twoFactorEnabled ? t.twoFactorIsOn : t.twoFactorIsOff}</Badge>
+      </ProfileHeader>
+      <SettingsSection title={t.profileTitle} help={t.profileHelp}>
+        <SettingsRow icon="user" title={t.name}>{me.name}</SettingsRow>
+        <SettingsRow icon="mail" title={t.email}>{me.email}</SettingsRow>
+        <SettingsRow icon="shield" title={t.role}>{me.role === "SUPER_ADMIN" ? text.nav.superAdmin : text.nav.admin}</SettingsRow>
+      </SettingsSection>
+      <SettingsSection title={t.securityTitle} help={t.securityHelp}>
+        <SettingsRow icon="lock" title={t.password} action={<Button onClick={() => setChanging(true)}>{t.change}</Button>}>{t.changeHelp}</SettingsRow>
+        <TwoFactorCard />
+      </SettingsSection>
+      <SettingsSection title={t.devicesTitle} help={t.devicesNote}>
+        <SettingsRow icon="logout" title={t.logoutTitle} action={<Button onClick={() => void logout()}>{text.nav.logout}</Button>}>{t.logoutHelp}</SettingsRow>
+        <SettingsRow
+          icon="devices"
+          title={t.everywhereTitle}
+          action={
+            <ConfirmButton
+              label={t.logoutAll}
+              question={t.logoutAllQuestion}
+              cancelLabel={text.common.cancel}
+              onConfirm={() => void logout(true)}
+            />
+          }
+        >
+          {t.devicesHelp}
+        </SettingsRow>
+      </SettingsSection>
       {changing ? <ChangePassword onClose={() => setChanging(false)} /> : null}
     </>
   );

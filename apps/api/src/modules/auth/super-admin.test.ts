@@ -8,7 +8,7 @@ import request from "supertest";
 const t = setupTestApp();
 
 describe("first Super Admin (REQ-API-015)", () => {
-  it("creates a verified Super Admin who must set up 2FA, and refuses a second one by default", async () => {
+  it("creates a verified Super Admin who can log in without 2FA, and refuses a second one by default", async () => {
     const redis = createRedis(t.env.REDIS_URL);
     const ctx = { env: t.env, db: t.db, redis, limiter: new RateLimiter(redis), mailer: { send: async () => {} }, now: () => new Date() };
     await t.db.user.updateMany({ where: { role: "SUPER_ADMIN" }, data: { deletedAt: new Date() } });
@@ -22,7 +22,7 @@ describe("first Super Admin (REQ-API-015)", () => {
     ).rejects.toThrow(/already exists/);
 
     const login = await request(t.app).post("/auth/login").send({ email, password: PASSWORD, portal: "admin" });
-    expect(login.body.status).toBe("two_factor_setup_required");
+    expect(login.body.accessToken).toBeTruthy();
     redis.disconnect();
   });
 });

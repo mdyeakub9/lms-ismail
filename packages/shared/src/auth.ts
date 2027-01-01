@@ -49,8 +49,6 @@ export const LoginTwoFactorRequestSchema = z.union([
   z.strictObject({ ticket: TicketSchema, code: TotpCodeSchema }),
   z.strictObject({ ticket: TicketSchema, recoveryCode: RecoveryCodeSchema }),
 ]);
-export const TicketOnlyRequestSchema = z.strictObject({ ticket: TicketSchema });
-export const TicketCodeRequestSchema = z.strictObject({ ticket: TicketSchema, code: TotpCodeSchema });
 export const CodeRequestSchema = z.strictObject({ code: TotpCodeSchema });
 export const DisableTwoFactorRequestSchema = z.strictObject({
   password: z.string().min(1).max(128),
@@ -81,9 +79,9 @@ export interface SessionResponse {
   expiresIn: number;
 }
 
-/** Answer of the password step when a second step is needed (REQ-API-012). */
+/** Answer of the password step for an account with 2FA on (REQ-API-012). */
 export interface TicketResponse {
-  status: "two_factor_required" | "two_factor_setup_required";
+  status: "two_factor_required";
   ticket: string;
   expiresIn: number;
 }

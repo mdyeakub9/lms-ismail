@@ -17,7 +17,7 @@ export function PayInfo({ courseId }: { courseId: string }) {
       <h2>{t.priceTitle}</h2>
       <p className="price">{formatMoney(info.priceMinor, info.currency)}</p>
       {info.state === "payable" ? (
-        <Link href={`/courses/${courseId}/pay`} className="button primary">{t.payButton}</Link>
+        <div className="main-action"><Link href={`/courses/${courseId}/pay`} className="button primary">{t.payButton}</Link></div>
       ) : (
         <>
           <p>{t.sentTitle}</p>
