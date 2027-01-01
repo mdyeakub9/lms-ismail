@@ -51,8 +51,8 @@ button.row-link:hover:not(:disabled) { background: none; }
 .people button.quiet { padding: 0 0.6rem; }
 .choices { border: 0; margin: 0 0 1.1rem; padding: 0; min-width: 0; }
 .choices legend { padding: 0; margin-bottom: 0.3rem; font-weight: 600; font-size: 0.95rem; }
-.choices > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0 1rem; }
-.choices .tabs { display: flex; margin-bottom: 1rem; }
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0 1rem; }
+.choices .tabs { margin-bottom: 1rem; }
 .lesson-panel h2 { font-size: 1.4rem; margin: 1.2rem 0 0.4rem; }
 .lesson-panel p { max-width: 68ch; margin: 0; }
 .no-video { aspect-ratio: 16 / 9; border-radius: var(--radius-card); background: var(--neutral-bg); display: grid; place-items: center; }

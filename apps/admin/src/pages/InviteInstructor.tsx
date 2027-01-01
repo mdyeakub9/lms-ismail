@@ -78,7 +78,7 @@ export function InviteInstructor({
             <strong>{t.inviteAll}</strong>
           </label>
         ) : null}
-        <div>
+        <div className="choice-grid">
           {subjects.map((s) => (
             <label className="check" key={s.id}>
               <input type="checkbox" checked={ids.includes(s.id)} onChange={(e) => setIds(e.target.checked ? [...ids, s.id] : ids.filter((id) => id !== s.id))} />
