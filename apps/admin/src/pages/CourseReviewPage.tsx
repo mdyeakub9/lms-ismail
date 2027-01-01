@@ -2,6 +2,7 @@ import { COURSE_TEXT_LIMITS, type CourseDetail, type LessonView } from "@lms/sha
 import { Alert, Badge, Button, Card, FormModal, Icon, PageHeader, TextArea, useToast } from "@lms/ui";
 import { useState } from "react";
 import { CourseStatusBadge, formatDate } from "../components/ui.js";
+import { CoverCard } from "../components/CoverCard.js";
 import { PriceCard } from "../components/PriceCard.js";
 import { VideoPreview } from "../components/VideoPreview.js";
 import { ApiError } from "../lib/api.js";
@@ -13,8 +14,8 @@ import { CourseEnrollments } from "./EnrollmentCards.js";
 
 type Step = "approve" | "send-back" | "unpublish";
 
-// REQ-ADM-021 to 023: read-only view of one course, with approve, send back and
-// unpublish. Admins never change the content; the API refuses it anyway.
+// REQ-ADM-021 to 023, 070: read-only view of one course, with approve, send back and
+// unpublish, and the cover picture. Admins never change sections or lessons.
 export function CourseReviewPage({ id }: { id: string }) {
   const { api } = useSession();
   const toast = useToast();
@@ -84,6 +85,8 @@ export function CourseReviewPage({ id }: { id: string }) {
               )}
             </div>
           </Card>
+
+          <CoverCard course={course} onChange={setData} />
 
           <PriceCard courseId={course.id} />
 
