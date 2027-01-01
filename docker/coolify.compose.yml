@@ -109,6 +109,8 @@ services:
       API_URL: http://api:4000
       SITE_URL: https://${LMS_DOMAIN:-qawmiandakhil.com}
       STUDENT_PORTAL_URL: https://app.${LMS_DOMAIN:-qawmiandakhil.com}
+      # Only the address, so that pages may show course covers from there (REQ-LND-070).
+      STORAGE_BUCKET_URL: ${STORAGE_BUCKET_URL:-}
 
   admin:
     <<: *hardening

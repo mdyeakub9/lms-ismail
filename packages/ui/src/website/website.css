@@ -308,6 +308,9 @@ main:has(> :is(.block, .hero, .quick):last-child) + .site-footer { margin-top: 0
 .course-text { display: flex; flex-direction: column; gap: 6px; padding: 16px 12px 12px; flex: 1; }
 .course-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-top: auto; padding-top: 10px; color: var(--muted); font-size: 14px; }
 .cover { width: 100%; aspect-ratio: 16 / 9; border-radius: 9px; background: var(--ground) center / cover; }
+.cover img { position: relative; display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+/* Browsers draw this only when the picture could not be loaded: a plain cover instead of a broken picture. */
+.cover img::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ground); }
 .photo-0 { background-image: url("../photos/cover-0.jpg"); }
 .photo-1 { background-image: url("../photos/cover-1.jpg"); }
 .photo-2 { background-image: url("../photos/cover-2.jpg"); }

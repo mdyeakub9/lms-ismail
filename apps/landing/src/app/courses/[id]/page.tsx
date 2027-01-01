@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Icon } from "@lms/ui/website";
+import { Icon, coversFor } from "@lms/ui/website";
 import { notFound } from "next/navigation";
 import { Unavailable } from "../../../components/site";
 import { getCourse } from "../../../lib/api";
@@ -21,6 +21,7 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
     return <Unavailable />;
   }
   const course = answer.data;
+  const { covers, credits } = coversFor([course]);
   const price = priceText(course.priceMinor, course.currency);
   return (
     <div className="wrap page course-page">
@@ -48,11 +49,15 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
           ))}
         </section>
       </div>
-      <aside className="card enroll">
+      <aside className="course-side">
+        <div className="card enroll">
+          {covers}
         <p><span className="muted small">{t.instructor}</span><strong>{course.instructorName}</strong></p>
         {price ? <p className="price"><span className="muted small">{t.price}</span><strong>{price}</strong></p> : null}
         <a className="btn btn-primary" href={enrollUrl(course.id)}>{t.enroll}</a>
         <p className="locked small"><Icon name="lock" /><span>{t.locked}</span></p>
+        </div>
+        {credits}
       </aside>
     </div>
   );

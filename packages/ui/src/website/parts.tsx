@@ -73,7 +73,7 @@ export function Footer({ content, Link }: Pick<WebsiteFrame, "content" | "Link">
 }
 
 export function CourseGrid({ courses, Link }: { courses: PublicCourseListItem[]; Link: WebsiteLink }) {
-  const { covers, credits } = coversFor(courses.map((course) => course.id));
+  const { covers, credits } = coversFor(courses);
   return (
     <>
       <ul className="grid">
