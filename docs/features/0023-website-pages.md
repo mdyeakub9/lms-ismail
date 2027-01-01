@@ -18,12 +18,11 @@ The website is one long home page with links to courses, notices, about and cont
 
 - Menu: Home, Services, Team, Contact us. Courses, notices and about keep their pages and can be added to the menu.
 - Banner: "Buy our course" leads to the courses, where the price and the way to enroll are. "Register for Dakhil with us" leads to the services page, where the registration is the first card.
-- Team: name, role and a short text for each person. The admin fills this in; the website never shows made-up people.
+- Team: name, role and a short text for each person. The admin fills this in; the website never shows made-up people. Each can have a photo; without one the card shows the first letters of the name.
 - A page without content is not in the menu, as before. So Team appears with the first member, and Contact us with the first contact detail.
 
 ## Not part of this
 
-- Photos of the team: needs the file storage to be set up (REQ-GLB-SEC-007).
 - A contact form.
 - The logo and the site name: separate work on the look.
 - Buying the registration: feature 0018.
@@ -32,6 +31,7 @@ The website is one long home page with links to courses, notices, about and cont
 
 - The new fields are plain text with length limits in the Zod schemas. Unknown fields are refused.
 - The names of the team are public. Only an admin can add them.
+- Photos go the same way as course covers (0015): checked, scanned, redrawn, and kept in the private bucket under a random name. Uploads stay refused on a server without file storage and malware scanner.
 - Security headers do not change.
 
 ## Decision

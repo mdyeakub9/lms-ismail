@@ -319,7 +319,7 @@ Adds to the website builder of REQ-ADM-032.
 - **Source:** owner, 2027-01-01; [docs/features/0023-website-pages.md](../features/0023-website-pages.md)
 
 **Acceptance criteria**
-- [ ] One more part of the whole website: the team, with a text and up to 24 members (name, role, text). Members can be added, removed and moved. While it is open, the preview shows the team page.
+- [ ] One more part of the whole website: the team, with a text and up to 24 members (name, role, text). Members can be added, removed and moved. Each can have a photo that is uploaded, changed or removed here; visitors see the change after publishing. While it is open, the preview shows the team page.
 - [ ] The menu links can be switched on and off for services, team, courses, notices, about and contact.
 - [ ] "Use the ready-made page" also sets the menu links of REQ-LND-020. Team, contact details and all other settings stay.
 
