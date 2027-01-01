@@ -430,6 +430,24 @@ Read-only endpoints under `/public`, no login needed.
 - [ ] Refunding ends both parts in one database transaction: the course as in REQ-API-043, and the registration becomes cancelled. The student can buy it again.
 - [ ] A paid registration is IN_PROGRESS until an admin marks it DONE; an admin can set it back to IN_PROGRESS. Each change has an audit entry.
 - [ ] List of paid registrations for SUPER_ADMIN and ADMIN only, paginated (at most 100 per page), filtered by status and searched by the student's name or email.
+### REQ-API-035: Review videos
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0016-review-videos.md](../features/0016-review-videos.md)
+
+**Acceptance criteria**
+- [ ] The website content accepts the section of REQ-ADM-034. A YouTube link is stored as the video ID only; anything else is refused.
+- [ ] Saving or publishing a draft with a video that is used in a lesson is refused (REQ-GLB-004).
+- [ ] The picture of a review video is loaded by the API as in REQ-API-027. Without a login it is answered only for a video in a visible section of the published page; Admin and Super Admin can also load it for a draft. Everything else answers "not found".
+
+### REQ-API-036: Services, photos and patterns in the website content
+
+- **Status:** approved
+- **Source:** owner, 2026-12-31; [docs/features/0021-services-and-patterns.md](../features/0021-services-and-patterns.md)
+
+**Acceptance criteria**
+- [ ] The website content accepts what REQ-ADM-035 describes. A photo or pattern that is not on the list, a second services section and unknown fields are refused.
+- [ ] Texts saved or published before this change are kept and look as before: no pattern, and no photo in the call to action.
 
 ## Phase 4: enrollment and student course access (REQ-API-023 to 026)
 
