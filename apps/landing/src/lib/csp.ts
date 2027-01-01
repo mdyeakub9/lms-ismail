@@ -9,7 +9,8 @@ export function contentSecurityPolicy(nonce: string, dev: boolean): string {
     "font-src 'self'",
     `connect-src 'self'${dev ? " ws:" : ""}`,
     "object-src 'none'",
-    "frame-src 'none'",
+    // The only frame allowed: YouTube's privacy-enhanced player for review videos (REQ-LND-018).
+    "frame-src https://www.youtube-nocookie.com",
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",

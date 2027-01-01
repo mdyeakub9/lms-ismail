@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Requirements: admins upload a cover picture for a course, with private file storage and a malware scan (REQ-API-070 to 072, REQ-INS-070, REQ-STU-070, REQ-ADM-070, REQ-LND-070); feature discussion 0015, decision 0006.
+- Production on Coolify: one image per app, a Compose file with a private database and Redis, migrations on every deployment, and a database user for the API that can only read and change rows (REQ-GLB-002, REQ-GLB-SEC-002, 009, 010); decision 0005 and docs/deployment.md.
 - Fix: the API starts under `pnpm dev` on Windows; its dev script now uses the Node.js watch mode instead of `tsx watch` (REQ-API-001).
 - Fix: `db:migrate` and `db:migrate:dev` read `DATABASE_URL` from the root `.env`, so the local steps in the README work; a value already set in the environment still wins (REQ-API-007).
 - Requirements: Phase 4 enrollment and Student portal detailed (REQ-STU-010 to 015, REQ-ADM-024 to 025, REQ-API-023 to 026); feature discussion 0005.
@@ -35,8 +37,12 @@
 
 - Fix: a wrong current password on "Change password" no longer logs an instructor out (REQ-INS-008).
 - Phase 2 Admin portal (REQ-ADM-012 to 020): login with 2FA (first-time setup with QR code and recovery codes), forgot/reset/set/change password, logout and logout everywhere, 30-minute idle logout, access token in memory only; dashboard counts; student, instructor and admin lists with search, filter and pages; add by invitation, re-send, block/unblock with reason; CSV student import; Super Admin audit log; strict security headers for the built portal.
+- Landing page with our services: Dakhil registration, the Dakhil-2027 course, or both together, with real photos in arches and four Islamic patterns. All of it can be changed in the website builder, and older texts look as before (REQ-LND-019, REQ-ADM-035, REQ-API-036).
+- Review videos on the landing page: the admin pastes YouTube links in the website builder, visitors play them in a window on the page, and a lesson's video is refused (REQ-LND-018, REQ-ADM-034, REQ-API-035).
 - New landing page for Dakhil 2027 students: photo of Darul Uloom Deoband, all subjects in groups, pictures of the Student portal and photos on the course cards; the website builder can change all of it, and older texts are kept (REQ-LND-017, REQ-ADM-033, REQ-API-034).
 - Website builder (REQ-ADM-032, REQ-API-033, REQ-LND-016): the home page is made of sections that admins add, order, hide, copy and remove in a full-page modal with a live desktop and phone preview; twelve kinds of sections, five colour themes, menu links, footer and search texts. Texts saved before keep working. Notices are added and changed in a modal, with results as toasts (REQ-ADM-031, REQ-GLB-011).
+- Requirements: our services, real photos and Islamic patterns on the landing page (REQ-LND-019, REQ-ADM-035, REQ-API-036); feature discussion 0021.
+- Requirements: review videos on the landing page (REQ-LND-018, REQ-ADM-034, REQ-API-035); feature discussion 0016.
 - Requirements: landing page for Dakhil 2027 students (REQ-LND-017, REQ-ADM-033, REQ-API-034); feature discussion 0011.
 - Requirements: website builder (REQ-ADM-032, REQ-API-033, REQ-LND-016); feature discussion 0009.
 - Fix: the public website opens again with `pnpm dev` (REQ-LND-008). `next dev` could not follow the `.js` imports in `packages/shared`.

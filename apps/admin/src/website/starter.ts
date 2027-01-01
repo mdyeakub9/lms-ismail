@@ -4,6 +4,7 @@ import type { SectionType } from "@lms/shared";
 export const starterText = {
   titles: {
     banner: "Learn at your own pace",
+    services: "Our services",
     subjects: "Your subjects",
     courses: "Newest courses",
     tour: "How you learn here",
@@ -15,11 +16,13 @@ export const starterText = {
     steps: "How it works",
     stats: "In numbers",
     testimonials: "What students say",
+    videos: "Hear it from students",
     faq: "Questions and answers",
     cta: "Ready to start?",
   } satisfies Record<SectionType, string>,
   register: "Create your account",
   text: "Write your text here.",
+  serviceTitle: "A service",
   groupTitle: "A group of subjects",
   subjects: "First subject\nSecond subject",
   itemTitle: "An advantage",

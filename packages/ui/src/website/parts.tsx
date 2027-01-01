@@ -12,7 +12,14 @@ import { formatDay, websiteLabels as t } from "./labels.ts";
 export type WebsiteLink = ComponentType<{ href: string; className?: string; children: ReactNode }>;
 
 /** What differs between the website and the preview. */
-export type WebsiteFrame = { content: WebsiteContent; Link: WebsiteLink; loginUrl: string; registerUrl: string };
+export type WebsiteFrame = {
+  /** The picture of a review video, from the website's own address. */
+  VideoPicture: ComponentType<{ videoId: string }>;
+  content: WebsiteContent;
+  Link: WebsiteLink;
+  loginUrl: string;
+  registerUrl: string;
+};
 
 export const hasContact = (c: WebsiteContent) => Boolean(c.contactEmail || c.contactPhone || c.contactAddress);
 
@@ -36,7 +43,7 @@ function PageLinks({ content, Link, label }: { content: WebsiteContent; Link: We
   );
 }
 
-export function Header({ content, Link, loginUrl, registerUrl }: WebsiteFrame) {
+export function Header({ content, Link, loginUrl, registerUrl }: Omit<WebsiteFrame, "VideoPicture">) {
   return (
     <header className="site-header" data-part="header">
       <div className="wrap bar">
