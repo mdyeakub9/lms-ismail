@@ -49,6 +49,9 @@ function isTimeZone(value: string): boolean {
   }
 }
 
+/** File storage and malware scanner (REQ-API-070): all set, or none and uploads are refused. */
+const UPLOAD_KEYS = ["STORAGE_BUCKET_URL", "STORAGE_REGION", "STORAGE_KEY_ID", "STORAGE_SECRET", "CLAMAV_HOST"] as const;
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -92,10 +95,11 @@ const EnvSchema = z.object({
   ADMIN_WRITES_PER_MINUTE: int(60),
   IMPORT_PER_HOUR: int(10),
   IMPORT_MAX_ROWS: int(500),
-  // Phase 3 settings (REQ-INS-010, 011, REQ-API-020).
-  INSTRUCTOR_MAX_COURSES: int(50),
-  COURSE_MAX_SECTIONS: int(30),
-  COURSE_MAX_LESSONS: int(300),
+  // Course settings (REQ-ADM-090, 092, REQ-INS-011, REQ-API-020).
+  COURSE_MAX_SUBJECTS: int(20),
+  SUBJECT_MAX_INSTRUCTORS: int(10),
+  SUBJECT_MAX_SECTIONS: int(30),
+  SUBJECT_MAX_LESSONS: int(300),
   INSTRUCTOR_WRITES_PER_MINUTE: int(120),
   // Phase 4 settings (REQ-API-025).
   STUDENT_WRITES_PER_MINUTE: int(120),
@@ -105,6 +109,18 @@ const EnvSchema = z.object({
   PAYMENT_TIME_ZONE: z.string().refine(isTimeZone).default("Asia/Dhaka"),
   PAYMENTS_PER_HOUR: int(10),
   PAYMENT_MAX_METHODS: int(20),
+  // Uploads (REQ-API-070, 071).
+  STORAGE_BUCKET_URL: z.url({ protocol: /^https?$/ }).optional(),
+  STORAGE_REGION: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  STORAGE_KEY_ID: z.string().optional(),
+  STORAGE_SECRET: z.string().optional(),
+  CLAMAV_HOST: z.string().optional(),
+  CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  COVER_UPLOADS_PER_HOUR: int(30),
+}).superRefine((env, ctx) => {
+  const missing = UPLOAD_KEYS.filter((key) => env[key] === undefined);
+  if (missing.length === 0 || missing.length === UPLOAD_KEYS.length) return;
+  for (const key of missing) ctx.addIssue({ code: "custom", path: [key], message: "required for uploads" });
 });
 
 export type Env = z.infer<typeof EnvSchema>;

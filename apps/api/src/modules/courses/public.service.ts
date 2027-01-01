@@ -1,42 +1,48 @@
 import type { Page, PublicCourse, PublicCourseListItem, PublicCourseListQuery } from "@lms/shared";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AuthContext } from "../auth/index.js";
-import { notFound } from "./course-view.js";
+import { courseInstructorsSelect, instructorNames, instructorsSelect, live, notFound, ordered } from "./course-view.js";
+import { coverUrl } from "./cover.js";
 
-// What visitors without a login may see of published courses (REQ-API-032).
+// What visitors without a login may see of published courses (REQ-API-032, 092).
 // The selects name every column on purpose: the video ID, the notes and the
-// review data are never even read here (REQ-API-022).
+// unpublish reason are never even read here (REQ-API-022).
 
 const listSelect = {
   id: true,
   title: true,
+  coverKey: true,
   summary: true,
-  instructor: { select: { name: true } },
+  subjects: courseInstructorsSelect,
   _count: { select: { lessons: { where: { deletedAt: null } } } },
 } satisfies Prisma.CourseSelect;
-
-const ordered = [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }] as const;
 
 const detailSelect = {
   ...listSelect,
   description: true,
   priceMinor: true,
-  sections: {
-    where: { deletedAt: null },
+  subjects: {
+    where: live,
     orderBy: [...ordered],
     select: {
-      title: true,
-      lessons: { where: { deletedAt: null }, orderBy: [...ordered], select: { title: true } },
+      name: true,
+      instructors: instructorsSelect,
+      sections: {
+        where: live,
+        orderBy: [...ordered],
+        select: { title: true, lessons: { where: live, orderBy: [...ordered], select: { title: true } } },
+      },
     },
   },
 } satisfies Prisma.CourseSelect;
 
-function toItem(row: Prisma.CourseGetPayload<{ select: typeof listSelect }>): PublicCourseListItem {
+function toItem(ctx: AuthContext, row: Prisma.CourseGetPayload<{ select: typeof listSelect }>): PublicCourseListItem {
   return {
     id: row.id,
     title: row.title,
+    coverUrl: coverUrl(ctx, row.coverKey),
     summary: row.summary,
-    instructorName: row.instructor.name,
+    instructorNames: instructorNames(row.subjects),
     lessonCount: row._count.lessons,
   };
 }
@@ -57,7 +63,7 @@ export async function listPublicCourses(ctx: AuthContext, query: PublicCourseLis
       take: query.pageSize,
     }),
   ]);
-  return { items: rows.map(toItem), total, page: query.page, pageSize: query.pageSize };
+  return { items: rows.map((row) => toItem(ctx, row)), total, page: query.page, pageSize: query.pageSize };
 }
 
 export async function getPublicCourse(ctx: AuthContext, courseId: string): Promise<PublicCourse> {
@@ -67,10 +73,10 @@ export async function getPublicCourse(ctx: AuthContext, courseId: string): Promi
   });
   if (!row) throw notFound();
   return {
-    ...toItem(row),
+    ...toItem(ctx, row),
     description: row.description,
     priceMinor: row.priceMinor,
     currency: ctx.env.PAYMENT_CURRENCY,
-    sections: row.sections.map((s) => ({ title: s.title, lessons: s.lessons.map((l) => ({ title: l.title })) })),
+    subjects: row.subjects.map(({ instructors, ...s }) => ({ ...s, instructorNames: instructorNames([{ instructors }]) })),
   };
 }

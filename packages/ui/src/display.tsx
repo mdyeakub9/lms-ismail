@@ -80,6 +80,11 @@ export function Avatar({ name }: { name: string }) {
   return <span className={`avatar avatar-${steadyIndex(name, 5)}`} aria-hidden="true">{initials(name)}</span>;
 }
 
+/** The first letter of a subject in a small tile, in front of its name. */
+export function SubjectMark({ name }: { name: string }) {
+  return <span className="subject-mark" aria-hidden="true">{Array.from(initials(name))[0]}</span>;
+}
+
 /** Initials with a name and a second line (usually the email). */
 export function Person({ name, children, detail }: { name: string; /** The name as shown, e.g. a link. Defaults to plain text. */ children?: ReactNode; detail?: ReactNode }) {
   return (

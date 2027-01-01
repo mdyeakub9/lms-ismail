@@ -2,8 +2,8 @@ import {
   moneyInputValue,
   parseMoney,
   PAYMENT_TEXT_LIMITS,
+  type AdminCourseListItem,
   type AdminPayment,
-  type CourseListItem,
   type CoursePrice,
   type ManagedUser,
   type Page,
@@ -37,8 +37,8 @@ export function RecordPayment({ onClose }: { onClose: () => void }) {
   };
   const findCourses = async (q: string) => {
     const params = new URLSearchParams({ status: "PUBLISHED", pageSize: RESULTS, ...(q ? { q } : {}) });
-    const found = await api.get<Page<CourseListItem>>(`/admin/courses?${params.toString()}`);
-    return found.items.map((c) => ({ id: c.id, label: c.title, ...(c.instructor ? { detail: c.instructor.name } : {}) }));
+    const found = await api.get<Page<AdminCourseListItem>>(`/admin/courses?${params.toString()}`);
+    return found.items.map((c) => ({ id: c.id, label: c.title }));
   };
   const chooseCourse = (item: PickerItem | null) => {
     setCourse(item);

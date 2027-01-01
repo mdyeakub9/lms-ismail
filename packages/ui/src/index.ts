@@ -4,7 +4,7 @@
 export { BrandMark, CoverPhoto, PhotoCredits } from "./art.js";
 export { Button, IconButton } from "./Button.js";
 export type { ButtonProps } from "./Button.js";
-export { Alert, Avatar, Badge, Card, initials, PageHeader, Pager, Person, SplitBar } from "./display.js";
+export { Alert, Avatar, Badge, Card, initials, PageHeader, Pager, Person, SplitBar, SubjectMark } from "./display.js";
 export type { SplitPart, Tone } from "./display.js";
 export { ConfirmButton, Field, SearchInput, Tabs, TextArea } from "./forms.js";
 export { Icon } from "./Icon.js";
@@ -13,6 +13,8 @@ export { AppShell, AuthLayout } from "./layout.js";
 export type { LinkComponent, NavItem } from "./layout.js";
 export { FormModal } from "./FormModal.js";
 export { Modal } from "./Modal.js";
+export { Sortable } from "./Sortable.js";
+export type { MoveControls } from "./Sortable.js";
 export { ToastProvider, useToast } from "./Toast.js";
 export type { Toaster } from "./Toast.js";
 export { steadyIndex } from "./steady.js";

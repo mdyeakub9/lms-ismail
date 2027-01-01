@@ -6,12 +6,13 @@ import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
+import { InstructorSubjects } from "./InstructorSubjects.js";
 import { StudentEnrollments } from "./EnrollmentCards.js";
 import { ROLE_PAGES, type RolePage } from "./roles.js";
 
 const t = text.person;
 
-// REQ-ADM-015, 016, 019: one person's details, block / unblock with
+// REQ-ADM-015, 016, 019, 092: one person's details, block / unblock with
 // confirmation and an optional reason, and re-send invitation.
 export function UserDetailPage({ page: rolePage, id }: { page: RolePage; id: string }) {
   const { api } = useSession();
@@ -83,6 +84,7 @@ export function UserDetailPage({ page: rolePage, id }: { page: RolePage; id: str
             </FormModal>
           ) : null}
           {user.role === "STUDENT" ? <StudentEnrollments studentId={user.id} studentName={user.name} /> : null}
+          {user.role === "INSTRUCTOR" ? <InstructorSubjects instructorId={user.id} /> : null}
         </>
       ) : null}
     </>

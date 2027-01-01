@@ -15,8 +15,9 @@ import { MyPaymentsPage } from "./pages/MyPaymentsPage.js";
 import { PayPage } from "./pages/PayPage.js";
 import { RegistrationPage } from "./pages/RegistrationPage.js";
 import { RegisterPage, ResendVerificationPage, VerifyEmailPage } from "./pages/RegisterPages.js";
+import { SubjectPage } from "./pages/SubjectPage.js";
 
-// Student portal (REQ-STU-010 to 015, 040, 041, 080). The pages only hide what the API
+// Student portal (REQ-STU-010 to 015, 040, 041, 090, 080). The pages only hide what the API
 // already refuses; every rule is checked on the server.
 export function App() {
   const { state } = useSession();
@@ -58,6 +59,8 @@ function route(path: string) {
   if (LOGGED_OUT_PAGES.includes(path)) return <GoHome />;
   const course = match("/courses/:id", path);
   if (isId(course?.id)) return <CoursePage key={course.id} id={course.id} />;
+  const subject = match("/courses/:id/subjects/:subjectId", path);
+  if (isId(subject?.id) && isId(subject.subjectId)) return <SubjectPage key={subject.subjectId} courseId={subject.id} id={subject.subjectId} />;
   const pay = match("/courses/:id/pay", path);
   if (isId(pay?.id)) return <PayPage key={pay.id} id={pay.id} />;
   return <p>{text.common.pageNotFound}</p>;

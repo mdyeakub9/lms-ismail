@@ -48,9 +48,9 @@ export function createApiClient(options: ApiClientOptions) {
     if (changed) for (const listener of listeners) listener(token !== null);
   };
 
-  async function send(method: string, path: string, body: Json | undefined, withCookies: boolean): Promise<Response> {
+  async function send(method: string, path: string, body: Json | Blob | undefined, withCookies: boolean): Promise<Response> {
     const headers: Record<string, string> = { Accept: "application/json" };
-    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (body !== undefined) headers["Content-Type"] = body instanceof Blob ? body.type : "application/json";
     if (accessToken && !withCookies) headers.Authorization = `Bearer ${accessToken}`;
     if (withCookies) {
       const csrf = readCookie(readCookies(), CSRF_COOKIE);
@@ -59,7 +59,7 @@ export function createApiClient(options: ApiClientOptions) {
     return doFetch(`${options.baseUrl}${path}`, {
       method,
       headers,
-      body: body === undefined ? null : JSON.stringify(body),
+      body: body === undefined ? null : body instanceof Blob ? body : JSON.stringify(body),
       credentials: withCookies ? "include" : "omit",
       cache: "no-store",
       redirect: "error",
@@ -111,7 +111,7 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   /** A call with the access token; when the login ended it refreshes once and tries again. */
-  async function answer(method: string, path: string, body?: Json): Promise<Response> {
+  async function answer(method: string, path: string, body?: Json | Blob): Promise<Response> {
     let res = await send(method, path, body, false);
     if ((await loginEnded(res)) && accessToken !== null) {
       if (await refresh()) res = await send(method, path, body, false);
@@ -120,7 +120,7 @@ export function createApiClient(options: ApiClientOptions) {
     return res;
   }
 
-  const call = async <T>(method: string, path: string, body?: Json): Promise<T> => parse<T>(await answer(method, path, body));
+  const call = async <T>(method: string, path: string, body?: Json | Blob): Promise<T> => parse<T>(await answer(method, path, body));
 
   /** A picture behind the login, as a data: address: an <img> cannot send the access token. */
   async function picture(path: string): Promise<string> {
@@ -145,7 +145,9 @@ export function createApiClient(options: ApiClientOptions) {
     post: <T>(path: string, body: Json = {}) => call<T>("POST", path, body),
     put: <T>(path: string, body: Json) => call<T>("PUT", path, body),
     patch: <T>(path: string, body: Json) => call<T>("PATCH", path, body),
-    delete: (path: string) => call<null>("DELETE", path),
+    /** Sends the file itself as the body, with its type. */
+    putFile: <T>(path: string, file: Blob) => call<T>("PUT", path, file),
+    delete: <T = null>(path: string) => call<T>("DELETE", path),
     publicPost: publicCall,
     picture,
     refresh,

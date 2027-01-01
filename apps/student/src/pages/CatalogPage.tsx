@@ -3,6 +3,7 @@ import { Alert, Badge, Button, PhotoCredits, PageHeader, SearchInput } from "@lm
 import type { FormEvent } from "react";
 import { CourseCard } from "../components/CourseCard.js";
 import { RegistrationCard } from "../components/RegistrationCard.js";
+import { byLine } from "../lib/course.js";
 import { ListPager } from "../components/ui.js";
 import { text } from "../lib/messages.js";
 import { navigate, pageOf, useLocation } from "../lib/router.js";
@@ -48,14 +49,14 @@ export function CatalogPage() {
         <>
           <ul className="course-grid">
             {data.items.map((c) => (
-              <CourseCard key={c.id} id={c.id} title={c.title} href={`/courses/${c.id}`}>
-                <p className="muted">{text.myCourses.by(c.instructorName)} · {text.common.lessons(c.lessonCount)}</p>
+              <CourseCard key={c.id} id={c.id} title={c.title} coverUrl={c.coverUrl} href={`/courses/${c.id}`}>
+                <p className="muted">{[byLine(c.instructorNames), text.common.lessons(c.lessonCount)].filter(Boolean).join(" · ")}</p>
                 {c.summary ? <p>{c.summary}</p> : null}
                 {c.enrolled ? <Badge tone="ok">{text.catalog.enrolled}</Badge> : null}
               </CourseCard>
             ))}
           </ul>
-          <PhotoCredits label={text.common.photos} seeds={data.items.map((c) => c.id)} />
+          <PhotoCredits label={text.common.photos} seeds={data.items.filter((c) => !c.coverUrl).map((c) => c.id)} />
           <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(p) => go(q, p)} />
         </>
       ) : null}

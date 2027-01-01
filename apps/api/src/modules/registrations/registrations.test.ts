@@ -28,7 +28,7 @@ beforeEach(async () => {
 async function scene() {
   const [student, admin, teacher] = await Promise.all([login("STUDENT"), login("ADMIN"), loggedIn(t, "INSTRUCTOR")]);
   const course = await t.db.course.create({
-    data: { instructorId: teacher.user.id, title: "Dakhil-2027", status: "PUBLISHED", priceMinor: COURSE },
+    data: { createdById: teacher.user.id, title: "Dakhil-2027", status: "PUBLISHED", priceMinor: COURSE },
   });
   const method = await t.db.paymentMethod.create({ data: { name: "bKash", instructions: "Send to 01700000000", position: 0 } });
   const send = (over: object) =>

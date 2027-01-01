@@ -18,8 +18,8 @@ let counter = 0;
 const trx = () => `TRX${Date.now()}N${++counter}`;
 
 async function course(priceMinor: number | null = PRICE, status: "PUBLISHED" | "DRAFT" = "PUBLISHED") {
-  const { user } = await loggedIn(t, "INSTRUCTOR");
-  return t.db.course.create({ data: { instructorId: user.id, title: "Physics 101", status, priceMinor } });
+  const { user } = await loggedIn(t, "ADMIN");
+  return t.db.course.create({ data: { createdById: user.id, title: "Physics 101", status, priceMinor } });
 }
 
 const method = (active = true) =>

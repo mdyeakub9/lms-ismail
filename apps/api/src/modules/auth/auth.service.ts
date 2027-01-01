@@ -2,12 +2,14 @@ import type { Env } from "../../config/env.js";
 import { decrypt, encrypt, randomToken, sha256 } from "../../lib/crypto.js";
 import type { Db } from "../../lib/db.js";
 import { HttpError, badRequest, invalidCredentials, unauthorized } from "../../lib/errors.js";
+import type { FileStore } from "../../lib/file-store.js";
 import type { Mail, Mailer } from "../../lib/mailer.js";
+import type { MalwareScanner } from "../../lib/malware-scan.js";
 import { HOUR, MINUTE, type RateLimiter } from "../../lib/rate-limit.js";
 import type { Redis } from "../../lib/redis.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import type { OneTimeTokenPurpose, Portal } from "../../generated/prisma/enums.js";
-import type { User } from "../../generated/prisma/client.js";
+import type { Prisma, User } from "../../generated/prisma/client.js";
 import { writeAudit, type AuditEntry } from "../audit/index.js";
 import * as mails from "./emails.js";
 import { burnPasswordCheck, hashPassword, isPasswordAllowed, verifyPassword } from "./password.js";
@@ -21,6 +23,9 @@ export interface AuthContext {
   redis: Redis;
   limiter: RateLimiter;
   mailer: Mailer;
+  /** Missing when uploads are not set up (REQ-API-070). */
+  files?: FileStore | null;
+  scanner?: MalwareScanner | null;
   now: () => Date;
 }
 
@@ -62,22 +67,26 @@ function canUseAccount(user: User | null): user is User {
   return user !== null && user.deletedAt === null && user.status === "ACTIVE";
 }
 
-async function createOneTimeToken(
+/** Saves a one-time token inside the caller's transaction and returns it. */
+async function saveOneTimeToken(
   ctx: AuthContext,
+  tx: Prisma.TransactionClient,
   userId: string,
   purpose: OneTimeTokenPurpose,
   ttlMs: number,
 ): Promise<string> {
   const token = randomToken(32);
   const now = ctx.now();
-  await ctx.db.$transaction([
-    // Asking again cancels any older unused token of the same kind.
-    ctx.db.oneTimeToken.updateMany({ where: { userId, purpose, usedAt: null }, data: { usedAt: now } }),
-    ctx.db.oneTimeToken.create({
-      data: { userId, purpose, tokenHash: sha256(token), expiresAt: new Date(now.getTime() + ttlMs) },
-    }),
-  ]);
+  // Asking again cancels any older unused token of the same kind.
+  await tx.oneTimeToken.updateMany({ where: { userId, purpose, usedAt: null }, data: { usedAt: now } });
+  await tx.oneTimeToken.create({
+    data: { userId, purpose, tokenHash: sha256(token), expiresAt: new Date(now.getTime() + ttlMs) },
+  });
   return token;
+}
+
+function createOneTimeToken(ctx: AuthContext, userId: string, purpose: OneTimeTokenPurpose, ttlMs: number): Promise<string> {
+  return ctx.db.$transaction((tx) => saveOneTimeToken(ctx, tx, userId, purpose, ttlMs));
 }
 
 /** Marks a one-time token used, exactly once. Returns its user, or null if invalid. */
@@ -518,11 +527,28 @@ export async function changePassword(
 // ---------------------------------------------------------------- invitations (REQ-API-017)
 
 /** Emails a new "set your password" link to an invited account; older links stop working. */
-export async function sendInvitation(ctx: AuthContext, user: { id: string; email: string; name: string; role: User["role"] }): Promise<void> {
+type Invited = { id: string; email: string; name: string; role: User["role"] };
+
+/**
+ * Saves an invitation inside the caller's transaction. Returns the function
+ * that sends the email: call it only after the transaction is committed.
+ */
+export async function saveInvitation(ctx: AuthContext, tx: Prisma.TransactionClient, user: Invited): Promise<() => Promise<void>> {
   const hours = ctx.env.INVITE_HOURS;
-  const token = await createOneTimeToken(ctx, user.id, "ACCOUNT_SETUP", hours * HOUR);
+  const token = await saveOneTimeToken(ctx, tx, user.id, "ACCOUNT_SETUP", hours * HOUR);
   const link = `${portalUrl(ctx.env, portalForRole(user.role))}/set-password#token=${token}`;
-  await sendMail(ctx, mails.invitationMail(user.email, user.name, link, hours));
+  return () => sendMail(ctx, mails.invitationMail(user.email, user.name, link, hours));
+}
+
+export async function sendInvitation(ctx: AuthContext, user: Invited): Promise<void> {
+  const send = await ctx.db.$transaction((tx) => saveInvitation(ctx, tx, user));
+  await send();
+}
+
+/** Tells an instructor with an account about new subjects (REQ-ADM-092). */
+export async function sendSubjectsAdded(ctx: AuthContext, user: Invited, courseTitle: string, subjects: string[]): Promise<void> {
+  const link = portalUrl(ctx.env, portalForRole(user.role));
+  await sendMail(ctx, mails.subjectsAddedMail(user.email, user.name, courseTitle, subjects, link));
 }
 
 export async function setPassword(

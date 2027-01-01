@@ -12,10 +12,8 @@ export function StatusBadge({ status }: { status: AccountStatus }) {
 
 const COURSE_TONE = {
   DRAFT: "neutral",
-  IN_REVIEW: "info",
   PUBLISHED: "ok",
-  CHANGES_REQUESTED: "bad",
-  UNPUBLISHED: "neutral",
+  UNPUBLISHED: "warn",
 } as const satisfies Record<CourseStatus, Tone>;
 
 export function CourseStatusBadge({ status }: { status: CourseStatus }) {
