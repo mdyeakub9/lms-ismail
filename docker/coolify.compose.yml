@@ -1,0 +1,136 @@
+# Production on Coolify (docs/decisions/0005, docs/deployment.md).
+# Coolify: build pack "Docker Compose", base directory "/", compose location "/docker/coolify.compose.yml".
+#
+# Build contexts are relative to the base directory, so locally add "--project-directory .".
+#
+# - Only the proxy of Coolify is public. No service publishes a port; PostgreSQL and
+#   Redis are reachable only inside the private network of this file (REQ-GLB-SEC-001, 009).
+# - SERVICE_* values are made once by Coolify and kept in its own store (REQ-GLB-SEC-010).
+#   Never delete them in Coolify: without SERVICE_REALBASE64_32_DATAKEY every 2FA setup is lost.
+# - ${NAME:?} has to be filled in in Coolify; it refuses to deploy until it is.
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-hardening: &hardening
+  restart: unless-stopped
+  logging: *logging
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    shm_size: 128m
+    environment:
+      POSTGRES_USER: lms_owner
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_DBOWNER}
+      POSTGRES_DB: lms
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lms_owner -d lms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    environment:
+      REDISCLI_AUTH: ${SERVICE_PASSWORD_64_REDIS}
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${SERVICE_PASSWORD_64_REDIS}"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Runs once per deployment: brings the tables up to date, then sets the rights of the API's user.
+  migrate:
+    <<: *hardening
+    restart: "no"
+    exclude_from_hc: true
+    build: { context: ., dockerfile: docker/Dockerfile, target: api }
+    command: ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/cli/prepare-database.js"]
+    mem_limit: 512m
+    healthcheck: { disable: true }
+    environment:
+      DATABASE_URL: postgresql://lms_owner:${SERVICE_PASSWORD_64_DBOWNER}@postgres:5432/lms
+      APP_DB_PASSWORD: ${SERVICE_PASSWORD_64_DBAPP}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *hardening
+    build: { context: ., dockerfile: docker/Dockerfile, target: api }
+    mem_limit: 512m
+    environment:
+      API_PORT: "4000"
+      DATABASE_URL: postgresql://lms_app:${SERVICE_PASSWORD_64_DBAPP}@postgres:5432/lms
+      REDIS_URL: redis://:${SERVICE_PASSWORD_64_REDIS}@redis:6379
+      # To rotate: new id and new value first, the old "id:value" after it in *_OLD_KEYS, starting with a comma.
+      JWT_KEYS: ${JWT_KEY_ID:-k1}:${SERVICE_PASSWORD_64_JWT}${JWT_OLD_KEYS:-}
+      DATA_ENCRYPTION_KEYS: ${DATA_KEY_ID:-k1}:${SERVICE_REALBASE64_32_DATAKEY}${DATA_OLD_KEYS:-}
+      # The proxy of Coolify and the public website reach the API from private addresses.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-loopback,uniquelocal}
+      COOKIE_DOMAIN: .${LMS_DOMAIN:-qawmiandakhil.com}
+      CORS_ORIGINS: https://admin.${LMS_DOMAIN:-qawmiandakhil.com},https://teach.${LMS_DOMAIN:-qawmiandakhil.com},https://app.${LMS_DOMAIN:-qawmiandakhil.com}
+      ADMIN_PORTAL_URL: https://admin.${LMS_DOMAIN:-qawmiandakhil.com}
+      INSTRUCTOR_PORTAL_URL: https://teach.${LMS_DOMAIN:-qawmiandakhil.com}
+      STUDENT_PORTAL_URL: https://app.${LMS_DOMAIN:-qawmiandakhil.com}
+      SMTP_URL: ${SMTP_URL:?}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@qawmiandakhil.com}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  landing:
+    <<: *hardening
+    build: { context: ., dockerfile: docker/Dockerfile, target: landing }
+    mem_limit: 384m
+    environment:
+      API_URL: http://api:4000
+      SITE_URL: https://${LMS_DOMAIN:-qawmiandakhil.com}
+      STUDENT_PORTAL_URL: https://app.${LMS_DOMAIN:-qawmiandakhil.com}
+
+  admin:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: admin
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}" }
+    mem_limit: 64m
+
+  instructor:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: instructor
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}" }
+    mem_limit: 64m
+
+  student:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: student
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}" }
+    mem_limit: 64m
+
+volumes:
+  pgdata:
+  redisdata:
