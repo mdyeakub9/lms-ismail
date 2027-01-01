@@ -456,7 +456,7 @@ Read-only endpoints under `/public`, no login needed.
 
 **Acceptance criteria**
 - [ ] The website content accepts what REQ-ADM-036 describes, with a fixed length limit for every field. More than 24 members, a member without a name, and unknown fields are refused.
-- [ ] Photos of team members are uploaded by SUPER_ADMIN and ADMIN only, with the file rules of REQ-API-070 and 071: content check, malware scan, at most 5 MB and 40 million pixels, the same hourly limit, nothing of the file's extra data kept. At least 200 x 200 pixels. The API stores a new square WebP picture of 480 x 480 under a random name.
+- [ ] Photos of team members are uploaded by SUPER_ADMIN and ADMIN only, with the file rules of REQ-API-070 and 071: content check, malware scan, at most 5 MB and 40 million pixels, the same hourly limit, nothing of the file's extra data kept. At least 200 x 200 pixels. The API stores a new square WebP picture of 480 x 480 under a random name, in the size of REQ-API-070.
 - [ ] Visitors get signed links only to the photos of the published team, admins also to those of the draft. A photo ID that the API did not give out is refused.
 - [ ] A photo that neither the draft nor the published team uses any more is deleted when that change is saved or published. An uploaded photo that was never saved is deleted after a day, with the next upload, save or publish.
 - [ ] Uploading is in the audit log with the ID only.
@@ -611,10 +611,13 @@ Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-co
 ### REQ-API-070: File storage and malware scan
 
 - **Status:** approved
-- **Source:** REQ-GLB-003, REQ-GLB-SEC-007
+- **Source:** REQ-GLB-003, REQ-GLB-SEC-007; owner, 2027-01-01 (pictures small and on the own server)
 
 **Acceptance criteria**
-- [ ] Files are stored in one private bucket of an S3 storage (Hetzner Object Storage in production). Anyone without a signed link is refused by the storage.
+- [ ] Pictures are stored in one private folder on our own server, outside everything that is served as a website. They are still there after a new deployment.
+- [ ] The API gives out a picture only for a signed link to exactly that picture. A link that is changed, expired or not signed gets "not found", the same as a picture that does not exist. Only the picture names that the API makes itself are looked up, so no link can reach another file of the server.
+- [ ] The links have their own limit of 600 requests per IP per minute *(setting)*, apart from the limit of REQ-API-006, because one page can show many pictures.
+- [ ] Every stored picture is made as small as about 20 KB where it still looks good, and is never larger than 50 KB.
 - [ ] Every file is scanned by ClamAV before it is opened or stored. A file with malware is refused.
 - [ ] When the scanner or the storage does not answer in time, the upload is refused with "not available now" and nothing changes.
 - [ ] Links to files work for 30 minutes at most. Links, keys and file names are never logged.
@@ -628,7 +631,7 @@ Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-co
 **Acceptance criteria**
 - [ ] Only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN, for a course that is not deleted. This is checked before the file is read. Each endpoint has a "not allowed" test.
 - [ ] JPEG, PNG or WebP, recognised by the content and not by the name or the stated type. At most 5 MB, at least 640 x 360 and at most 40 million pixels. Anything else is refused.
-- [ ] The API stores a new WebP picture of 1280 x 720, cut to fit from the middle, under a random name. The received file is never stored, and nothing of its extra data (place, camera, author) is kept.
+- [ ] The API stores a new WebP picture of 960 x 540, cut to fit from the middle, under a random name, in the size of REQ-API-070. Only when it would still be over 50 KB, it gets fewer pixels. The received file is never stored, and nothing of its extra data (place, camera, author) is kept.
 - [ ] A new cover replaces the old one, and the old file is deleted. The cover can also be removed.
 - [ ] At most 30 uploads per admin per hour *(setting)*, on top of the write limit of REQ-API-016.
 - [ ] Uploading and removing are in the audit log with IDs only.

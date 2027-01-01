@@ -31,7 +31,7 @@ The website is one long home page with links to courses, notices, about and cont
 
 - The new fields are plain text with length limits in the Zod schemas. Unknown fields are refused.
 - The names of the team are public. Only an admin can add them.
-- Photos go the same way as course covers (0015): checked, scanned, redrawn, and kept in the private bucket under a random name. Uploads stay refused on a server without file storage and malware scanner.
+- Photos go the same way as course covers (0015): checked, scanned, redrawn, and made small (about 20 KB, at most 50 KB) and kept in a private folder on our own server under a random name. Uploads stay refused on a server without file storage and malware scanner.
 - Security headers do not change.
 
 ## Decision

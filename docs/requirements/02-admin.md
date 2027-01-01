@@ -467,4 +467,4 @@ Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-co
 - [ ] The picture can be changed, and removed after a confirmation. On a published course the change is live at once.
 - [ ] The course list shows the picture small.
 - [ ] When a picture cannot be loaded, a plain cover is shown.
-- [ ] The Content-Security-Policy allows pictures only from the portal itself and from our own bucket (REQ-GLB-SEC-002).
+- [ ] The Content-Security-Policy allows pictures only from the portal itself and from the address of our own pictures (REQ-API-070) (REQ-GLB-SEC-002).
