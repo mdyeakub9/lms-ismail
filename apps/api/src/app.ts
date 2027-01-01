@@ -16,6 +16,7 @@ import { createAdminEnrollmentsRouter, createStudentCoursesRouter } from "./modu
 import { createFilesRouter } from "./modules/files/index.js";
 import { healthRouter } from "./modules/health/index.js";
 import { createAdminPaymentsRouter, createStudentPaymentsRouter } from "./modules/payments/index.js";
+import { createAdminRegistrationsRouter } from "./modules/registrations/index.js";
 import { createAdminLandingRouter, createPublicLandingRouter } from "./modules/landing/index.js";
 import { IMPORT_PATH, createUsersRouter } from "./modules/users/index.js";
 
@@ -77,6 +78,7 @@ export function createApp(deps: AppDeps): Express {
   app.use("/admin", createAdminCoursesRouter(ctx, requireRoles));
   app.use("/admin", createAdminEnrollmentsRouter(ctx, requireRoles));
   app.use("/admin", createAdminPaymentsRouter(ctx, requireRoles));
+  app.use("/admin", createAdminRegistrationsRouter(ctx, requireRoles));
   app.use("/student", createStudentPaymentsRouter(ctx, requireRoles));
   app.use("/instructor", createInstructorCoursesRouter(ctx, requireRoles));
   app.use("/student", createStudentCoursesRouter(ctx, requireRoles));

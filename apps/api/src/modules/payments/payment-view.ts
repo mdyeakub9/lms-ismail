@@ -15,6 +15,12 @@ export const pendingKeyOf = (studentId: string, courseId: string) => `${studentI
 export const transactionKeyOf = (methodId: string, transactionId: string) =>
   `${methodId}:${transactionId.replace(/\s+/g, "").toUpperCase()}`;
 
+/** What a payment holds, for the audit log. */
+export const partsOf = (payment: { courseId?: string | null | undefined; registrationAmountMinor: number | null }) => ({
+  ...(payment.courseId ? { courseId: payment.courseId } : {}),
+  ...(payment.registrationAmountMinor !== null ? { registration: true } : {}),
+});
+
 /** True for Prisma's "unique value already exists" error. */
 export function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
@@ -23,6 +29,8 @@ export function isUniqueViolation(error: unknown): boolean {
 export const studentPaymentSelect = {
   id: true,
   amountMinor: true,
+  courseAmountMinor: true,
+  registrationAmountMinor: true,
   currency: true,
   methodName: true,
   transactionId: true,
@@ -47,8 +55,10 @@ type AdminRow = Prisma.PaymentGetPayload<{ select: typeof adminPaymentSelect }>;
 export function toStudentPayment(row: StudentRow): StudentPayment {
   return {
     id: row.id,
-    course: { id: row.course.id, title: row.course.title },
+    course: row.course,
     amountMinor: row.amountMinor,
+    courseAmountMinor: row.courseAmountMinor,
+    registrationAmountMinor: row.registrationAmountMinor,
     currency: row.currency,
     methodName: row.methodName,
     transactionId: row.transactionId,

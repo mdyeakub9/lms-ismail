@@ -5,18 +5,20 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { writeAudit, type AuditAction } from "../audit/index.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
 import { endEnrollment, enrollStudent, isEnrolled } from "../enrollments/index.js";
+import { cancelRegistration, startRegistration } from "../registrations/index.js";
 import {
   adminPaymentSelect,
   conflict,
   isUniqueViolation,
   notFound,
+  partsOf,
   pendingKeyOf,
   toAdminPayment,
   transactionKeyOf,
 } from "./payment-view.js";
 
-// Admin side of payments (REQ-API-042, 043, REQ-ADM-041 to 043). A payment and
-// the enrollment it pays for always change in one database transaction.
+// Admin side of payments (REQ-API-042, 043, 083, REQ-ADM-041 to 043, 080). A payment
+// and what it pays for always change in one database transaction.
 
 type Tx = Prisma.TransactionClient;
 
@@ -84,34 +86,51 @@ export async function getPayment(ctx: AuthContext, paymentId: string): Promise<A
 interface PaymentRef {
   id: string;
   studentId: string;
-  courseId: string;
+  courseId: string | null;
+  registrationAmountMinor: number | null;
 }
+
+const refSelect = {
+  id: true,
+  studentId: true,
+  courseId: true,
+  registrationAmountMinor: true,
+  amountMinor: true,
+  currency: true,
+} as const;
 
 async function loadRef(ctx: AuthContext, paymentId: string) {
   const row = await ctx.db.payment.findUnique({
     where: { id: paymentId },
-    select: { id: true, studentId: true, courseId: true, amountMinor: true, currency: true },
+    select: refSelect,
   });
   if (!row) throw notFound();
   return row;
 }
 
 /**
- * The one place where a payment becomes CONFIRMED and opens the course
- * (REQ-API-043). It does not depend on the provider: a gateway can call it
+ * The one place where a payment becomes CONFIRMED and gives everything that was
+ * bought: the course, the registration, or both (REQ-API-043, 083). It does not depend on the provider: a gateway can call it
  * later with no deciding admin. Returns false when the student was already
- * enrolled.
+ * enrolled in the course.
  */
 async function confirmInTx(tx: Tx, payment: PaymentRef, by: { adminId: string | null; now: Date; meta: RequestMeta }): Promise<boolean> {
   const { adminId, now, meta } = by;
   const done = await tx.payment.updateMany({
     where: { id: payment.id, status: "PENDING" },
-    data: { status: "CONFIRMED", decidedById: adminId, decidedAt: now, pendingKey: null },
+    data: { status: "CONFIRMED", decidedById: adminId, decidedAt: now, pendingKey: null, registrationPendingKey: null },
   });
   if (done.count === 0) throw conflict("invalid_status");
+  const { id: paymentId, studentId, courseId } = payment;
+  if (payment.registrationAmountMinor !== null) {
+    const started = await startRegistration(tx, { studentId, paymentId, actorId: adminId, now, meta });
+    // A second registration is never given: the payment stays waiting and can be rejected.
+    if (!started) throw conflict("already_registered");
+  }
+  if (courseId === null) return true;
   return enrollStudent(tx, {
-    studentId: payment.studentId,
-    courseId: payment.courseId,
+    studentId,
+    courseId,
     source: "PAYMENT",
     actorId: adminId,
     now,
@@ -134,7 +153,7 @@ async function audit(
     meta,
     details: {
       paymentId: payment.id,
-      courseId: payment.courseId,
+      ...partsOf(payment),
       amountMinor: payment.amountMinor,
       currency: payment.currency,
       ...(reason ? { reason } : {}),
@@ -167,6 +186,7 @@ export async function rejectPayment(
       decidedById: actor.userId,
       decidedAt: ctx.now(),
       pendingKey: null,
+      registrationPendingKey: null,
       transactionKey: null,
     },
   });
@@ -192,6 +212,10 @@ export async function refundPayment(
       data: { status: "REFUNDED", reason, refundedById: actor.userId, refundedAt: now },
     });
     if (done.count === 0) throw conflict("invalid_status");
+    if (payment.registrationAmountMinor !== null) {
+      await cancelRegistration(tx, { studentId, paymentId, actorId: actor.userId, now, meta });
+    }
+    if (courseId === null) return;
     const stillPaid = await tx.payment.count({ where: { studentId, courseId, status: "CONFIRMED" } });
     if (stillPaid === 0) await endEnrollment(tx, { studentId, courseId, actorId: actor.userId, now, meta });
   });
@@ -230,6 +254,7 @@ export async function recordPayment(
           methodId,
           methodName: method.name,
           amountMinor,
+          courseAmountMinor: amountMinor,
           currency: ctx.env.PAYMENT_CURRENCY,
           transactionId: transactionId ?? null,
           createdAt: now,
@@ -237,7 +262,7 @@ export async function recordPayment(
           pendingKey,
           transactionKey: transactionId ? transactionKeyOf(methodId, transactionId) : null,
         },
-        select: { id: true, studentId: true, courseId: true, amountMinor: true, currency: true },
+        select: refSelect,
       });
       // False when another request enrolled the student after the check above: nothing is stored then.
       const enrolled = await confirmInTx(tx, row, { adminId: actor.userId, now, meta });
