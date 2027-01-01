@@ -52,8 +52,8 @@ The same screens and rules as the Admin portal (REQ-ADM-012), for the `instructo
 
 **Acceptance criteria**
 - [ ] Login page: email + password, always for the `instructor` portal. Any failure shows one generic message.
-- [ ] Second step: 6-digit code from the authenticator app, or a recovery code.
-- [ ] First login without 2FA: the page shows the QR code and the secret, asks for a code, then shows the 10 recovery codes once with a clear "save these now" message. The QR code is drawn in the browser.
+- [ ] Second step, only if the user has 2FA on: 6-digit code from the authenticator app, or a recovery code. Without 2FA the password alone logs in.
+- [ ] Account page: switch 2FA on (shows the QR code and the secret, asks for a code, then shows the 10 recovery codes once with a clear "save these now" message) or off (needs password and a code). The QR code is drawn in the browser.
 - [ ] "Forgot password" page, the `/reset-password` page from the reset email, and the `/set-password` page from the invitation email (REQ-API-017).
 - [ ] "Change password" page (needs the current password). "Log out" and "Log out on all devices".
 - [ ] The access token is kept only in memory (never in localStorage or sessionStorage). Reloading the page uses the refresh cookie; if that fails, the login page is shown.
