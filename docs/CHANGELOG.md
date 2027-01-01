@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Production on Coolify: one image per app, a Compose file with a private database and Redis, migrations on every deployment, and a database user for the API that can only read and change rows (REQ-GLB-002, REQ-GLB-SEC-002, 009, 010); decision 0005 and docs/deployment.md.
 - Fix: the API starts under `pnpm dev` on Windows; its dev script now uses the Node.js watch mode instead of `tsx watch` (REQ-API-001).
 - Fix: `db:migrate` and `db:migrate:dev` read `DATABASE_URL` from the root `.env`, so the local steps in the README work; a value already set in the environment still wins (REQ-API-007).
 - Requirements: Phase 4 enrollment and Student portal detailed (REQ-STU-010 to 015, REQ-ADM-024 to 025, REQ-API-023 to 026); feature discussion 0005.

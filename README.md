@@ -21,7 +21,7 @@ packages/
   ui/           common UI components only
   config/       shared tsconfig
 docs/           requirements, features, decisions
-docker/         local Postgres + Redis
+docker/         local Postgres + Redis, production images and Compose file (docs/deployment.md)
 ```
 
 Each app builds and deploys on its own. CI blocks any import from one app into another.
