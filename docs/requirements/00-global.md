@@ -110,7 +110,7 @@ The portals share one look: simple and modern, in the tone of current SaaS produ
 - [ ] The font is served from the portal's own origin. The security headers of REQ-GLB-SEC-002 are not loosened.
 - [ ] Text contrast is at least 4.5:1, buttons are at least 44 px high on touch screens and at least 30 px with a mouse, keyboard focus is always visible, and every icon-only button has a text label for screen readers.
 - [ ] Every screen works at phone width (360 px); only wide tables scroll sideways, inside their own box.
-- [ ] On a computer the logo, the menu and the person's name stay where they are, and only the content of the white sheet scrolls. On a phone the page scrolls as usual.
+- [ ] On a computer the logo, the menu and the person's name stay where they are, and only the content of the white sheet scrolls. On a phone the page scrolls as usual, the Admin and Instructor menu opens with a menu button at the top, and the Student portal keeps its bar at the bottom (REQ-STU-018).
 - [ ] Scrollbars are thin and show only while the mouse is over the part that scrolls. Touch screens keep their own.
 - [ ] Compact: small gaps, and table rows of about 48 px, so that more fits on a screen.
 - [ ] A list with more than one page has page numbers below it, with "previous" and "next" and which rows are shown ("1–25 of 81").
