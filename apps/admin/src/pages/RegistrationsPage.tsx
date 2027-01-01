@@ -1,8 +1,8 @@
 import { RegistrationStatusSchema, type AdminRegistration, type Page, type RegistrationStatus } from "@lms/shared";
-import { Alert, Button, Card, PageHeader, Pager, Person, SearchInput, Tabs } from "@lms/ui";
+import { Alert, Button, Card, PageHeader, Person, SearchInput, Tabs } from "@lms/ui";
 import type { FormEvent } from "react";
 import { RegistrationSettings } from "../components/RegistrationSettings.js";
-import { formatDate, RegistrationStatusBadge } from "../components/ui.js";
+import { formatDate, ListPager, RegistrationStatusBadge } from "../components/ui.js";
 import { registrationText as t, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -44,7 +44,6 @@ export function RegistrationsPage() {
     event.preventDefault();
     go({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
   };
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
     <>
@@ -84,14 +83,7 @@ export function RegistrationsPage() {
               </tbody>
             </table>
           </div>
-          <Pager
-            page={page}
-            pages={pages}
-            label={text.common.page(page, pages)}
-            previousLabel={text.common.previous}
-            nextLabel={text.common.next}
-            onPage={(next) => go({ page: next })}
-          />
+          {data ? <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(next) => go({ page: next })} /> : null}
         </Card>
         <div className="stack aside"><RegistrationSettings /></div>
       </div>

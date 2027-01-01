@@ -1,8 +1,8 @@
 import { CourseStatusSchema, type AdminCourse, type AdminCourseListItem, type CourseStatus, type Page } from "@lms/shared";
-import { Alert, Button, Card, CoverPhoto, FormModal, PageHeader, Pager, SearchInput, Tabs } from "@lms/ui";
+import { Alert, Button, Card, CoverPhoto, FormModal, PageHeader, SearchInput, Tabs } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { CourseFields } from "../components/CourseFields.js";
-import { CourseStatusBadge, formatDate } from "../components/ui.js";
+import { CourseStatusBadge, formatDate, ListPager } from "../components/ui.js";
 import { courseText as t, errorText, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -49,8 +49,6 @@ export function CoursesPage() {
     const form = new FormData(event.currentTarget);
     go({ q: String(form.get("q") ?? "").trim() });
   };
-
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
     <>
@@ -99,14 +97,7 @@ export function CoursesPage() {
             </tbody>
           </table>
         </div>
-        <Pager
-          page={page}
-          pages={pages}
-          label={t.page(page, pages)}
-          previousLabel={t.previous}
-          nextLabel={t.next}
-          onPage={(next) => go({ page: next })}
-        />
+        {data ? <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(next) => go({ page: next })} /> : null}
       </Card>
     </>
   );

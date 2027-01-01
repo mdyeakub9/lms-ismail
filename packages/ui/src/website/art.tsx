@@ -4,11 +4,16 @@ import type { FeatureIcon } from "@lms/shared";
 // style="", because the website's CSP allows no inline styles. The variables
 // come from the theme in website.css.
 
+// The same shape as BrandMark of the portals (REQ-GLB-010), in the colour of the theme.
+const STAR = "M10 6h20a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z";
+
 export function Mark() {
   return (
-    <svg className="mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="var(--brand)" />
-      <path d="M16 11.500C14 9.800 11.500 9 8 9v12.500c3.500 0 6 .8 8 2.500 2-1.700 4.500-2.500 8-2.500V9c-3.500 0-6 .8-8 2.500zM16 11.500V24" fill="none" stroke="#fff" strokeWidth="1.800" strokeLinejoin="round" strokeLinecap="round" />
+    <svg className="mark" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+      <path d={STAR} fill="var(--brand)" />
+      <path d={STAR} fill="var(--brand)" transform="rotate(45 20 20)" />
+      <path d="M19 17.600c-2.300-1.700-4.900-2.400-7.800-2.400v11.600c2.900 0 5.500.8 7.800 2.500zM21 17.600c2.300-1.700 4.900-2.400 7.800-2.400v11.600c-2.900 0-5.500.8-7.800 2.500z" fill="#fff" />
+      <circle cx="20" cy="11.400" r="2.900" fill="#f4b740" />
     </svg>
   );
 }

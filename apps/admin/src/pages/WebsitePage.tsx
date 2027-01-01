@@ -8,7 +8,7 @@ import { Builder } from "../website/Builder.js";
 
 const nothing = { items: [] };
 
-// REQ-ADM-032: "Website" opens the builder; closing it leads back to the dashboard.
+// REQ-ADM-032: "Website" opens the builder; closing it leads back to the settings.
 export function WebsitePage() {
   const { api } = useSession();
   const { data, error, setData } = useLoad("/admin/website", async () => {
@@ -36,7 +36,7 @@ export function WebsitePage() {
           setRound((n) => n + 1);
         });
       }}
-      onClose={() => navigate("/")}
+      onClose={() => navigate("/account")}
     />
   );
 }

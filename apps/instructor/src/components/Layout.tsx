@@ -7,15 +7,16 @@ import { useMe, useSession } from "../lib/session.js";
 export function Layout({ children }: { children: ReactNode }) {
   const me = useMe();
   const { logout } = useSession();
-  const { path } = useLocation();
+  const { path, query } = useLocation();
 
   return (
     <AppShell
-      brand={text.nav.brand}
+      path={`${path}?${query.get("page") ?? ""}`}
+     
       menuLabel={text.nav.menu}
       items={[
         { href: "/", label: text.nav.courses, icon: "book", active: path === "/" || path.startsWith("/courses/") },
-        { href: "/account", label: text.nav.account, icon: "user", active: path === "/account" },
+        { href: "/account", label: text.nav.settings, icon: "settings", active: path === "/account" },
       ]}
       Link={Link}
       name={me.name}

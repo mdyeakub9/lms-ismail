@@ -34,8 +34,6 @@ export function CoursesPage() {
     navigate(q.size ? `/?${q}` : "/");
   };
 
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
-
   return (
     <>
       <PageHeader
@@ -69,8 +67,11 @@ export function CoursesPage() {
       <PhotoCredits label={text.common.photos} seeds={data?.items.filter((course) => !course.coverUrl).map((course) => course.id) ?? []} />
       <Pager
         page={page}
-        pages={pages}
-        label={text.common.page(page, pages)}
+        pageSize={PAGE_SIZE}
+        total={data?.total ?? 0}
+        label={text.common.pages}
+        rangeLabel={text.common.range}
+        pageLabel={text.common.page}
         previousLabel={text.common.previous}
         nextLabel={text.common.next}
         onPage={(next) => go({ page: next })}

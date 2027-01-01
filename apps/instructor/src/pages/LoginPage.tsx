@@ -53,7 +53,7 @@ export function LoginPage({ idle }: { idle?: boolean }) {
   };
 
   return (
-    <AuthLayout brand={text.nav.brand} title={text.login.title} subtitle={step.kind === "password" ? text.login.help : undefined}>
+    <AuthLayout title={text.login.title} subtitle={step.kind === "password" ? text.login.help : undefined}>
       {idle && step.kind === "password" ? <Alert kind="info">{text.login.idle}</Alert> : null}
 
       {step.kind === "password" && (

@@ -1,6 +1,7 @@
 import { CSV_MAX_BYTES, type ImportErrorResponse, type ImportResponse } from "@lms/shared";
 import { Button, Card, Icon, PageHeader, useToast } from "@lms/ui";
 import { useId, useState, type FormEvent } from "react";
+import { ListPager } from "../components/ui.js";
 import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
@@ -15,6 +16,19 @@ function isImportError(body: unknown): body is ImportErrorResponse {
   return typeof body === "object" && body !== null && "error" in body && body.error === "invalid_rows" && "rows" in body;
 }
 
+const PAGE_SIZE = 25;
+
+/** A file can have hundreds of lines with a problem: shown one page at a time. */
+function usePages<T>(all: readonly T[]) {
+  const [shown, setShown] = useState({ all, page: 1 });
+  // Another result starts at its first page.
+  const page = shown.all === all ? shown.page : 1;
+  return {
+    items: all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    pager: <ListPager page={page} pageSize={PAGE_SIZE} total={all.length} onPage={(next) => setShown({ all, page: next })} />,
+  };
+}
+
 export function ImportPage() {
   const { api } = useSession();
   const toast = useToast();
@@ -22,6 +36,8 @@ export function ImportPage() {
   const [skipped, setSkipped] = useState<ImportResponse["skipped"]>([]);
   const [rows, setRows] = useState<ImportErrorResponse["rows"]>([]);
   const [busy, setBusy] = useState(false);
+  const problems = usePages(rows);
+  const left = usePages(skipped);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -64,23 +80,24 @@ export function ImportPage() {
         </form>
       </Card>
       {rows.length > 0 ? (
-        <Card title={t.problemsTitle}>
+        <Card flush title={t.problemsTitle}>
           <div className="table-wrap"><table className="table">
             <thead><tr><th scope="col">{t.colLine}</th><th scope="col">{t.colProblem}</th></tr></thead>
             <tbody>
-              {rows.map((row) => (
+              {problems.items.map((row) => (
                 <tr key={`${row.line}-${row.reason}`}><td>{row.line}</td><td>{t.reasons[row.reason]}</td></tr>
               ))}
             </tbody>
           </table></div>
+          {problems.pager}
         </Card>
       ) : null}
       {skipped.length > 0 ? (
-        <Card title={t.doneTitle}>
+        <Card flush title={t.doneTitle}>
           <div className="table-wrap"><table className="table">
             <thead><tr><th scope="col">{t.colLine}</th><th scope="col">{t.colEmail}</th><th scope="col">{t.colSkipped}</th></tr></thead>
             <tbody>
-              {skipped.map((row) => (
+              {left.items.map((row) => (
                 <tr key={row.line}>
                   <td>{row.line}</td>
                   <td>{row.email}</td>
@@ -89,6 +106,7 @@ export function ImportPage() {
               ))}
             </tbody>
           </table></div>
+          {left.pager}
         </Card>
       ) : null}
     </>

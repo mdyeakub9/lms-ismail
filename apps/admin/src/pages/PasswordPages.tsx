@@ -40,7 +40,7 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthLayout brand={text.nav.brand} title={t.forgotTitle}>
+    <AuthLayout title={t.forgotTitle}>
       {sent ? (
         <Alert kind="success">{t.forgotSent}</Alert>
       ) : (
@@ -76,7 +76,7 @@ export function TokenPasswordPage({ mode }: { mode: "reset" | "set" }) {
   };
 
   return (
-    <AuthLayout brand={text.nav.brand} title={mode === "reset" ? t.resetTitle : t.setTitle}>
+    <AuthLayout title={mode === "reset" ? t.resetTitle : t.setTitle}>
       <Alert>{token ? "" : t.incompleteLink}</Alert>
       {done ? (
         <>

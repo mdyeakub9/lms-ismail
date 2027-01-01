@@ -19,13 +19,16 @@ export function Progress({ done, all }: { done: number; all: number }) {
   );
 }
 
+/** Under a list: what is shown and the pages (REQ-GLB-010). Nothing for a list of one page. */
 export function ListPager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (page: number) => void }) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <Pager
       page={page}
-      pages={pages}
-      label={text.common.page(page, pages)}
+      pageSize={pageSize}
+      total={total}
+      label={text.common.pages}
+      rangeLabel={text.common.range}
+      pageLabel={text.common.page}
       previousLabel={text.common.previous}
       nextLabel={text.common.next}
       onPage={onPage}
