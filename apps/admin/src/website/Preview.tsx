@@ -1,8 +1,9 @@
-import type { PublicCourseListItem, PublicNotice, WebsiteContent } from "@lms/shared";
+import { parseYouTubeVideoId, type PublicCourseListItem, type PublicNotice, type WebsiteContent } from "@lms/shared";
 import { Footer, Header, HomeSections, type WebsiteLink } from "@lms/ui/website";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { websiteText as t } from "../lib/messages.js";
+import { useSession } from "../lib/session.js";
 import previewCss from "./preview.css?url&no-inline";
 
 // The home page as visitors would see the draft (REQ-ADM-032). It is drawn into
@@ -14,6 +15,25 @@ const WIDTH = { desktop: 1280, phone: 390 } as const;
 export type Device = keyof typeof WIDTH;
 
 const PreviewLink: WebsiteLink = ({ href, className, children }) => <a href={href} className={className}>{children}</a>;
+
+/** The picture of a review video, as soon as its link is complete (REQ-ADM-034). */
+function VideoPicture({ videoId: link }: { videoId: string }) {
+  const { api } = useSession();
+  const id = parseYouTubeVideoId(link);
+  const [picture, setPicture] = useState<{ id: string; src: string } | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    api.picture(`/admin/website/videos/${id}/picture`).then(
+      (src) => active && setPicture({ id, src }),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [api, id]);
+  return picture && picture.id === id ? <img src={picture.src} alt="" /> : null;
+}
 
 /** Links do nothing here; a click only chooses the part. */
 const stopLink = (event: MouseEvent) => {
@@ -90,6 +110,8 @@ export function Preview({
                   courses={courses}
                   notices={notices}
                   Link={PreviewLink}
+                  VideoPicture={VideoPicture}
+                  still
                   loginUrl="#"
                   registerUrl="#"
                   emptyText={(section) => t.emptySection[section.type]}

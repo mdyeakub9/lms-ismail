@@ -32,15 +32,16 @@ export function canAdd(sections: readonly WebsiteSection[], type: SectionType): 
 
 /** A new section with starter texts, so the preview shows at once what it is for. */
 export function newSection(sections: readonly WebsiteSection[], type: SectionType): WebsiteSection {
-  const base = { id: newId(sections, type), hidden: false, background: "white" as const, title: s.titles[type] };
+  const base = { id: newId(sections, type), hidden: false, background: "white" as const, pattern: "none" as const, title: s.titles[type] };
   switch (type) {
     case "banner":
       return {
         ...base,
         type,
-        background: "dark",
+        badge: "",
         subtitle: "",
-        layout: "drawing",
+        layout: "arches",
+        photos: ["tiles", "deoband", "quran"],
         button: { label: s.register, target: "register" },
         secondButton: { label: "", target: "courses" },
       };
@@ -48,6 +49,20 @@ export function newSection(sections: readonly WebsiteSection[], type: SectionTyp
       return { ...base, type, count: 6 };
     case "notices":
       return { ...base, type, count: 3 };
+    case "services":
+      return {
+        ...base,
+        type,
+        text: "",
+        items: [{ photo: "books", label: "", title: s.serviceTitle, text: s.itemText, points: "", button: { label: s.register, target: "register" } }],
+        together: { title: "", text: "", button: { label: "", target: "register" } },
+      };
+    case "subjects":
+      return { ...base, type, text: "", items: [{ title: s.groupTitle, subjects: s.subjects }] };
+    case "tour":
+      return { ...base, type, text: "", items: [{ picture: "lesson", title: s.itemTitle, text: s.itemText }] };
+    case "videos":
+      return { ...base, type, text: "", items: [] };
     case "about":
     case "contact":
       return { ...base, type };
@@ -64,7 +79,7 @@ export function newSection(sections: readonly WebsiteSection[], type: SectionTyp
     case "faq":
       return { ...base, type, items: [{ question: s.question, answer: s.answer }] };
     case "cta":
-      return { ...base, type, background: "dark", text: "", button: { label: s.register, target: "register" } };
+      return { ...base, type, background: "dark", text: "", photo: "none", button: { label: s.register, target: "register" } };
   }
 }
 

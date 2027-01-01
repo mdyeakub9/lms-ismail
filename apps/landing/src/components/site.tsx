@@ -7,6 +7,11 @@ export function PageLink(props: { href: string; className?: string; children: Re
   return <Link prefetch={false} {...props} />;
 }
 
+/** The picture of a review video, for the shared parts in @lms/ui/website. */
+export function VideoPicture({ videoId }: { videoId: string }) {
+  return <img src={`/review-pictures/${videoId}`} alt="" loading="lazy" />;
+}
+
 export function PageHead({ title, intro, children }: { title: string; intro?: string; children?: ReactNode }) {
   return (
     <div className="page-head">

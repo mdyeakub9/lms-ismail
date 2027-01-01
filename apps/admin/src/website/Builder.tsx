@@ -1,4 +1,5 @@
 import {
+  DEFAULT_WEBSITE_CONTENT,
   MAX_SECTIONS,
   SECTION_TYPES,
   type AdminWebsiteResponse,
@@ -226,7 +227,7 @@ export function Builder({
           ) : (
             <>
               {problem ? <Alert>{t.check(t.fields[problem.field] ?? problem.field)}</Alert> : null}
-              <PartList sections={content.sections} onSections={setSections} onOpen={open} onAdd={() => setDialog("add")} />
+              <PartList sections={content.sections} onSections={setSections} onOpen={open} onAdd={() => setDialog("add")} onReadyMade={() => setSections(DEFAULT_WEBSITE_CONTENT.sections)} />
             </>
           )}
         </div>

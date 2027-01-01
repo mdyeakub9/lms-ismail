@@ -1,0 +1,13 @@
+# Nothing local goes into an image: no secrets, no installed packages, no build output.
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+apps/api/src/generated
+.git
+.github
+docs

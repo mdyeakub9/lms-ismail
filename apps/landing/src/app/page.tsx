@@ -1,5 +1,5 @@
 import { HomeSections } from "@lms/ui/website";
-import { PageLink } from "../components/site";
+import { PageLink, VideoPicture } from "../components/site";
 import { getContent, listCourses, listNotices } from "../lib/api";
 import { loginUrl, registerUrl } from "../lib/config";
 
@@ -12,6 +12,7 @@ export default async function HomePage() {
       courses={courses.ok ? courses.data.items : []}
       notices={notices.ok ? notices.data.items : []}
       Link={PageLink}
+      VideoPicture={VideoPicture}
       loginUrl={loginUrl()}
       registerUrl={registerUrl()}
     />
