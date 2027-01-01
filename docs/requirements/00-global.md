@@ -34,7 +34,7 @@ Production runs on Hetzner Cloud (servers, Load Balancer, Firewall, private netw
 
 **Acceptance criteria**
 - [ ] All production services run on Hetzner; public traffic passes through Cloudflare.
-- [ ] Files (PDF, assignments) are stored in Hetzner Object Storage, not on app servers.
+- [ ] Files (PDF, assignments) are stored in Hetzner Object Storage, not on app servers. Uploaded pictures are the exception: they are kept small, on our own server (owner, 2027-01-01; REQ-API-070).
 
 ### REQ-GLB-004: Course videos are YouTube unlisted
 
@@ -185,7 +185,7 @@ No system can be guaranteed unhackable forever; these layers together make an at
 
 - **Status:** approved
 - [ ] Type (by content, not just extension) and size checked.
-- [ ] Files renamed on store; stored in a private Hetzner Object Storage bucket; access only through short-lived presigned URLs.
+- [ ] Files renamed on store; stored in a private place, which is a Hetzner Object Storage bucket, or for pictures a private folder on our own server (owner, 2027-01-01); access only through short-lived signed URLs.
 - [ ] Malware scan before a file is made available.
 
 ### REQ-GLB-SEC-008: Video and content protection

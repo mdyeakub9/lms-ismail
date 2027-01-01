@@ -1,6 +1,6 @@
-import type { AccountStatus, CourseStatus, PaymentStatus } from "@lms/shared";
+import type { AccountStatus, AdminPayment, CourseStatus, PaymentStatus, RegistrationStatus } from "@lms/shared";
 import { Badge, Pager, type Tone } from "@lms/ui";
-import { courseText, paymentText, text } from "../lib/messages.js";
+import { courseText, paymentText, registrationText, text } from "../lib/messages.js";
 
 // This portal's own small pieces. Everything shared is in @lms/ui (REQ-GLB-010).
 
@@ -30,6 +30,17 @@ const PAYMENT_TONE = {
 
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
   return <Badge tone={PAYMENT_TONE[status]}>{paymentText.status[status]}</Badge>;
+}
+
+const REGISTRATION_TONE = { IN_PROGRESS: "warn", DONE: "ok", CANCELLED: "neutral" } as const satisfies Record<RegistrationStatus, Tone>;
+
+export function RegistrationStatusBadge({ status }: { status: RegistrationStatus }) {
+  return <Badge tone={REGISTRATION_TONE[status]}>{registrationText.status[status]}</Badge>;
+}
+
+/** The names of everything a payment holds (REQ-ADM-080). */
+export function boughtNames({ course, registrationAmountMinor }: Pick<AdminPayment, "course" | "registrationAmountMinor">): string[] {
+  return [...(course ? [course.title] : []), ...(registrationAmountMinor === null ? [] : [registrationText.name])];
 }
 
 export function formatDate(iso: string): string {

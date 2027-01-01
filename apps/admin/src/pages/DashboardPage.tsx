@@ -1,7 +1,7 @@
 import { formatMoney, formatMoneyShort, type AdminPayment, type DashboardResponse, type Page } from "@lms/shared";
 import { Alert, AreaChart, Card, Icon, PageHeader, Person, SplitBar, Tabs, type IconName, type Tone } from "@lms/ui";
 import { useState } from "react";
-import { formatDate, PaymentStatusBadge } from "../components/ui.js";
+import { boughtNames, formatDate, PaymentStatusBadge } from "../components/ui.js";
 import { paymentText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -138,7 +138,7 @@ function LatestPayments({ payments }: { payments: readonly AdminPayment[] | unde
           {payments.map((payment) => (
             <tr key={payment.id}>
               <th scope="row">
-                <Person name={payment.student.name} detail={payment.course.title}>
+                <Person name={payment.student.name} detail={boughtNames(payment).join(" + ")}>
                   <Link href={`/payments/${payment.id}`} aria-label={paymentText.open(payment.student.name)}>{payment.student.name}</Link>
                 </Person>
               </th>

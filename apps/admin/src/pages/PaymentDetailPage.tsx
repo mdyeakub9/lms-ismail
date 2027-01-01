@@ -1,9 +1,9 @@
 import { COURSE_TEXT_LIMITS, formatMoney, type AdminPayment } from "@lms/shared";
 import { Alert, Button, Card, FormModal, Icon, PageHeader, TextArea, useToast } from "@lms/ui";
 import { useState } from "react";
-import { formatDate, PaymentStatusBadge } from "../components/ui.js";
+import { boughtNames, formatDate, PaymentStatusBadge } from "../components/ui.js";
 import { ApiError } from "../lib/api.js";
-import { errorText, paymentText as t, text } from "../lib/messages.js";
+import { errorText, paymentText as t, registrationText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
@@ -36,6 +36,7 @@ export function PaymentDetailPage({ id }: { id: string }) {
   if (error) return <><div className="back">{back}</div><Alert>{error}</Alert></>;
   if (!payment) return null;
 
+  const bought = boughtNames(payment);
   const { student, course, decidedBy, decidedAt, refundedBy, refundedAt } = payment;
   return (
     <>
@@ -48,8 +49,13 @@ export function PaymentDetailPage({ id }: { id: string }) {
         <Card title={t.detailsTitle}>
           <dl className="details">
             <dt>{t.colStudent}</dt><dd><Link href={`/students/${student.id}`}>{student.name}</Link><span className="sub">{student.email}</span></dd>
-            <dt>{t.colCourse}</dt><dd><Link href={`/courses/${course.id}`}>{course.title}</Link></dd>
-            <dt>{t.colAmount}</dt><dd className="amount">{formatMoney(payment.amountMinor, payment.currency)}</dd>
+            {course && payment.courseAmountMinor !== null ? (
+              <><dt>{t.colCourse}</dt><dd><Link href={`/courses/${course.id}`}>{course.title}</Link><span className="sub">{formatMoney(payment.courseAmountMinor, payment.currency)}</span></dd></>
+            ) : null}
+            {payment.registrationAmountMinor !== null ? (
+              <><dt>{t.service}</dt><dd><Link href={`/registrations?q=${encodeURIComponent(student.email)}`}>{registrationText.name}</Link><span className="sub">{formatMoney(payment.registrationAmountMinor, payment.currency)}</span></dd></>
+            ) : null}
+            <dt>{t.total}</dt><dd className="amount">{formatMoney(payment.amountMinor, payment.currency)}</dd>
             <dt>{t.colMethod}</dt><dd>{payment.methodName}</dd>
             <dt>{t.transactionId}</dt><dd>{payment.transactionId ?? t.noTransactionId}</dd>
             <dt>{t.colDate}</dt><dd>{formatDate(payment.createdAt)}</dd>
@@ -89,7 +95,7 @@ export function PaymentDetailPage({ id }: { id: string }) {
           onSubmit={(form) => decide(asking, form)}
           onClose={() => setAsking(null)}
         >
-          <p>{asking === "confirm" ? t.confirmQuestion : asking === "reject" ? t.rejectQuestion : t.refundQuestion}</p>
+          <p>{asking === "confirm" ? t.confirmQuestion(bought) : asking === "reject" ? t.rejectQuestion : t.refundQuestion(bought)}</p>
           {asking === "confirm" ? null : (
             <TextArea label={t.reasonLabel} hint={t.reasonHint} name="reason" required maxLength={COURSE_TEXT_LIMITS.reason} rows={4} />
           )}

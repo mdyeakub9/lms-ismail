@@ -1,6 +1,6 @@
 import { AppShell, type NavItem } from "@lms/ui";
 import type { ReactNode } from "react";
-import { courseText, noticeText, paymentText, text, websiteText } from "../lib/messages.js";
+import { courseText, noticeText, paymentText, registrationText, text, websiteText } from "../lib/messages.js";
 import { Link, useLocation } from "../lib/router.js";
 import { useMe, useSession } from "../lib/session.js";
 
@@ -32,6 +32,7 @@ export function Layout({ children }: { children: ReactNode }) {
     { href: "/instructors", label: t.instructors, icon: "teach", active: under("/instructors") },
     { href: "/courses", label: courseText.nav, icon: "book", active: under("/courses") },
     { href: "/payments", label: paymentText.nav, icon: "wallet", active: under("/payments") && !inSettings },
+    { href: "/registrations", label: registrationText.nav, icon: "edit", active: under("/registrations") },
     { href: "/account", label: t.settings, icon: "settings", active: inSettings },
   ];
 
