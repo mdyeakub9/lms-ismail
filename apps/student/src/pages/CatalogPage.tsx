@@ -2,6 +2,7 @@ import type { CatalogItem, Page } from "@lms/shared";
 import { Alert, Badge, Button, PhotoCredits, PageHeader, SearchInput } from "@lms/ui";
 import type { FormEvent } from "react";
 import { CourseCard } from "../components/CourseCard.js";
+import { RegistrationCard } from "../components/RegistrationCard.js";
 import { ListPager } from "../components/ui.js";
 import { text } from "../lib/messages.js";
 import { navigate, pageOf, useLocation } from "../lib/router.js";
@@ -10,7 +11,7 @@ import { useLoad } from "../lib/useLoad.js";
 
 const PAGE_SIZE = 25;
 
-// REQ-STU-013: all published courses, basic details only.
+// REQ-STU-013, 080: the Dakhil registration, then all published courses, basic details only.
 export function CatalogPage() {
   const { api } = useSession();
   const { query } = useLocation();
@@ -36,6 +37,7 @@ export function CatalogPage() {
   return (
     <>
       <PageHeader title={text.catalog.title} count={data?.total} help={text.catalog.help} />
+      <RegistrationCard />
       <form className="search-form" role="search" onSubmit={onSearch}>
         <SearchInput key={q} label={text.catalog.search} name="q" maxLength={100} defaultValue={q} />
         <Button type="submit">{text.catalog.searchButton}</Button>

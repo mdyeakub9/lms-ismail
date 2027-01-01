@@ -1,4 +1,4 @@
-import type { PaymentStatus } from "@lms/shared";
+import type { PaymentStatus, RegistrationStatus } from "@lms/shared";
 import { ApiError } from "./api.js";
 
 // Every text shown on screen lives in this file (REQ-GLB-009), so another
@@ -159,6 +159,8 @@ export const text = {
     payButton: "Pay for this course",
     seePayments: "See my payments",
     toCourse: "Go to the course",
+    buying: "What you buy",
+    total: "Total",
     how: "1. Send the money",
     howHelp: (amount: string) => `Send exactly ${amount} with one of these methods.`,
     method: "Payment method",
@@ -169,11 +171,31 @@ export const text = {
     submit: "Send for checking",
     sentToast: "Sent. We will check your payment.",
     sentTitle: "Your payment is being checked",
-    sent: "We compare it with our account. The course opens for you as soon as it is confirmed.",
+    sent: "We compare it with our account. Everything in this payment opens for you as soon as it is accepted. You can see what it holds under Payments.",
     enrolled: "You already have this course.",
     notPayable: "This course cannot be paid for online right now. Please contact us.",
     free: "This course is free. Please contact us to be enrolled.",
     noMethods: "There is no way to pay yet. Please try again later.",
+  },
+  registration: {
+    name: "Dakhil registration",
+    about: "About this service",
+    take: "Take this service",
+    see: "See the status",
+    together: "Take it alone, or add it when you pay for a course.",
+    back: "All courses",
+    add: "Add the Dakhil registration",
+    addHelp: (price: string) => `${price} more, in the same payment.`,
+    courseToo: "Want a course too?",
+    courseTooHelp: "Choose the course and add the registration on its payment page. Then you send the money only once.",
+    chooseCourse: "Choose a course",
+    statusTitle: "Your registration",
+    checking: "Payment being checked",
+    status: { IN_PROGRESS: "In progress", DONE: "Done", CANCELLED: "Cancelled" } satisfies Record<RegistrationStatus, string>,
+    inProgress: "We accepted your payment and are working on your registration.",
+    done: "Your registration is done.",
+    sent: "We compare it with our account. Your registration starts as soon as the payment is accepted.",
+    closed: "The Dakhil registration is closed right now.",
   },
   payments: {
     title: "Payments",
@@ -222,7 +244,9 @@ export const text = {
     price_changed: "The price has changed. Check the new price below before you pay.",
     not_payable: "This course cannot be paid for online right now.",
     already_enrolled: "You already have this course.",
-    payment_pending: "You already sent a payment for this course. It is being checked.",
+    already_registered: "You already have the Dakhil registration.",
+    registration_closed: "The Dakhil registration is closed right now.",
+    payment_pending: "You already sent a payment for this. It is being checked.",
     method_not_active: "This payment method is not used any more. Choose another one.",
     transaction_id_used: "This transaction ID was already used. Check that you typed it correctly.",
     invalid_status: "This payment was already checked. The list shows its new status.",

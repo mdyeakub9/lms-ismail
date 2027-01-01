@@ -140,6 +140,21 @@ a.outline-lesson[aria-current="page"] .thumb { outline: 3px solid var(--brand); 
 .pay-methods input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--brand); }
 .pay-methods strong { display: block; }
 .pay-methods .plain { display: block; margin-top: 0.25rem; }
+.pay-parts { margin: 0; display: grid; gap: 0.6rem; }
+.pay-parts > div { display: flex; justify-content: space-between; gap: 1rem; }
+.pay-parts dt { overflow-wrap: anywhere; }
+.pay-parts dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pay-parts .total { border-top: 1px solid var(--line); padding-top: 0.7rem; font-size: 1.25rem; font-weight: 800; }
+.pay-add { display: flex; gap: 0.8rem; margin-bottom: 1.1rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.pay-add:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.pay-add input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--brand); }
+.pay-add strong, .pay-add .muted { display: block; }
+.registration-card { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; }
+.registration-card .grow { flex: 1 1 260px; }
+.registration-card h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.4rem; font-size: 1.15rem; }
+.registration-card p { margin: 0.2rem 0 0; }
+.registration-buy { display: grid; gap: 0.5rem; }
+.registration-buy .amount { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 .payment-list { list-style: none; margin: 0; padding: 0; }
 .payment-list > li { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; align-items: center; padding: 1.1rem 1.25rem; }
 .payment-list > li + li { border-top: 1px solid var(--line); }

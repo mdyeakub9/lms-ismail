@@ -3,6 +3,7 @@ import { Alert, Badge, Card, ConfirmButton, PageHeader, useToast, type Tone } fr
 import { useState } from "react";
 import { ListPager } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
+import { boughtText, payAgainPath } from "../lib/payment.js";
 import { Link, navigate, pageOf, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
@@ -18,7 +19,7 @@ const TONE = {
   REFUNDED: "info",
 } as const satisfies Record<PaymentStatus, Tone>;
 
-// REQ-STU-041: the student's own payments, newest first.
+// REQ-STU-041, 080: the student's own payments, newest first.
 export function MyPaymentsPage() {
   const { api } = useSession();
   const toast = useToast();
@@ -52,7 +53,7 @@ export function MyPaymentsPage() {
             {data.items.map((p) => (
               <li key={p.id}>
                 <div className="grow">
-                  <strong>{p.course.title}</strong>
+                  <strong>{boughtText(p)}</strong>
                   <p className="muted">
                     {t.details(p.methodName, p.transactionId)} · {new Date(p.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                   </p>
@@ -64,7 +65,7 @@ export function MyPaymentsPage() {
                   <ConfirmButton label={t.cancel} question={t.cancelQuestion} cancelLabel={t.keep} disabled={busy} onConfirm={() => cancel(p.id)} />
                 ) : null}
                 {p.status === "REJECTED" || p.status === "CANCELLED" ? (
-                  <Link href={`/courses/${p.course.id}/pay`} className="button">{t.again}</Link>
+                  <Link href={payAgainPath(p)} className="button">{t.again}</Link>
                 ) : null}
               </li>
             ))}

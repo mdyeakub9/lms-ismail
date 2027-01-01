@@ -13,9 +13,10 @@ import { MyCoursesPage } from "./pages/MyCoursesPage.js";
 import { ForgotPasswordPage, TokenPasswordPage } from "./pages/PasswordPages.js";
 import { MyPaymentsPage } from "./pages/MyPaymentsPage.js";
 import { PayPage } from "./pages/PayPage.js";
+import { RegistrationPage } from "./pages/RegistrationPage.js";
 import { RegisterPage, ResendVerificationPage, VerifyEmailPage } from "./pages/RegisterPages.js";
 
-// Student portal (REQ-STU-010 to 015, 040, 041). The pages only hide what the API
+// Student portal (REQ-STU-010 to 015, 040, 041, 080). The pages only hide what the API
 // already refuses; every rule is checked on the server.
 export function App() {
   const { state } = useSession();
@@ -51,6 +52,7 @@ const LOGGED_OUT_PAGES = ["/login", "/register", "/resend-confirmation", "/forgo
 function route(path: string) {
   if (path === "/") return <MyCoursesPage />;
   if (path === "/catalog") return <CatalogPage />;
+  if (path === "/registration") return <RegistrationPage />;
   if (path === "/payments") return <MyPaymentsPage />;
   if (path === "/account") return <AccountPage />;
   if (LOGGED_OUT_PAGES.includes(path)) return <GoHome />;
