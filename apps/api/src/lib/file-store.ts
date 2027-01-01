@@ -34,12 +34,12 @@ const SAME_LINK_MS = 10 * 60 * 1000;
 
 const codeOf = (error: unknown) => (error instanceof Error && "code" in error ? String(error.code) : "unknown error");
 
-/** Messages of the file system hold the path, so only its code goes on to the log. */
+/** Messages of the file system hold the path, so the message that is logged has only the code. */
 async function withoutPath<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
-    throw new Error(`file storage: ${codeOf(error)}`);
+    throw new Error(`file storage: ${codeOf(error)}`, { cause: error });
   }
 }
 
