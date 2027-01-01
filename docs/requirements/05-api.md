@@ -141,12 +141,12 @@ Anyone can register as a **Student** with name, email and password. Instructor, 
 Works with any authenticator app (Google Authenticator, Microsoft Authenticator, Authy and others).
 
 **Acceptance criteria**
-- [ ] SUPER_ADMIN, ADMIN and INSTRUCTOR must use 2FA. Until they set it up, after the password step they can only do the 2FA setup and nothing else.
+- [ ] 2FA is optional for every role (SUPER_ADMIN, ADMIN, INSTRUCTOR and STUDENT). A user without 2FA gets a session after the password step; login never forces the setup.
 - [ ] Setup returns a QR code / secret; 2FA is switched on only after the user enters a correct code.
 - [ ] At setup the user gets 10 single-use recovery codes (shown once, stored only as hashes) to use if the phone is lost.
 - [ ] Login for a 2FA user is two steps: password, then a 6-digit code (or a recovery code). The first step gives only a short-lived (5 minutes) ticket, not a session.
 - [ ] A code cannot be used twice. 2FA code tries are limited to 5 per ticket and 10 per 15 minutes per user *(setting)*.
-- [ ] Students may switch 2FA on or off for themselves (off needs password and a current code). Staff cannot switch it off.
+- [ ] Every user may switch 2FA on or off for their own account only (off needs password and a current code). Accounts that already have 2FA on keep it until their owner switches it off.
 
 ### REQ-API-013: Roles, permissions and "who am I"
 
@@ -177,7 +177,7 @@ Works with any authenticator app (Google Authenticator, Microsoft Authenticator,
 **Acceptance criteria**
 - [ ] A command run on the server (not an API route) creates a Super Admin. It refuses if any Super Admin already exists unless told otherwise on purpose.
 - [ ] The password is typed in at the prompt, never passed on the command line or stored in a file.
-- [ ] The new Super Admin must set up 2FA at first login.
+- [ ] The new Super Admin can log in with the password alone and may switch 2FA on afterwards (REQ-API-012).
 
 ### Email delivery in Phase 1
 
@@ -209,7 +209,7 @@ All of these are `approved` together with REQ-ADM-012 to 020. Details and choice
 - [ ] An invited account has no usable password until the invitation is used; it cannot log in or ask for a password reset before that.
 - [ ] Invitation token: random, single-use, valid 72 hours *(setting)*, stored only as a hash; re-sending cancels the older token. The link goes to the `/set-password` page of the portal of the account's role.
 - [ ] `POST /auth/password/set` (public, rate limited like password reset) takes the token and a new password (rules of REQ-API-008), sets the password and marks the email confirmed. The answer is the same for an unknown, used or expired token.
-- [ ] Staff still have to set up 2FA at their first login (REQ-API-012).
+- [ ] 2FA is optional for invited staff too (REQ-API-012).
 
 ### REQ-API-018: CSV student import
 
