@@ -170,6 +170,30 @@ All of these are `approved` together. Details and choices: [docs/features/0005-e
 - [ ] A student who is not enrolled sees a lock in place of the picture, and no picture is requested.
 - [ ] The lesson page uses the whole window: the video, the lessons beside it (below it on a phone), and the way back to the course. The security headers of REQ-STU-011 stay as they are.
 
+### REQ-STU-017: Continue from the home page
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0013-portal-look-and-dashboard.md](../features/0013-portal-look-and-dashboard.md)
+
+**Acceptance criteria**
+- [ ] Above the list of REQ-STU-012, the home page greets the student by name and shows the next lesson of one course: its picture (REQ-STU-016), name, the course, the progress and a button that opens the lesson.
+- [ ] The course is one that is begun but not finished, else one not begun yet, the newest enrollment first. A course that is not available is never chosen. When every course is finished, there is no such card.
+
+### REQ-STU-018: The portal as an app on a phone
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30; [docs/features/0017-student-portal-on-phones.md](../features/0017-student-portal-on-phones.md)
+
+Students mostly use the portal on a phone, so there it works like an app. What a student can see and do stays the same as on a computer.
+
+**Acceptance criteria**
+- [ ] On a phone the menu is a bar at the bottom with an icon and a short name for each page, at most five. The current page is marked.
+- [ ] The main button of a course page ("Continue" or "Pay") stays in reach at the bottom while the page scrolls.
+- [ ] Lesson page: held upright, the video stays in view while the page scrolls. "Previous", "Mark as complete" and "Next" are in a bar at the bottom.
+- [ ] Course lists are compact rows with the picture on the left. Modals slide up from the bottom. While a page loads, grey blocks show where its content will be. A new page starts at its top.
+- [ ] Every screen works from 360 px width, upright and on its side, with no sideways scrolling. Buttons are at least 44 px high, tapping a field does not zoom the page, and nothing lies under the phone's notch or home bar.
+- [ ] The portal can be put on the phone's home screen with its own name and icon, and opens there without the browser's address bar. Nothing is stored for offline use, and the security headers of REQ-STU-011 stay as they are.
+
 ## Payments (REQ-STU-040 to 041)
 
 `approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md).
