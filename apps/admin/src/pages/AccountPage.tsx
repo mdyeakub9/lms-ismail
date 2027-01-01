@@ -1,12 +1,13 @@
 import { Button, Card, ConfirmButton, Field, FormModal, PageHeader, useToast } from "@lms/ui";
 import { useState } from "react";
+import { TwoFactorCard } from "../components/TwoFactorCard.js";
 import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
 import { useMe, useSession } from "../lib/session.js";
 
 const t = text.account;
 
-// REQ-ADM-012: change password and "log out on all devices".
+// REQ-ADM-012: change password, optional two-step login and "log out on all devices".
 export function AccountPage() {
   const me = useMe();
   const { logout } = useSession();
@@ -27,6 +28,7 @@ export function AccountPage() {
         <p>{t.changeHelp}</p>
         <Button onClick={() => setChanging(true)}>{t.change}</Button>
       </Card>
+      <TwoFactorCard />
       <Card title={t.devicesTitle}>
         <p>{t.devicesHelp}</p>
         <ConfirmButton

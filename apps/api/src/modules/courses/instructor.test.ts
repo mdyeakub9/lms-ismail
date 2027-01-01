@@ -232,7 +232,7 @@ describe("audit (REQ-API-020, 022)", () => {
   it("every change writes an audit entry with IDs only, never text or video IDs; reading writes nothing", async () => {
     const c = await filled();
     await c.teacher.api.patch(`${c.base}/lessons/${c.lessonIds[0]}`, { title: "Secret title text" });
-    const where = { actorId: c.teacher.user.id, action: { notIn: ["LOGIN_SUCCESS" as const, "TWO_FACTOR_ENABLED" as const] } };
+    const where = { actorId: c.teacher.user.id, action: { not: "LOGIN_SUCCESS" as const } };
     const entries = await t.db.auditLog.findMany({ where });
     expect(entries.map((e) => e.action).sort()).toEqual(["LESSON_CREATED", "LESSON_CREATED", "LESSON_UPDATED", "SECTION_CREATED"]);
     for (const e of entries) expect(e.meta).toMatchObject({ courseId: c.id, subjectId: c.subjectId });
