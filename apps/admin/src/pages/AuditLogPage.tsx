@@ -1,7 +1,7 @@
 import { AuditActionSchema, UuidSchema, type AuditLogEntry, type AuditPerson, type Page } from "@lms/shared";
-import { Alert, Button, Card, PageHeader, Pager } from "@lms/ui";
+import { Alert, Button, Card, PageHeader } from "@lms/ui";
 import { type FormEvent } from "react";
-import { formatDate } from "../components/ui.js";
+import { formatDate, ListPager } from "../components/ui.js";
 import { text } from "../lib/messages.js";
 import { navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -48,8 +48,6 @@ export function AuditLogPage() {
   if (toIso) params.set("to", toIso);
   const url = `/admin/audit-logs?${params.toString()}`;
   const { data, error } = useLoad(url, () => api.get<Page<AuditLogEntry>>(url));
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-
   const go = (next: Record<string, string>) => {
     const p = new URLSearchParams(next);
     for (const [k, v] of [...p.entries()]) if (!v || (k === "page" && v === "1")) p.delete(k);
@@ -113,14 +111,7 @@ export function AuditLogPage() {
             </tbody>
           </table>
         </div>
-        <Pager
-          page={page}
-          pages={pages}
-          label={text.common.page(page, pages)}
-          previousLabel={text.common.newer}
-          nextLabel={text.common.older}
-          onPage={(next) => go({ ...current, page: String(next) })}
-        />
+        {data ? <ListPager page={page} pageSize={data.pageSize} total={data.total} onPage={(next) => go({ ...current, page: String(next) })} /> : null}
       </Card>
     </>
   );

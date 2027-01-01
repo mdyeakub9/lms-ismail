@@ -5,20 +5,28 @@ import { steadyIndex } from "./steady.js";
 // The mark and the course photos of the shared look (REQ-GLB-010). The photos are
 // part of the code; only an own cover picture comes from our file storage (REQ-API-072).
 
+/** Two turned squares: the eight-pointed star of Islamic patterns. */
+const STAR = "M10 6h20a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z";
+
+/** The mark: an open book on a star; with the dot it is also a person who reads. */
 export function BrandMark({ size = 34 }: { size?: number }) {
   return (
-    <svg className="icon-svg" width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
-      <defs>
-        <linearGradient id="mark-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#12936c" />
-          <stop offset="1" stopColor="#0a5a45" />
-        </linearGradient>
-      </defs>
-      <rect width="34" height="34" rx="9.5" fill="url(#mark-fill)" />
-      <path d="M8 26V16a9 9 0 0 1 18 0v10z" fill="#f4b740" />
-      <path d="M17 17c-2-1.400-4-1.800-6-1.800V24c2 0 4 .5 6 1.800 2-1.300 4-1.800 6-1.800v-8.800c-2 0-4 .4-6 1.800z" fill="#fff" />
-      <path d="M17 17v8.800" stroke="#0a5a45" strokeWidth="1.300" />
+    <svg className="icon-svg" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+      <path d={STAR} fill="#0b7355" />
+      <path d={STAR} fill="#0b7355" transform="rotate(45 20 20)" />
+      <path d="M19 17.600c-2.300-1.700-4.900-2.400-7.800-2.400v11.600c2.900 0 5.500.8 7.800 2.500zM21 17.600c2.300-1.700 4.900-2.400 7.800-2.400v11.600c-2.900 0-5.500.8-7.800 2.500z" fill="#fff" />
+      <circle cx="20" cy="11.400" r="2.900" fill="#f4b740" />
     </svg>
+  );
+}
+
+/** Mark and name. The name is part of the logo and the same in every portal. */
+export function Logo({ size = 28 }: { size?: number }) {
+  return (
+    <div className="brand">
+      <BrandMark size={size} />
+      <span>Qawmian<span className="brand-2">Dakhil</span></span>
+    </div>
   );
 }
 

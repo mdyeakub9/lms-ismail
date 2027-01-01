@@ -1,8 +1,7 @@
 import { PAYMENT_TEXT_LIMITS, type PaymentMethodItem } from "@lms/shared";
-import { Alert, Badge, Button, Card, Field, FormModal, Icon, IconButton, PageHeader, TextArea, useToast } from "@lms/ui";
+import { Alert, Badge, Button, Card, Field, FormModal, IconButton, PageHeader, TextArea, useToast } from "@lms/ui";
 import { useState } from "react";
 import { errorText, paymentText as t, text } from "../lib/messages.js";
-import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 
@@ -53,7 +52,6 @@ export function PaymentMethodsPage({ canEdit }: { canEdit: boolean }) {
       <PageHeader
         title={t.methods}
         help={canEdit ? t.methodsHelp : t.methodsReadOnly}
-        back={<Link href="/payments"><Icon name="back" size={16} />{t.back}</Link>}
         actions={canEdit ? <Button className="primary" icon="plus" onClick={() => setOpen("new")}>{t.addMethod}</Button> : null}
       />
       <Alert>{error}</Alert>

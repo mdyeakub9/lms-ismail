@@ -1,7 +1,7 @@
 import type { AdminCourseListItem, EnrollmentView, Page } from "@lms/shared";
-import { Alert, Button, Card, ConfirmButton, Modal, Pager, Person, SearchInput, useToast } from "@lms/ui";
+import { Alert, Button, Card, ConfirmButton, Modal, Person, SearchInput, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
-import { CourseStatusBadge, formatDate } from "../components/ui.js";
+import { CourseStatusBadge, formatDate, ListPager } from "../components/ui.js";
 import { enrollmentText as t, errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -15,17 +15,7 @@ function useEnrollments(filter: "studentId" | "courseId", id: string) {
   const [page, setPage] = useState(1);
   const url = `/admin/enrollments?${filter}=${encodeURIComponent(id)}&page=${page}&pageSize=${PAGE_SIZE}`;
   const load = useLoad(url, () => api.get<Page<EnrollmentView>>(url));
-  const pages = Math.max(1, Math.ceil((load.data?.total ?? 0) / PAGE_SIZE));
-  const pager = (
-    <Pager
-      page={page}
-      pages={pages}
-      label={text.common.page(page, pages)}
-      previousLabel={text.common.previous}
-      nextLabel={text.common.next}
-      onPage={setPage}
-    />
-  );
+  const pager = <ListPager page={page} pageSize={PAGE_SIZE} total={load.data?.total ?? 0} onPage={setPage} />;
   return { ...load, pager, toFirstPage: () => setPage(1) };
 }
 
