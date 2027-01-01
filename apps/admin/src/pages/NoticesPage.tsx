@@ -1,9 +1,9 @@
 import type { AdminNotice, Page } from "@lms/shared";
-import { Alert, Button, Card, PageHeader, Pager } from "@lms/ui";
+import { Alert, Button, Card, PageHeader } from "@lms/ui";
 import { useState } from "react";
 import { NoticeBadge } from "../components/NoticeBadge.js";
-import { formatDate } from "../components/ui.js";
-import { noticeText as t, text } from "../lib/messages.js";
+import { formatDate, ListPager } from "../components/ui.js";
+import { noticeText as t } from "../lib/messages.js";
 import { navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
@@ -19,8 +19,6 @@ export function NoticesPage() {
   const url = `/admin/notices?page=${page}&pageSize=${PAGE_SIZE}`;
   const { data, error, reload } = useLoad(url, () => api.get<Page<AdminNotice>>(url));
   const [open, setOpen] = useState<AdminNotice | "new" | null>(null);
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
-
   return (
     <>
       <PageHeader
@@ -54,14 +52,7 @@ export function NoticesPage() {
             </tbody>
           </table>
         </div>
-        <Pager
-          page={page}
-          pages={pages}
-          label={text.common.page(page, pages)}
-          previousLabel={text.common.newer}
-          nextLabel={text.common.older}
-          onPage={(next) => navigate(next > 1 ? `/notices?page=${next}` : "/notices")}
-        />
+        {data ? <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(next) => navigate(next > 1 ? `/notices?page=${next}` : "/notices")} /> : null}
       </Card>
       {open ? (
         <NoticeModal

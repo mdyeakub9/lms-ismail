@@ -3,7 +3,7 @@
 // The look (REQ-GLB-010) is in styles.css: import "@lms/ui/styles.css" once per app.
 export { AreaChart } from "./AreaChart.js";
 export type { ChartPoint } from "./AreaChart.js";
-export { BrandMark, CoverPhoto, PhotoCredits } from "./art.js";
+export { BrandMark, CoverPhoto, Logo, PhotoCredits } from "./art.js";
 export { Button, IconButton } from "./Button.js";
 export type { ButtonProps } from "./Button.js";
 export { Alert, Avatar, Badge, Card, initials, PageHeader, Pager, Person, Skeleton, SplitBar, SubjectMark } from "./display.js";

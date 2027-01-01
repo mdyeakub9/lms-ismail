@@ -1,4 +1,4 @@
-import { AppShell, type IconName } from "@lms/ui";
+import { AppShell, type NavItem } from "@lms/ui";
 import type { ReactNode } from "react";
 import { courseText, noticeText, paymentText, text, websiteText } from "../lib/messages.js";
 import { Link, useLocation } from "../lib/router.js";
@@ -9,27 +9,39 @@ const t = text.nav;
 export function Layout({ children }: { children: ReactNode }) {
   const me = useMe();
   const { logout } = useSession();
-  const { path } = useLocation();
+  const { path, query } = useLocation();
   const superAdmin = me.role === "SUPER_ADMIN";
-  const links: { href: string; label: string; icon: IconName; group?: string }[] = [
-    { href: "/", label: t.dashboard, icon: "home" },
-    { href: "/students", label: t.students, icon: "users", group: t.groupPeople },
-    { href: "/instructors", label: t.instructors, icon: "teach" },
-    ...(superAdmin ? ([{ href: "/admins", label: t.admins, icon: "shield" }] as const) : []),
-    { href: "/courses", label: courseText.nav, icon: "book", group: t.groupLearning },
-    { href: "/payments", label: paymentText.nav, icon: "wallet" },
-    { href: "/website", label: websiteText.nav, icon: "globe", group: t.groupWebsite },
-    { href: "/notices", label: noticeText.nav, icon: "bell" },
-    ...(superAdmin ? ([{ href: "/audit-log", label: t.auditLog, icon: "log", group: t.groupSystem }] as const) : []),
-    { href: "/account", label: t.account, icon: "user", ...(superAdmin ? {} : { group: t.groupSystem }) },
+  const under = (href: string) => path === href || path.startsWith(`${href}/`);
+  // Everything that is set up once and seldom changed is one menu item with a row of pages (REQ-ADM-027).
+  const tabs: readonly NavItem[] = [
+    { href: "/account", label: t.account, icon: "user" as const },
+    { href: "/website", label: websiteText.nav, icon: "globe" as const },
+    { href: "/notices", label: noticeText.nav, icon: "bell" as const },
+    { href: "/payments/methods", label: paymentText.methods, icon: "wallet" as const },
+    ...(superAdmin
+      ? [
+          { href: "/admins", label: t.admins, icon: "shield" as const },
+          { href: "/audit-log", label: t.auditLog, icon: "log" as const },
+        ]
+      : []),
+  ].map((tab) => ({ ...tab, active: under(tab.href) }));
+  const inSettings = tabs.some((tab) => tab.active);
+  const items: readonly NavItem[] = [
+    { href: "/", label: t.dashboard, icon: "home", active: path === "/" },
+    { href: "/students", label: t.students, icon: "users", active: under("/students") },
+    { href: "/instructors", label: t.instructors, icon: "teach", active: under("/instructors") },
+    { href: "/courses", label: courseText.nav, icon: "book", active: under("/courses") },
+    { href: "/payments", label: paymentText.nav, icon: "wallet", active: under("/payments") && !inSettings },
+    { href: "/account", label: t.settings, icon: "settings", active: inSettings },
   ];
-  const isActive = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 
   return (
     <AppShell
-      brand={t.brand}
+      path={`${path}?${query.get("page") ?? ""}`}
       menuLabel={t.menu}
-      items={links.map((link) => ({ ...link, active: isActive(link.href) }))}
+      items={items}
+      tabs={inSettings ? tabs : []}
+      tabsLabel={t.settings}
       Link={Link}
       name={me.name}
       role={superAdmin ? t.superAdmin : t.admin}

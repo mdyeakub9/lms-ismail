@@ -1,5 +1,5 @@
 import type { AccountStatus, CourseStatus, PaymentStatus } from "@lms/shared";
-import { Badge, type Tone } from "@lms/ui";
+import { Badge, Pager, type Tone } from "@lms/ui";
 import { courseText, paymentText, text } from "../lib/messages.js";
 
 // This portal's own small pieces. Everything shared is in @lms/ui (REQ-GLB-010).
@@ -34,4 +34,21 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
 
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** Under a list: what is shown and the pages (REQ-GLB-010). Nothing for a list of one page. */
+export function ListPager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (page: number) => void }) {
+  return (
+    <Pager
+      page={page}
+      pageSize={pageSize}
+      total={total}
+      label={text.common.pages}
+      rangeLabel={text.common.range}
+      pageLabel={text.common.page}
+      previousLabel={text.common.previous}
+      nextLabel={text.common.next}
+      onPage={onPage}
+    />
+  );
 }

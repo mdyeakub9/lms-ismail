@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Button } from "./Button.js";
+import { IconButton } from "./Button.js";
 import { Icon } from "./Icon.js";
+import { pageNumbers } from "./page-numbers.js";
 import { steadyIndex } from "./steady.js";
 
 const ALERT_ICON = { error: "warn", info: "info", success: "check" } as const;
@@ -108,30 +109,45 @@ export function Person({ name, children, detail }: { name: string; /** The name 
   );
 }
 
+/** Under a list with more than one page: what is shown, and a button for each page. */
 export function Pager({
   page,
-  pages,
+  pageSize,
+  total,
   label,
+  rangeLabel,
+  pageLabel,
   previousLabel,
   nextLabel,
   onPage,
 }: {
   page: number;
-  pages: number;
+  pageSize: number;
+  total: number;
   label: string;
+  rangeLabel: (from: number, to: number, total: number) => string;
+  pageLabel: (page: number) => string;
   previousLabel: string;
   nextLabel: string;
   onPage: (page: number) => void;
 }) {
+  const pages = Math.ceil(total / pageSize);
   if (pages <= 1) return null;
   return (
-    <div className="pager">
-      <span className="muted">{label}</span>
-      <span className="actions">
-        <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>{previousLabel}</Button>
-        <Button disabled={page >= pages} onClick={() => onPage(page + 1)}>{nextLabel}</Button>
+    <nav className="pager" aria-label={label}>
+      <span className="muted">{rangeLabel(Math.min(total, (page - 1) * pageSize + 1), Math.min(total, page * pageSize), total)}</span>
+      <span className="pages">
+        <IconButton icon="back" label={previousLabel} disabled={page <= 1} onClick={() => onPage(page - 1)} />
+        {pageNumbers(page, pages).map((n, i) =>
+          n === "gap" ? (
+            <span key={`gap-${i}`} className="page-gap" aria-hidden="true">…</span>
+          ) : (
+            <button key={n} type="button" aria-label={pageLabel(n)} aria-current={n === page ? "page" : undefined} onClick={() => onPage(n)}>{n}</button>
+          ),
+        )}
+        <IconButton icon="next" label={nextLabel} disabled={page >= pages} onClick={() => onPage(page + 1)} />
       </span>
-    </div>
+    </nav>
   );
 }
 

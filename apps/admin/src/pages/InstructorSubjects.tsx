@@ -1,7 +1,7 @@
 import type { InstructorSubject, Page } from "@lms/shared";
-import { Alert, Card, Pager } from "@lms/ui";
+import { Alert, Card } from "@lms/ui";
 import { useState } from "react";
-import { CourseStatusBadge } from "../components/ui.js";
+import { CourseStatusBadge, ListPager } from "../components/ui.js";
 import { courseText as t } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -15,7 +15,6 @@ export function InstructorSubjects({ instructorId }: { instructorId: string }) {
   const [page, setPage] = useState(1);
   const url = `/admin/instructors/${encodeURIComponent(instructorId)}/subjects?page=${page}&pageSize=${PAGE_SIZE}`;
   const { data, error } = useLoad(url, () => api.get<Page<InstructorSubject>>(url));
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   return (
     <Card title={t.teachesTitle}>
       <Alert>{error}</Alert>
@@ -36,7 +35,7 @@ export function InstructorSubjects({ instructorId }: { instructorId: string }) {
           </table>
         </div>
       ) : null}
-      <Pager page={page} pages={pages} label={t.page(page, pages)} previousLabel={t.previous} nextLabel={t.next} onPage={setPage} />
+      {data ? <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={setPage} /> : null}
     </Card>
   );
 }

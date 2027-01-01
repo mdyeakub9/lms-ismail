@@ -1,7 +1,7 @@
 import { AccountStatusSchema, type AccountStatus, type ManagedUser, type Page } from "@lms/shared";
-import { Alert, Button, Card, Field, FormModal, Icon, PageHeader, Pager, Person, SearchInput, Tabs, useToast } from "@lms/ui";
+import { Alert, Button, Card, Field, FormModal, Icon, PageHeader, Person, SearchInput, Tabs, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
-import { StatusBadge, formatDate } from "../components/ui.js";
+import { StatusBadge, formatDate, ListPager } from "../components/ui.js";
 import { errorText, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -52,8 +52,6 @@ export function UsersPage({ page: rolePage }: { page: RolePage }) {
     event.preventDefault();
     go({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
   };
-
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
     <>
@@ -111,14 +109,7 @@ export function UsersPage({ page: rolePage }: { page: RolePage }) {
             </tbody>
           </table>
         </div>
-        <Pager
-          page={page}
-          pages={pages}
-          label={text.common.page(page, pages)}
-          previousLabel={text.common.previous}
-          nextLabel={text.common.next}
-          onPage={(next) => go({ page: next })}
-        />
+        {data ? <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(next) => go({ page: next })} /> : null}
       </Card>
     </>
   );

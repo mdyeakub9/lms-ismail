@@ -1,8 +1,8 @@
 import { formatMoney, PaymentStatusSchema, type AdminPayment, type Page, type PaymentStatus } from "@lms/shared";
-import { Alert, Button, Card, PageHeader, Pager, Person, SearchInput, Tabs } from "@lms/ui";
+import { Alert, Button, Card, PageHeader, Person, SearchInput, Tabs } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { RecordPayment } from "../components/RecordPayment.js";
-import { formatDate, PaymentStatusBadge } from "../components/ui.js";
+import { formatDate, PaymentStatusBadge, ListPager } from "../components/ui.js";
 import { paymentText as t, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -47,8 +47,6 @@ export function PaymentsPage() {
     event.preventDefault();
     go({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
   };
-
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
     <>
@@ -106,14 +104,7 @@ export function PaymentsPage() {
             </tbody>
           </table>
         </div>
-        <Pager
-          page={page}
-          pages={pages}
-          label={text.common.page(page, pages)}
-          previousLabel={text.common.previous}
-          nextLabel={text.common.next}
-          onPage={(next) => go({ page: next })}
-        />
+        {data ? <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(next) => go({ page: next })} /> : null}
       </Card>
     </>
   );
