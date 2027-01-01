@@ -93,6 +93,9 @@ describe("website texts (REQ-ADM-030, REQ-API-031, 032)", () => {
       { ...TEXT, contactEmail: "nope" },
       { ...TEXT, contactPhone: "javascript:alert(1)" },
       { ...TEXT, html: "<b>" },
+      { ...TEXT, team: { text: "", members: [{ name: " ", role: "", text: "" }] } },
+      { ...TEXT, team: { text: "", members: [{ name: "Karim", role: "", text: "", photo: "https://example.com/a.png" }] } },
+      { ...TEXT, team: { text: "", members: Array(25).fill({ name: "Karim", role: "", text: "" }) } },
     ];
     for (const content of bad) expect((await api.put("/admin/website/draft", { version: 0, content })).status).toBe(400);
     expect((await api.put("/admin/website/draft", { content: TEXT })).status).toBe(400);
@@ -162,6 +165,19 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
     expect((await put([SERVICES])).status).toBe(200);
     expect((await api.post("/admin/website/publish", { version: 1 })).status).toBe(200);
     expect((await visitor("/public/website")).body.content.sections).toEqual([SERVICES]);
+  });
+
+  it("keeps texts stored before there was a team, and then stores one (REQ-API-037)", async () => {
+    const rest = Object.fromEntries(Object.entries(TEXT).filter(([field]) => field !== "team"));
+    const old = { ...rest, menu: { courses: true, notices: false, about: true, contact: true } };
+    await t.db.websiteContent.create({
+      data: { key: "landing", draft: old, published: old, version: 1, publishedVersion: 1, updatedAt: new Date(), publishedAt: new Date() },
+    });
+    const { content } = (await visitor("/public/website")).body;
+    expect(content).toEqual({ ...TEXT, menu: { ...old.menu, services: true, team: true }, team: { text: "", members: [] } });
+    const team = { text: "We teach.", members: [{ name: "Karim", role: "Arabic", text: "" }] };
+    const saved = await (await admin()).put("/admin/website/draft", { version: 1, content: { ...content, team } });
+    expect(saved.body.draft.team).toEqual(team);
   });
 
   it("keeps texts stored before there were patterns and photos to choose (REQ-API-036)", async () => {

@@ -1,12 +1,13 @@
 import { parseYouTubeVideoId, type PublicCourseListItem, type PublicNotice, type WebsiteContent } from "@lms/shared";
-import { Footer, Header, HomeSections, type WebsiteLink } from "@lms/ui/website";
+import { Footer, Header, HomeSections, Team, type WebsiteLink } from "@lms/ui/website";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { websiteText as t } from "../lib/messages.js";
 import { useSession } from "../lib/session.js";
 import previewCss from "./preview.css?url&no-inline";
 
-// The home page as visitors would see the draft (REQ-ADM-032). It is drawn into
+// The home page as visitors would see the draft (REQ-ADM-032), or the team page
+// while the team is edited (REQ-ADM-036). It is drawn into
 // an empty frame of this portal, so the website's styles and screen widths apply
 // without mixing with the portal's own, and the website itself is never framed.
 
@@ -105,17 +106,19 @@ export function Preview({
             >
               <Header content={content} Link={PreviewLink} loginUrl="#" registerUrl="#" />
               <main>
-                <HomeSections
-                  content={content}
-                  courses={courses}
-                  notices={notices}
-                  Link={PreviewLink}
-                  VideoPicture={VideoPicture}
-                  still
-                  loginUrl="#"
-                  registerUrl="#"
-                  emptyText={(section) => t.emptySection[section.type]}
-                />
+                {selected === "team" ? <Team content={content} emptyText={t.emptyTeam} /> : (
+                  <HomeSections
+                    content={content}
+                    courses={courses}
+                    notices={notices}
+                    Link={PreviewLink}
+                    VideoPicture={VideoPicture}
+                    still
+                    loginUrl="#"
+                    registerUrl="#"
+                    emptyText={(section) => t.emptySection[section.type]}
+                  />
+                )}
               </main>
               <Footer content={content} Link={PreviewLink} />
             </div>,

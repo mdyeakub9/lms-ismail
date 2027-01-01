@@ -1,9 +1,13 @@
 /** Fixed texts of the shared website parts. In one place, so the preview in the Admin portal says what the website says. */
 export const websiteLabels = {
+  home: "Home",
+  services: "Services",
+  team: "Team",
+  teamTitle: "Our team",
   courses: "Courses",
   notices: "Notices",
   about: "About",
-  contact: "Contact",
+  contact: "Contact us",
   login: "Log in",
   register: "Register",
   mainNav: "Main",

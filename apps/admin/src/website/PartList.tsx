@@ -22,7 +22,7 @@ export const SECTION_ICONS: Record<SectionType, IconName> = {
   faq: "question",
   cta: "cursor",
 };
-const SITE_ICONS: Record<SitePart, IconName> = { colours: "palette", header: "menu", footer: "footer", info: "info", search: "search" };
+const SITE_ICONS: Record<SitePart, IconName> = { colours: "palette", header: "menu", footer: "footer", team: "users", info: "info", search: "search" };
 
 // Every part of the website: the sections of the home page in their order, and
 // what belongs to the whole website (REQ-ADM-032).
@@ -37,7 +37,7 @@ export function PartList({
   onSections: (sections: WebsiteSection[]) => void;
   onOpen: (part: string) => void;
   onAdd: () => void;
-  /** Replaces the sections with the ready-made page (REQ-ADM-033). */
+  /** Replaces the sections and menu links with the ready-made page (REQ-ADM-033, 036). */
   onReadyMade: () => void;
 }) {
   const [dragged, setDragged] = useState<string | null>(null);

@@ -40,6 +40,7 @@ describe("website builder (REQ-ADM-032)", () => {
     expect(firstProblem(content)).toBeNull();
     expect(firstProblem({ ...content, siteName: " " })).toEqual({ part: "header", field: "siteName" });
     expect(firstProblem({ ...content, contactEmail: "nope" })).toEqual({ part: "info", field: "contactEmail" });
+    expect(firstProblem({ ...content, team: { text: "", members: [{ name: "", role: "", text: "" }] } })).toEqual({ part: "team", field: "name" });
     const faq = { ...newSection([], "faq"), items: [{ question: "", answer: "x" }] } as (typeof content.sections)[number];
     expect(firstProblem({ ...content, sections: [faq] })).toEqual({ part: "faq-1", field: "question" });
     const about = Array.from({ length: 8 }, (_, i) => ({ ...newSection([], "text"), id: `t${i}`, text: "x".repeat(2900) }) as (typeof content.sections)[number]);

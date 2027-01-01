@@ -7,7 +7,6 @@ import { formatDay, websiteLabels } from "@lms/ui/website";
 export const t = {
   ...websiteLabels,
   skip: "Skip to content",
-  home: "Home",
   coursesIntro: "Find a course, look at what it covers, then enroll to start.",
   search: "Search",
   searchLabel: "Search by course title",
@@ -30,7 +29,7 @@ export const t = {
   noLessons: "No lessons in this section yet.",
   noticesIntro: "News and announcements.",
   aboutTitle: (site: string) => `About ${site}`,
-  contactTitle: "Contact us",
+  teamIntro: "The people behind your courses and your registration.",
   contactIntro: "Reach us in any of these ways.",
   pagination: "Pages",
   previous: "Previous",

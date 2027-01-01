@@ -334,6 +334,13 @@ main:has(> :is(.block, .hero, .quick):last-child) + .site-footer { margin-top: 0
 .contact dd { grid-column: 2; color: var(--muted); }
 .bg-dark .contact :is(dt, dd) { color: #fff; }
 
+/* Team */
+.team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 20px; }
+.team > li { display: grid; gap: 16px; align-content: start; padding: 28px; }
+.team h2 { font-size: 20px; letter-spacing: -0.02em; line-height: 1.3; }
+.team .role { color: var(--brand); font-weight: 500; }
+.initials { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 99px; background: var(--soft); color: var(--brand-dark); font-size: 21px; font-weight: 600; }
+
 /* The other pages */
 .page { padding-top: clamp(40px, 6vw, 72px); }
 .narrow { max-width: 800px; }

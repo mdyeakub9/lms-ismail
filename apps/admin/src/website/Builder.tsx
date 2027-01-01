@@ -227,7 +227,7 @@ export function Builder({
           ) : (
             <>
               {problem ? <Alert>{t.check(t.fields[problem.field] ?? problem.field)}</Alert> : null}
-              <PartList sections={content.sections} onSections={setSections} onOpen={open} onAdd={() => setDialog("add")} onReadyMade={() => setSections(DEFAULT_WEBSITE_CONTENT.sections)} />
+              <PartList sections={content.sections} onSections={setSections} onOpen={open} onAdd={() => setDialog("add")} onReadyMade={() => change({ sections: DEFAULT_WEBSITE_CONTENT.sections, menu: DEFAULT_WEBSITE_CONTENT.menu })} />
             </>
           )}
         </div>

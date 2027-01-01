@@ -1,7 +1,7 @@
 import type { WebsiteContent, WebsiteSection } from "@lms/shared";
 import { z } from "zod";
 
-// Website texts stored by an earlier version of the LMS (REQ-API-033, 034, 036). They
+// Website texts stored by an earlier version of the LMS (REQ-API-033, 034, 036, 037). They
 // are turned into the current form when they are read, and stored in it with the
 // next save or publish. Anything else is returned as it is.
 
@@ -46,7 +46,8 @@ function withoutSections(json: unknown): unknown {
   return {
     ...rest,
     theme: "green",
-    menu: { courses: true, notices: true, about: true, contact: true },
+    menu: { services: true, team: true, courses: true, notices: true, about: true, contact: true },
+    team: { text: "", members: [] },
     footerText: "",
     sections,
   } satisfies WebsiteContent;
@@ -87,4 +88,13 @@ function withoutPatterns(json: unknown): unknown {
   };
 }
 
-export const toCurrentVersion = (json: unknown): unknown => withoutPatterns(withDrawing(withoutSections(json)));
+const MenuSchema = z.looseObject({ menu: z.looseObject({}) });
+
+/** Before the website had a services and a team page. */
+function withoutTeam(json: unknown): unknown {
+  const old = MenuSchema.safeParse(json);
+  if (!old.success) return json;
+  return { team: { text: "", members: [] }, ...old.data, menu: { services: true, team: true, ...old.data.menu } };
+}
+
+export const toCurrentVersion = (json: unknown): unknown => withoutTeam(withoutPatterns(withDrawing(withoutSections(json))));

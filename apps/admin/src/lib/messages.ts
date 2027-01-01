@@ -591,7 +591,7 @@ export const websiteText = {
   addSection: "Add a section",
   sectionsFull: (n: number) => `A page can have up to ${n} sections.`,
   readyMade: "Use the ready-made page",
-  confirmReadyMade: "Replace all your sections with the ready-made page for Dakhil 2027 students? Visitors see it only after you publish.",
+  confirmReadyMade: "Replace all your sections and menu links with the ready-made page for Dakhil 2027 students? Visitors see it only after you publish.",
   onlyOnce: "Already on the page.",
   show: "Show",
   hide: "Hide",
@@ -607,7 +607,7 @@ export const websiteText = {
   keepMine: "Keep my texts open",
   loadNewest: "Load the newest version",
 
-  siteParts: { colours: "Colours", header: "Name and menu", footer: "Footer", info: "About and contact", search: "Search engines" },
+  siteParts: { colours: "Colours", header: "Name and menu", footer: "Footer", team: "Team", info: "About and contact", search: "Search engines" },
   types: {
     banner: { name: "Top banner", help: "Headline, buttons and photos" },
     services: { name: "Services", help: "Up to 4 services, and taking them together" },
@@ -669,7 +669,7 @@ export const websiteText = {
     book: "Book", video: "Video", clock: "Clock", star: "Star", shield: "Shield", chat: "Speech bubble", users: "People", award: "Medal",
   } satisfies Record<FeatureIcon, string>,
   targets: {
-    register: "Register", login: "Log in", services: "Services on the home page", courses: "Courses", notices: "Notices", about: "About", contact: "Contact",
+    register: "Register", login: "Log in", services: "Services", team: "Team", courses: "Courses", notices: "Notices", about: "About", contact: "Contact us",
   } satisfies Record<ButtonTarget, string>,
   button: "Button",
   firstButton: "First button",
@@ -680,7 +680,11 @@ export const websiteText = {
   coursesHelp: "The newest published courses appear here by themselves.",
   howManyNotices: "Number of notices",
   noticesHelp: "The newest published notices appear here by themselves. You write them under Notices.",
-  menuHelp: "About and Contact appear only when they have a text or details.",
+  menuHelp: "Home is always there. Services appears when the home page has a services section, Team when it has a member, About and Contact us when they have a text or details.",
+  teamMember: "Member",
+  teamHelp: "These people are shown to everyone on the Team page. Ask them first. Without a member there is no Team page.",
+  roleHint: "For example the subject they teach. May stay empty.",
+  emptyTeam: "Add a member. Visitors do not see this page without one.",
   contactHelp: "What you leave empty is not shown.",
   phoneHint: "Digits and + ( ) - only, for example +880 1711-000000.",
   videosHelp: "Upload the video to YouTube as unlisted or public, then paste its link here. Ask the student first: everyone can watch it.",
@@ -717,13 +721,16 @@ export const websiteText = {
     detail: "Detail",
     question: "Question",
     answer: "Answer",
+    team: "Team",
+    members: "Team",
+    role: "Role",
     total: "the texts together are too long",
   } as Record<string, string> & Record<FieldName, string>,
 };
 
 type FieldName =
   | Exclude<keyof WebsiteContent, "sections">
-  | "title" | "badge" | "subtitle" | "subjects" | "points" | "photo" | "picture" | "text" | "label" | "icon" | "value" | "video" | "quote" | "name" | "detail" | "question" | "answer";
+  | "title" | "badge" | "subtitle" | "subjects" | "points" | "photo" | "picture" | "text" | "label" | "icon" | "value" | "video" | "quote" | "name" | "detail" | "question" | "answer" | "role";
 
 // Notices on the public website (REQ-ADM-031).
 export const noticeText = {
