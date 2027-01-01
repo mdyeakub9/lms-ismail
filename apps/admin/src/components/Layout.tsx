@@ -1,6 +1,6 @@
 import { AppShell, type IconName } from "@lms/ui";
 import type { ReactNode } from "react";
-import { courseText, noticeText, paymentText, text, websiteText } from "../lib/messages.js";
+import { courseText, noticeText, paymentText, registrationText, text, websiteText } from "../lib/messages.js";
 import { Link, useLocation } from "../lib/router.js";
 import { useMe, useSession } from "../lib/session.js";
 
@@ -18,6 +18,7 @@ export function Layout({ children }: { children: ReactNode }) {
     ...(superAdmin ? ([{ href: "/admins", label: t.admins, icon: "shield" }] as const) : []),
     { href: "/courses", label: courseText.nav, icon: "book", group: t.groupLearning },
     { href: "/payments", label: paymentText.nav, icon: "wallet" },
+    { href: "/registrations", label: registrationText.nav, icon: "edit" },
     { href: "/website", label: websiteText.nav, icon: "globe", group: t.groupWebsite },
     { href: "/notices", label: noticeText.nav, icon: "bell" },
     ...(superAdmin ? ([{ href: "/audit-log", label: t.auditLog, icon: "log", group: t.groupSystem }] as const) : []),

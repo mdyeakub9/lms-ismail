@@ -2,7 +2,7 @@ import { formatMoney, PaymentStatusSchema, type AdminPayment, type Page, type Pa
 import { Alert, Button, Card, PageHeader, Pager, Person, SearchInput, Tabs } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { RecordPayment } from "../components/RecordPayment.js";
-import { formatDate, PaymentStatusBadge } from "../components/ui.js";
+import { boughtNames, formatDate, PaymentStatusBadge } from "../components/ui.js";
 import { paymentText as t, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -78,7 +78,7 @@ export function PaymentsPage() {
             <thead>
               <tr>
                 <th scope="col">{t.colStudent}</th>
-                <th scope="col">{t.colCourse}</th>
+                <th scope="col">{t.colBought}</th>
                 <th scope="col">{t.colAmount}</th>
                 <th scope="col">{t.colMethod}</th>
                 <th scope="col">{t.colStatus}</th>
@@ -93,7 +93,7 @@ export function PaymentsPage() {
                       <Link href={`/payments/${payment.id}`} aria-label={t.open(payment.student.name)}>{payment.student.name}</Link>
                     </Person>
                   </th>
-                  <td>{payment.course.title}</td>
+                  <td>{boughtNames(payment).map((name) => <div key={name}>{name}</div>)}</td>
                   <td className="amount">{formatMoney(payment.amountMinor, payment.currency)}</td>
                   <td>{payment.methodName}<span className="sub">{payment.transactionId ?? t.noTransactionId}</span></td>
                   <td><PaymentStatusBadge status={payment.status} /></td>

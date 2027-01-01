@@ -181,4 +181,4 @@ This replaces "nothing is uploaded or stored" in REQ-INS-015.
 **Acceptance criteria**
 - [ ] "My courses" and the course page show the course's own picture when it has one, otherwise the photo of REQ-INS-015. Instructors cannot change it.
 - [ ] Photographers are named only for the portal's own photos. When a picture cannot be loaded, a plain cover is shown.
-- [ ] The Content-Security-Policy allows pictures only from the portal itself and from our own bucket (REQ-GLB-SEC-002).
+- [ ] The Content-Security-Policy allows pictures only from the portal itself and from the address of our own pictures (REQ-API-070) (REQ-GLB-SEC-002).

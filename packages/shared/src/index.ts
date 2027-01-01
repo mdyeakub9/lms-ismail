@@ -9,3 +9,4 @@ export * from "./admin.ts";
 export * from "./courses.ts";
 export * from "./enrollments.ts";
 export * from "./payments.ts";
+export * from "./registrations.ts";
