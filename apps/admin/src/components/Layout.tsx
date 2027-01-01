@@ -11,21 +11,17 @@ export function Layout({ children }: { children: ReactNode }) {
   const { logout } = useSession();
   const { path } = useLocation();
   const superAdmin = me.role === "SUPER_ADMIN";
-  const links: { href: string; label: string; icon: IconName }[] = [
+  const links: { href: string; label: string; icon: IconName; group?: string }[] = [
     { href: "/", label: t.dashboard, icon: "home" },
-    { href: "/students", label: t.students, icon: "users" },
+    { href: "/students", label: t.students, icon: "users", group: t.groupPeople },
     { href: "/instructors", label: t.instructors, icon: "teach" },
-    { href: "/courses", label: courseText.nav, icon: "book" },
+    ...(superAdmin ? ([{ href: "/admins", label: t.admins, icon: "shield" }] as const) : []),
+    { href: "/courses", label: courseText.nav, icon: "book", group: t.groupLearning },
     { href: "/payments", label: paymentText.nav, icon: "wallet" },
-    { href: "/website", label: websiteText.nav, icon: "globe" },
+    { href: "/website", label: websiteText.nav, icon: "globe", group: t.groupWebsite },
     { href: "/notices", label: noticeText.nav, icon: "bell" },
-    ...(superAdmin
-      ? ([
-          { href: "/admins", label: t.admins, icon: "shield" },
-          { href: "/audit-log", label: t.auditLog, icon: "log" },
-        ] as const)
-      : []),
-    { href: "/account", label: t.account, icon: "user" },
+    ...(superAdmin ? ([{ href: "/audit-log", label: t.auditLog, icon: "log", group: t.groupSystem }] as const) : []),
+    { href: "/account", label: t.account, icon: "user", ...(superAdmin ? {} : { group: t.groupSystem }) },
   ];
   const isActive = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 

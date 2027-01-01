@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byLine, courseLessonId, neighbours, nextLesson, percent, subjectOf } from "./course.js";
+import { byLine, courseLessonId, courseToContinue, neighbours, nextLesson, percent, subjectOf } from "./course.js";
 
 const lesson = (id: string, completed = false) => ({ id, title: id, completed });
 const subject = (done: string[]) => ({
@@ -52,5 +52,18 @@ describe("subjects of a course (REQ-STU-090)", () => {
     expect(byLine([])).toBe("");
     expect(byLine(["Kamrul", "Nusrat"])).toBe("By Kamrul, Nusrat");
     expect(byLine(["Kamrul", "Nusrat", "Tanvir", "Rahim"])).toBe("By Kamrul, Nusrat and 2 more");
+  });
+});
+
+describe("courseToContinue (REQ-STU-017)", () => {
+  const course = (id: string, completedCount: number, lessonCount = 4, available = true) => ({ id, completedCount, lessonCount, available });
+
+  it("takes a begun course before a new one, and skips finished ones", () => {
+    expect(courseToContinue([course("new", 0), course("done", 4), course("begun", 1)])?.id).toBe("begun");
+    expect(courseToContinue([course("done", 4), course("new", 0)])?.id).toBe("new");
+  });
+
+  it("not allowed: a course that is not available, has no lessons or is finished", () => {
+    expect(courseToContinue([course("off", 1, 4, false), course("empty", 0, 0), course("done", 4)])).toBeUndefined();
   });
 });

@@ -237,7 +237,11 @@ describe("lists, details and dashboard (REQ-ADM-014, 015, 018)", () => {
     const after = (await as(t, admin.token).get("/admin/dashboard")).body;
     expect(after.students.active).toBe(before.students.active + 1);
     expect(after.instructors.invited).toBe(before.instructors.invited + 1);
-    expect(Object.keys(after).sort()).toEqual(["courses", "instructors", "payments", "students"]);
+    expect(Object.keys(after).sort()).toEqual(["courses", "instructors", "payments", "students", "trend"]);
+    // REQ-API-028: 30 days, today last, numbers only.
+    expect(after.trend).toHaveLength(30);
+    expect(Object.keys(after.trend[29]).sort()).toEqual(["date", "incomeMinor", "newStudents"]);
+    expect(after.trend[29].newStudents).toBe(before.trend[29].newStudents + 1);
   });
 });
 

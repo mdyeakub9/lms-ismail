@@ -6,9 +6,12 @@ import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 
 const listeners = new Set<() => void>();
 
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
+  const from = window.location.pathname;
   if (options.replace) window.history.replaceState(null, "", path);
   else window.history.pushState(null, "", path);
   for (const listener of listeners) listener();
+  // A new page starts at its top; going back is left to the browser, which returns to the old place.
+  if (window.location.pathname !== from) window.scrollTo(0, 0);
 }
 
 export interface Location {

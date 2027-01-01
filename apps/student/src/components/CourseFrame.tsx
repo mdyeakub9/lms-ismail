@@ -62,7 +62,7 @@ export function CourseFrame({
               <Progress done={done} all={all} />
               {allDone ? <Alert kind="success">{doneText}</Alert> : null}
               {lessonId ? (
-                <Link href={`/courses/${course.id}/lessons/${lessonId}`} className={allDone ? "button" : "button primary"}><Icon name="play" size={18} />{label}</Link>
+                <div className="main-action"><Link href={`/courses/${course.id}/lessons/${lessonId}`} className={allDone ? "button" : "button primary"}><Icon name="play" size={18} />{label}</Link></div>
               ) : null}
             </div>
           ) : (

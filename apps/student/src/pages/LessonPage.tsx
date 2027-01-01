@@ -78,6 +78,13 @@ export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId:
           </header>
           {notes ? <section><h2>{text.lesson.notes}</h2><PlainText value={notes} /></section> : null}
         </div>
+        <nav className="learn-actions" aria-label={text.lesson.actions}>
+          {previous ? <Link className="button" href={`/courses/${courseId}/lessons/${previous.id}`} aria-label={text.lesson.previous}><Icon name="back" /></Link> : <span />}
+          <Button className={completed ? "is-complete" : "primary"} icon="check" aria-label={completed ? text.lesson.undoComplete : text.lesson.markComplete} disabled={busy} onClick={setCompleted}>
+            {completed ? text.lesson.completeShort : text.lesson.markComplete}
+          </Button>
+          {next ? <Link className="button" href={`/courses/${courseId}/lessons/${next.id}`} aria-label={text.lesson.next}><Icon name="next" /></Link> : <span />}
+        </nav>
       </div>
       {course.data && subject ? (
         <aside className="learn-side" aria-label={subject.name}>
@@ -105,9 +112,9 @@ function LearnFrame({
     <div className="learn">
       <div className="learn-bar">
         {subject ? (
-          <Link href={subjectPath(courseId, subject.id)}><Icon name="back" />{text.lesson.backTo(subject.name)}</Link>
+          <Link href={subjectPath(courseId, subject.id)}><Icon name="back" /><span>{text.lesson.backTo(subject.name)}</span></Link>
         ) : (
-          <Link href={`/courses/${courseId}`}><Icon name="back" />{text.lesson.back}</Link>
+          <Link href={`/courses/${courseId}`}><Icon name="back" /><span>{text.lesson.back}</span></Link>
         )}
         <strong>{course?.title}</strong>
         {course ? <Progress done={course.completedCount} all={course.lessonCount} /> : null}

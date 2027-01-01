@@ -8,10 +8,16 @@ import { steadyIndex } from "./steady.js";
 export function BrandMark({ size = 34 }: { size?: number }) {
   return (
     <svg className="icon-svg" width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
-      <rect width="34" height="34" rx="10" fill="#0e5a4a" />
+      <defs>
+        <linearGradient id="mark-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#12936c" />
+          <stop offset="1" stopColor="#0a5a45" />
+        </linearGradient>
+      </defs>
+      <rect width="34" height="34" rx="9.5" fill="url(#mark-fill)" />
       <path d="M8 26V16a9 9 0 0 1 18 0v10z" fill="#f4b740" />
       <path d="M17 17c-2-1.400-4-1.800-6-1.800V24c2 0 4 .5 6 1.800 2-1.300 4-1.800 6-1.800v-8.800c-2 0-4 .4-6 1.800z" fill="#fff" />
-      <path d="M17 17v8.800" stroke="#0e5a4a" strokeWidth="1.300" />
+      <path d="M17 17v8.800" stroke="#0a5a45" strokeWidth="1.300" />
     </svg>
   );
 }

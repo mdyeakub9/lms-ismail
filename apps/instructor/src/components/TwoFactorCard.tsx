@@ -1,5 +1,5 @@
 import type { RecoveryCodesResponse, TwoFactorSetupResponse } from "@lms/shared";
-import { Alert, Button, Card, Field, FormModal, useToast } from "@lms/ui";
+import { Alert, Badge, Button, Field, FormModal, SettingsRow, useToast } from "@lms/ui";
 import { useState } from "react";
 import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
@@ -16,6 +16,8 @@ export function TwoFactorCard() {
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const [busy, setBusy] = useState(false);
   const close = () => setStep({ kind: "idle" });
+  // It is on from the moment the codes appear, also before the account is loaded again.
+  const on = me.twoFactorEnabled || step.kind === "codes";
 
   const run = (work: () => Promise<void>) => {
     setBusy(true);
@@ -44,10 +46,24 @@ export function TwoFactorCard() {
   );
 
   return (
-    <Card title={text.account.twoFactorTitle}>
+    <>
+      <SettingsRow
+        icon="key"
+        title={text.account.twoFactor}
+        badge={<Badge tone={on ? "ok" : "neutral"}>{on ? text.account.on : text.account.off}</Badge>}
+        action={
+          step.kind === "codes" ? null : me.twoFactorEnabled ? (
+            <Button className="danger" onClick={() => setStep({ kind: "off" })}>{text.account.turnOffShort}</Button>
+          ) : (
+            <Button className="primary" disabled={busy} onClick={onStart}>{text.account.turnOn}</Button>
+          )
+        }
+      >
+        {on ? text.account.twoFactorOnHelp : text.account.twoFactorOffHelp}
+      </SettingsRow>
       {step.kind === "codes" ? (
         // These codes are shown only once, so they stay in the page until the person says they are saved.
-        <>
+        <div className="settings-more">
           <Alert kind="info">{text.account.saveCodes}</Alert>
           <ol className="codes">{step.codes.map((code) => <li key={code}><code>{code}</code></li>)}</ol>
           <Button
@@ -60,18 +76,8 @@ export function TwoFactorCard() {
           >
             {text.account.savedCodes}
           </Button>
-        </>
-      ) : me.twoFactorEnabled ? (
-        <>
-          <p>{text.account.twoFactorOnHelp}</p>
-          <Button className="danger" onClick={() => setStep({ kind: "off" })}>{text.account.turnOff}</Button>
-        </>
-      ) : (
-        <>
-          <p>{text.account.twoFactorOffHelp}</p>
-          <Button className="primary" disabled={busy} onClick={onStart}>{text.account.turnOn}</Button>
-        </>
-      )}
+        </div>
+      ) : null}
       {step.kind === "scan" ? (
         <FormModal
           title={text.account.turnOnTitle}
@@ -103,6 +109,6 @@ export function TwoFactorCard() {
           {codeField}
         </FormModal>
       ) : null}
-    </Card>
+    </>
   );
 }

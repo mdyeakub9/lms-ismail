@@ -310,6 +310,9 @@ describe("prices, methods and income (REQ-API-044, 045)", () => {
   it("the dashboard counts waiting payments and income, and a refund takes it out", async () => {
     const admin = await login("ADMIN");
     const totals = async () => (await admin.api.get("/admin/dashboard")).body.payments;
+    // REQ-API-028: the last of the 30 days is today.
+    const today = async () => (await admin.api.get("/admin/dashboard")).body.trend.at(-1).incomeMinor;
+    const todayBefore = await today();
     const before = await totals();
     const s = await scene();
     const id = (await s.send()).body.id as string;
@@ -321,7 +324,9 @@ describe("prices, methods and income (REQ-API-044, 045)", () => {
       incomeTotalMinor: before.incomeTotalMinor + PRICE,
       currency: "BDT",
     });
+    expect(await today()).toBe(todayBefore + PRICE);
     await admin.api.post(`/admin/payments/${id}/refund`, { reason: "x" });
     expect(await totals()).toEqual(before);
+    expect(await today()).toBe(todayBefore);
   });
 });

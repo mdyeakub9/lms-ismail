@@ -67,6 +67,16 @@ export function PageHeader({
   );
 }
 
+/** Grey blocks in the place of what is loading. */
+export function Skeleton({ label, rows = 3 }: { label: string; rows?: number }) {
+  return (
+    <div className="skeleton" role="status">
+      {Array.from({ length: rows }, (_, i) => <span key={i} />)}
+      <p className="sr-only">{label}</p>
+    </div>
+  );
+}
+
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   return words
