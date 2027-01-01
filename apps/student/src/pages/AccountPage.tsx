@@ -93,6 +93,8 @@ function TwoFactor() {
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const [busy, setBusy] = useState(false);
   const close = () => setStep({ kind: "idle" });
+  // It is on from the moment the codes appear, also before the account is loaded again.
+  const on = me.twoFactorEnabled || step.kind === "codes";
 
   const run = (work: () => Promise<void>) => {
     setBusy(true);
@@ -125,7 +127,7 @@ function TwoFactor() {
       <SettingsRow
         icon="key"
         title={text.account.twoFactorTitle}
-        badge={<Badge tone={me.twoFactorEnabled ? "ok" : "neutral"}>{me.twoFactorEnabled ? text.account.on : text.account.off}</Badge>}
+        badge={<Badge tone={on ? "ok" : "neutral"}>{on ? text.account.on : text.account.off}</Badge>}
         action={
           step.kind === "codes" ? null : me.twoFactorEnabled ? (
             <Button className="danger" onClick={() => setStep({ kind: "off" })}>{text.account.turnOffShort}</Button>
@@ -134,7 +136,7 @@ function TwoFactor() {
           )
         }
       >
-        {me.twoFactorEnabled ? text.account.twoFactorOnHelp : text.account.twoFactorOffHelp}
+        {on ? text.account.twoFactorOnHelp : text.account.twoFactorOffHelp}
       </SettingsRow>
       {step.kind === "codes" ? (
         // These codes are shown only once, so they stay in the page until the student says they are saved.

@@ -306,6 +306,8 @@ a.stat:focus-visible { outline-offset: -3px; }
 .settings-row + *, .settings-rows > * + .settings-row { border-top: 1px solid var(--line); }
 .settings-row h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; font-weight: 500; }
 .settings-row p { margin: 0.1rem 0 0; font-size: 0.9rem; }
+.settings-row > .actions { flex: none; }
+.settings-row > .actions > button { white-space: nowrap; }
 .settings-more { padding: 1.25rem; background: var(--panel-soft); }
 .settings-more > .codes { margin-top: 1rem; }
 
