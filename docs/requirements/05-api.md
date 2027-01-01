@@ -621,7 +621,7 @@ Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-co
 - [ ] Every file is scanned by ClamAV before it is opened or stored. A file with malware is refused.
 - [ ] When the scanner or the storage does not answer in time, the upload is refused with "not available now" and nothing changes.
 - [ ] Links to files work for 30 minutes at most. Links, keys and file names are never logged.
-- [ ] Without the storage and scanner settings the API starts, and every upload is refused with "not available now". With only some of them set it does not start.
+- [ ] Without the storage or the scanner settings the API starts, and every upload is refused with "not available now". With only one of the two storage settings (folder and public address) it does not start.
 
 ### REQ-API-071: Upload and remove the cover of a course
 
