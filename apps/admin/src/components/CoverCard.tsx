@@ -1,4 +1,4 @@
-import { COVER_LIMITS, type CourseDetail } from "@lms/shared";
+import { COVER_LIMITS, type AdminCourse } from "@lms/shared";
 import { Button, Card, ConfirmButton, CoverPhoto, Field, FormModal, useToast } from "@lms/ui";
 import { useState, type ChangeEvent } from "react";
 import { courseText, coverText as t, errorText, text } from "../lib/messages.js";
@@ -11,7 +11,7 @@ export function coverProblem(file: Pick<File, "type" | "size">): string {
 }
 
 // REQ-ADM-070: the course's own cover picture: upload, change, remove.
-export function CoverCard({ course, onChange }: { course: CourseDetail; onChange: (course: CourseDetail) => void }) {
+export function CoverCard({ course, onChange }: { course: AdminCourse; onChange: (course: AdminCourse) => void }) {
   const { api } = useSession();
   const toast = useToast();
   const [choosing, setChoosing] = useState(false);
@@ -20,14 +20,14 @@ export function CoverCard({ course, onChange }: { course: CourseDetail; onChange
   const title = own ? t.change : t.upload;
 
   const upload = async (file: File) => {
-    onChange(await api.putFile<CourseDetail>(path, file));
+    onChange(await api.putFile<AdminCourse>(path, file));
     setChoosing(false);
     toast.success(t.saved);
   };
   const remove = () => {
     toast.clear();
     api
-      .delete<CourseDetail>(path)
+      .delete<AdminCourse>(path)
       .then((next) => {
         onChange(next);
         toast.success(t.removed);

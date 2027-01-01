@@ -2,6 +2,7 @@ import type { CatalogItem, Page } from "@lms/shared";
 import { Alert, Badge, Button, PhotoCredits, PageHeader, SearchInput } from "@lms/ui";
 import type { FormEvent } from "react";
 import { CourseCard } from "../components/CourseCard.js";
+import { byLine } from "../lib/course.js";
 import { ListPager } from "../components/ui.js";
 import { text } from "../lib/messages.js";
 import { navigate, pageOf, useLocation } from "../lib/router.js";
@@ -47,7 +48,7 @@ export function CatalogPage() {
           <ul className="course-grid">
             {data.items.map((c) => (
               <CourseCard key={c.id} id={c.id} title={c.title} coverUrl={c.coverUrl} href={`/courses/${c.id}`}>
-                <p className="muted">{text.myCourses.by(c.instructorName)} · {text.common.lessons(c.lessonCount)}</p>
+                <p className="muted">{[byLine(c.instructorNames), text.common.lessons(c.lessonCount)].filter(Boolean).join(" · ")}</p>
                 {c.summary ? <p>{c.summary}</p> : null}
                 {c.enrolled ? <Badge tone="ok">{text.catalog.enrolled}</Badge> : null}
               </CourseCard>

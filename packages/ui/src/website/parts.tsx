@@ -1,4 +1,4 @@
-import type { PublicCourseListItem, PublicNotice, WebsiteContent } from "@lms/shared";
+import { shortNames, type PublicCourseListItem, type PublicNotice, type WebsiteContent } from "@lms/shared";
 import type { ComponentType, ReactNode } from "react";
 import { Icon, Mark } from "./art.tsx";
 import { coversFor } from "./covers.tsx";
@@ -83,7 +83,7 @@ export function CourseGrid({ courses, Link }: { courses: PublicCourseListItem[];
             <div className="course-text">
               <h3><Link href={`/courses/${course.id}`}>{course.title}</Link></h3>
               {course.summary ? <p className="clamp muted">{course.summary}</p> : null}
-              <p className="course-facts"><span>{course.instructorName}</span><span>{t.lessons(course.lessonCount)}</span></p>
+              <p className="course-facts"><span>{shortNames(course.instructorNames, t.moreNames)}</span><span>{t.lessons(course.lessonCount)}</span></p>
             </div>
           </li>
         ))}

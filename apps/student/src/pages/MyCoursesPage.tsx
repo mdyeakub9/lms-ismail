@@ -1,6 +1,7 @@
 import type { MyCourseItem, Page } from "@lms/shared";
 import { Alert, Badge, Card, PhotoCredits, PageHeader } from "@lms/ui";
 import { CourseCard } from "../components/CourseCard.js";
+import { byLine } from "../lib/course.js";
 import { ListPager, Progress } from "../components/ui.js";
 import { text } from "../lib/messages.js";
 import { Link, navigate, pageOf, useLocation } from "../lib/router.js";
@@ -30,7 +31,7 @@ export function MyCoursesPage() {
           <ul className="course-grid">
             {data.items.map((c) => (
               <CourseCard key={c.id} id={c.id} title={c.title} coverUrl={c.coverUrl} {...(c.available ? { href: `/courses/${c.id}` } : {})}>
-                <p className="muted">{text.myCourses.by(c.instructorName)}</p>
+                <p className="muted">{byLine(c.instructorNames)}</p>
                 {c.available ? null : <Badge tone="warn">{text.myCourses.unavailable}</Badge>}
                 <Progress done={c.completedCount} all={c.lessonCount} />
               </CourseCard>

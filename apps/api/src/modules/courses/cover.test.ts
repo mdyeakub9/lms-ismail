@@ -3,6 +3,7 @@ import request from "supertest";
 import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { as, loggedIn } from "../../test/accounts.js";
+import { makeCourse } from "../../test/courses.js";
 import { setupTestApp } from "../../test/helpers.js";
 
 const stored = new Map<string, Buffer>();
@@ -45,10 +46,8 @@ const upload = (app: typeof t, token: string, id: string, body: Buffer, type = "
   request(app.app).put(`/admin/courses/${id}/cover`).set("Authorization", `Bearer ${token}`).set("Content-Type", type).send(body);
 
 async function newCourse(app = t, title = "Physics") {
-  const teacher = as(app, (await loggedIn(app, "INSTRUCTOR")).token);
-  const id = (await teacher.post("/instructor/courses", { title, summary: "", description: "" })).body.id as string;
-  const { token } = await loggedIn(app, "ADMIN");
-  return { token, admin: as(app, token), teacher, id };
+  const { id, admin, teacher } = await makeCourse(app, { title });
+  return { token: admin.token, admin: admin.api, teacher: teacher.api, id };
 }
 
 describe("course cover (REQ-API-070 to 072)", () => {
@@ -80,6 +79,7 @@ describe("course cover (REQ-API-070 to 072)", () => {
     await t.db.enrollment.create({ data: { courseId: id, studentId: account.user.id, source: "ADMIN" } });
     const inList = (body: { items: { id: string; coverUrl: string | null }[] }) => body.items.find((c) => c.id === id)?.coverUrl;
     expect(inList((await teacher.get("/instructor/courses")).body)).toBe(url);
+    expect((await teacher.get(`/instructor/courses/${id}`)).body.coverUrl).toBe(url);
     expect(inList((await admin.get(`/admin/courses?q=${title}`)).body)).toBe(url);
     expect((await admin.get(`/admin/courses/${id}`)).body.coverUrl).toBe(url);
     expect(inList((await student.get(`/student/courses?q=${title}`)).body)).toBe(url);
@@ -145,7 +145,7 @@ describe("course cover (REQ-API-070 to 072)", () => {
     expect((await upload(off, token, id, await jpeg())).status).toBe(503);
   });
 
-  it("not allowed: no login, an instructor (also the own one), a student, a missing or deleted course", async () => {
+  it("not allowed: no login, an instructor (also of the course), a student, a missing or deleted course", async () => {
     const { token, teacher, admin, id } = await newCourse();
     const file = await jpeg();
     const path = `/admin/courses/${id}/cover`;

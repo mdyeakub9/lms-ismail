@@ -83,6 +83,14 @@ enum AuditAction {
   COURSE_APPROVED
   COURSE_SENT_BACK
   COURSE_UNPUBLISHED
+  // Subjects and their instructors (REQ-API-091, 093)
+  COURSE_PUBLISHED
+  SUBJECT_CREATED
+  SUBJECT_UPDATED
+  SUBJECT_DELETED
+  SUBJECTS_REORDERED
+  SUBJECT_INSTRUCTOR_ADDED
+  SUBJECT_INSTRUCTOR_REMOVED
   // Phase 4 enrollment (REQ-API-024)
   STUDENT_ENROLLED
   ENROLLMENT_REMOVED
@@ -103,33 +111,36 @@ enum AuditAction {
 }
 
 model User {
-  id                 String     @id @default(uuid()) @db.Uuid
+  id                String     @id @default(uuid()) @db.Uuid
   /// Always stored lower-case.
-  email              String     @unique
-  name               String
+  email             String     @unique
+  name              String
   /// Null until an invited user sets a password (REQ-API-017).
-  passwordHash       String?    @map("password_hash")
-  role               Role
-  status             UserStatus @default(ACTIVE)
-  emailVerifiedAt    DateTime?  @map("email_verified_at")
-  failedLoginCount   Int        @default(0) @map("failed_login_count")
-  lockedUntil        DateTime?  @map("locked_until")
-  passwordChangedAt  DateTime   @default(now()) @map("password_changed_at")
+  passwordHash      String?    @map("password_hash")
+  role              Role
+  status            UserStatus @default(ACTIVE)
+  emailVerifiedAt   DateTime?  @map("email_verified_at")
+  failedLoginCount  Int        @default(0) @map("failed_login_count")
+  lockedUntil       DateTime?  @map("locked_until")
+  passwordChangedAt DateTime   @default(now()) @map("password_changed_at")
   /// AES-256-GCM ciphertext of the TOTP secret ("<keyId>:<iv>:<tag>:<data>").
-  totpSecretEnc      String?    @map("totp_secret_enc")
+  totpSecretEnc     String?    @map("totp_secret_enc")
   /// Secret waiting for the first correct code during setup.
-  totpPendingEnc     String?    @map("totp_pending_enc")
-  totpEnabledAt      DateTime?  @map("totp_enabled_at")
+  totpPendingEnc    String?    @map("totp_pending_enc")
+  totpEnabledAt     DateTime?  @map("totp_enabled_at")
   /// Last accepted TOTP time step, so a code can never be used twice.
-  totpLastStep       BigInt?    @map("totp_last_step")
-  createdAt          DateTime   @default(now()) @map("created_at")
-  updatedAt          DateTime   @updatedAt @map("updated_at")
-  deletedAt          DateTime?  @map("deleted_at")
+  totpLastStep      BigInt?    @map("totp_last_step")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+  deletedAt         DateTime?  @map("deleted_at")
 
-  sessions      UserSession[]
-  oneTimeTokens OneTimeToken[]
-  recoveryCodes RecoveryCode[]
-  courses       Course[]
+  sessions       UserSession[]
+  oneTimeTokens  OneTimeToken[]
+  recoveryCodes  RecoveryCode[]
+  coursesCreated Course[]
+
+  subjects      SubjectInstructor[] @relation("SubjectInstructor")
+  subjectsGiven SubjectInstructor[] @relation("SubjectInstructorAddedBy")
 
   enrollments      Enrollment[]     @relation("EnrolledStudent")
   enrollmentsGiven Enrollment[]     @relation("EnrolledBy")
@@ -263,23 +274,22 @@ model Notice {
 
 /// Postgres sorts by declaration order: courses waiting for review come first in admin lists (REQ-ADM-021).
 enum CourseStatus {
-  IN_REVIEW
   DRAFT
-  CHANGES_REQUESTED
   PUBLISHED
   UNPUBLISHED
 }
 
-/// Owned by one instructor. Text is plain text only. Soft delete (REQ-GLB-SEC-009).
+/// Managed by admins; instructors work in its subjects (REQ-API-090). Text is plain text only. Soft delete (REQ-GLB-SEC-009).
 model Course {
   id               String       @id @default(uuid()) @db.Uuid
-  instructorId     String       @map("instructor_id") @db.Uuid
+  /// The admin who created it (before REQ-API-090: the instructor). Gives no rights.
+  createdById      String       @map("created_by_id") @db.Uuid
   title            String
   summary          String       @default("")
   description      String       @default("")
   status           CourseStatus @default(DRAFT)
-  /// Reason of the last "send back" or "unpublish" (REQ-ADM-022).
-  reviewReason     String?      @map("review_reason")
+  /// Reason of the last "unpublish" (REQ-ADM-091).
+  unpublishReason  String?      @map("unpublish_reason")
   firstPublishedAt DateTime?    @map("first_published_at")
   /// File name in the private storage. Null = no own cover (REQ-API-071).
   coverKey         String?      @map("cover_key")
@@ -289,31 +299,72 @@ model Course {
   updatedAt        DateTime     @default(now()) @map("updated_at")
   deletedAt        DateTime?    @map("deleted_at")
 
-  instructor  User            @relation(fields: [instructorId], references: [id])
+  createdBy   User            @relation(fields: [createdById], references: [id])
+  subjects    CourseSubject[]
   sections    CourseSection[]
   lessons     Lesson[]
   enrollments Enrollment[]
   payments    Payment[]
 
-  @@index([instructorId, deletedAt, updatedAt])
+  @@index([createdById])
   @@index([status, updatedAt])
   @@index([updatedAt])
   @@map("courses")
 }
 
+/// A subject of a course, for example Arabic in "Dakhil-2027" (REQ-API-090).
+model CourseSubject {
+  id        String    @id @default(uuid()) @db.Uuid
+  courseId  String    @map("course_id") @db.Uuid
+  name      String
+  position  Int
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  course      Course              @relation(fields: [courseId], references: [id])
+  sections    CourseSection[]
+  instructors SubjectInstructor[]
+
+  @@index([courseId, deletedAt, position])
+  @@map("course_subjects")
+}
+
+/// A row is what lets an instructor work in a subject (REQ-API-093).
+model SubjectInstructor {
+  subjectId    String   @map("subject_id") @db.Uuid
+  instructorId String   @map("instructor_id") @db.Uuid
+  /// The admin who added them; null for rows made by the migration.
+  addedById    String?  @map("added_by_id") @db.Uuid
+  addedAt      DateTime @default(now()) @map("added_at")
+
+  subject    CourseSubject @relation(fields: [subjectId], references: [id])
+  instructor User          @relation("SubjectInstructor", fields: [instructorId], references: [id])
+  addedBy    User?         @relation("SubjectInstructorAddedBy", fields: [addedById], references: [id])
+
+  @@id([subjectId, instructorId])
+  @@index([instructorId])
+  @@index([addedById])
+  @@map("subject_instructors")
+}
+
+/// `courseId` is kept next to `subjectId`; both always belong to the same course.
 model CourseSection {
   id        String    @id @default(uuid()) @db.Uuid
   courseId  String    @map("course_id") @db.Uuid
+  subjectId String    @map("subject_id") @db.Uuid
   title     String
   position  Int
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  course  Course   @relation(fields: [courseId], references: [id])
+  course  Course        @relation(fields: [courseId], references: [id])
+  subject CourseSubject @relation(fields: [subjectId], references: [id])
   lessons Lesson[]
 
-  @@index([courseId, deletedAt, position])
+  @@index([courseId])
+  @@index([subjectId, deletedAt, position])
   @@map("course_sections")
 }
 

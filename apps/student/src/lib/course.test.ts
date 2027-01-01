@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { neighbours, nextLesson, percent } from "./course.js";
+import { byLine, courseLessonId, neighbours, nextLesson, percent, subjectOf } from "./course.js";
 
 const lesson = (id: string, completed = false) => ({ id, title: id, completed });
-const course = (done: string[]) => ({
+const subject = (done: string[]) => ({
   sections: [
     { id: "s1", title: "S1", lessons: ["a", "b"].map((id) => lesson(id, done.includes(id))) },
     { id: "s2", title: "S2", lessons: [] },
@@ -10,23 +10,47 @@ const course = (done: string[]) => ({
   ],
 });
 
-describe("course order (REQ-STU-014)", () => {
+describe("order inside a subject (REQ-STU-014, 090)", () => {
   it("opens the first lesson that is not complete, or the first when all are", () => {
-    expect(nextLesson(course([]))?.id).toBe("a");
-    expect(nextLesson(course(["a", "b"]))?.id).toBe("c");
-    expect(nextLesson(course(["a", "b", "c"]))?.id).toBe("a");
+    expect(nextLesson(subject([]))?.id).toBe("a");
+    expect(nextLesson(subject(["a", "b"]))?.id).toBe("c");
+    expect(nextLesson(subject(["a", "b", "c"]))?.id).toBe("a");
     expect(nextLesson({ sections: [] })).toBeUndefined();
   });
 
   it("finds the lessons before and after, across sections", () => {
-    expect(neighbours(course([]), "a")).toMatchObject({ previous: undefined, next: { id: "b" } });
-    expect(neighbours(course([]), "b")).toMatchObject({ previous: { id: "a" }, next: { id: "c" } });
-    expect(neighbours(course([]), "c")).toMatchObject({ previous: { id: "b" }, next: undefined });
-    expect(neighbours(course([]), "x")).toEqual({});
+    expect(neighbours(subject([]), "a")).toMatchObject({ previous: undefined, next: { id: "b" } });
+    expect(neighbours(subject([]), "b")).toMatchObject({ previous: { id: "a" }, next: { id: "c" } });
+    expect(neighbours(subject([]), "c")).toMatchObject({ previous: { id: "b" }, next: undefined });
+    expect(neighbours(subject([]), "x")).toEqual({});
   });
 
   it("counts progress in percent", () => {
     expect(percent(0, 0)).toBe(0);
     expect(percent(1, 3)).toBe(33);
+  });
+});
+
+describe("subjects of a course (REQ-STU-090)", () => {
+  const other = { sections: [{ id: "s4", title: "S4", lessons: [lesson("d")] }] };
+  const full = { id: "x", name: "X", instructorNames: [], lessonCount: 3, completedCount: 0, ...subject([]) };
+
+  it("finds the subject of a lesson, so previous and next stay inside it", () => {
+    const course = { subjects: [subject([]), other] };
+    expect(subjectOf(course, "d")).toBe(other);
+    expect(neighbours(other, "d")).toEqual({ previous: undefined, next: undefined });
+    expect(subjectOf(course, "x")).toBeUndefined();
+  });
+
+  it("goes on where the API says, or opens the first lesson when everything is complete", () => {
+    expect(courseLessonId({ continueLessonId: "c", subjects: [full] })).toBe("c");
+    expect(courseLessonId({ continueLessonId: null, subjects: [full] })).toBe("a");
+    expect(courseLessonId({ continueLessonId: null, subjects: [] })).toBeUndefined();
+  });
+
+  it("names up to two instructors, then how many more", () => {
+    expect(byLine([])).toBe("");
+    expect(byLine(["Kamrul", "Nusrat"])).toBe("By Kamrul, Nusrat");
+    expect(byLine(["Kamrul", "Nusrat", "Tanvir", "Rahim"])).toBe("By Kamrul, Nusrat and 2 more");
   });
 });

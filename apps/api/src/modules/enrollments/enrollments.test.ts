@@ -1,29 +1,20 @@
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { as, loggedIn } from "../../test/accounts.js";
+import { fillSubject, makeCourse, publish, VIDEO, ZERO } from "../../test/courses.js";
 import { setupTestApp } from "../../test/helpers.js";
 import { endEnrollment, enrollStudent } from "./index.js";
 
 const t = setupTestApp();
 
-const ZERO = "00000000-0000-4000-8000-000000000000";
-const VIDEO = "dQw4w9WgXcQ";
 const NOTES = "Secret lesson notes";
 
-/** A published course with two lessons, and the admin who published it. */
-async function publishedCourse(title = "Biology") {
-  const teacher = as(t, (await loggedIn(t, "INSTRUCTOR")).token);
-  const adminLogin = await loggedIn(t, "ADMIN");
-  const admin = as(t, adminLogin.token);
-  const id = (await teacher.post("/instructor/courses", { title, summary: "Cells" })).body.id as string;
-  const sectionId = (await teacher.post(`/instructor/courses/${id}/sections`, { title: "S1" })).body.sections[0].id as string;
-  const lessons = `/instructor/courses/${id}/sections/${sectionId}/lessons`;
-  await teacher.post(lessons, { title: "L1", video: VIDEO, notes: NOTES });
-  const detail = await teacher.post(lessons, { title: "L2", video: VIDEO });
-  const lessonIds = detail.body.sections[0].lessons.map((l: { id: string }) => l.id) as [string, string];
-  await teacher.post(`/instructor/courses/${id}/submit`);
-  expect((await admin.post(`/admin/courses/${id}/approve`)).body.status).toBe("PUBLISHED");
-  return { id, sectionId, lessonIds, teacher, admin, adminId: adminLogin.user.id };
+/** A published course with one subject of two lessons, and the admin who made it. */
+async function publishedCourse(title = "Biology", subjects = ["Arabic"]) {
+  const c = await makeCourse(t, { title, summary: "Cells", subjects });
+  const filled = await fillSubject(c.teacher.api, c.id, c.subjectId, ["L1", "L2"], { video: VIDEO, notes: NOTES });
+  await publish(c.admin.api, c.id);
+  return { ...c, ...filled, teacher: c.teacher.api, admin: c.admin.api, adminId: c.admin.user.id };
 }
 
 async function student() {
@@ -96,7 +87,7 @@ describe("admin enrollment API (REQ-API-024)", () => {
     expect((await post({ studentId: ZERO, courseId: course.id })).status).toBe(404);
     expect((await post({ studentId: teacher.user.id, courseId: course.id })).status).toBe(404);
     expect((await post({ studentId: s.user.id, courseId: ZERO })).status).toBe(404);
-    const draft = (await as(t, teacher.token).post("/instructor/courses", { title: "Draft" })).body.id as string;
+    const draft = (await course.admin.post("/admin/courses", { title: "Draft" })).body.id as string;
     expect((await post({ studentId: s.user.id, courseId: draft })).body).toEqual({ error: "course_not_published" });
     expect((await post({ studentId: s.user.id, courseId: course.id, source: "ADMIN" })).status).toBe(400);
     expect((await course.admin.get("/admin/enrollments")).status).toBe(400);
@@ -138,8 +129,8 @@ describe("student course API (REQ-API-025, 026)", () => {
     const s = await student();
     const detail = await s.api.get(`/student/courses/${course.id}`);
     expect(detail.status).toBe(200);
-    expect(detail.body).toMatchObject({ enrolled: false, lessonCount: 2, completedCount: 0, instructorName: "Test User" });
-    expect(detail.body.sections[0].lessons[0]).toEqual({ id: course.lessonIds[0], title: "L1", completed: false });
+    expect(detail.body).toMatchObject({ enrolled: false, lessonCount: 2, completedCount: 0, instructorNames: ["Test User"] });
+    expect(detail.body.subjects[0].sections[0].lessons[0]).toEqual({ id: course.lessonIds[0], title: "L1", completed: false });
     expect(detail.text).not.toContain(VIDEO);
     expect(detail.text).not.toContain(NOTES);
     const lesson = await s.api.get(lessonPath(course));
@@ -167,7 +158,7 @@ describe("student course API (REQ-API-025, 026)", () => {
     expect(detail.text).not.toContain(VIDEO);
     const mine = await s.api.get("/student/my-courses");
     expect(mine.body.items).toEqual([
-      { id: course.id, title: "Biology", coverUrl: null, instructorName: "Test User", lessonCount: 2, completedCount: 1, enrolledAt: expect.any(String), available: true },
+      { id: course.id, title: "Biology", coverUrl: null, instructorNames: ["Test User"], lessonCount: 2, completedCount: 1, enrolledAt: expect.any(String), available: true },
     ]);
     // Another student's progress is their own.
     expect((await other.api.get("/student/my-courses")).body.items[0].completedCount).toBe(0);
@@ -201,7 +192,7 @@ describe("student course API (REQ-API-025, 026)", () => {
     expect((await s.api.get(`/student/courses/${course.id}/lessons/${second.lessonIds[0]}`)).status).toBe(404);
     expect((await s.api.get(lessonPath(second))).status).toBe(404);
 
-    await course.teacher.delete(`/instructor/courses/${course.id}/lessons/${course.lessonIds[1]}`);
+    await course.teacher.delete(`${course.base}/lessons/${course.lessonIds[1]}`);
     expect((await s.api.get(lessonPath(course, 1))).status).toBe(404);
 
     await course.admin.post(`/admin/courses/${course.id}/unpublish`, { reason: "Fix it" });
@@ -209,6 +200,42 @@ describe("student course API (REQ-API-025, 026)", () => {
     expect((await s.api.get(`/student/courses/${course.id}`)).status).toBe(404);
     expect((await s.api.put(`${lessonPath(course)}/progress`, { completed: true })).status).toBe(404);
     expect((await s.api.get("/student/my-courses")).body.items[0]).toMatchObject({ id: course.id, available: false, lessonCount: 1 });
+  });
+
+  it("shows subjects with their progress and continues where the student was last (REQ-API-092, REQ-STU-090)", async () => {
+    const course = await publishedCourse("Dakhil", ["Arabic", "Empty", "ICT"]);
+    const [a1, a2] = course.lessonIds as [string, string];
+    const ict = await fillSubject(course.teacher, course.id, course.subjectIds[2]!, ["I1", "I2"]);
+    const [i1, i2] = ict.lessonIds as [string, string];
+    const s = await student();
+    const read = async () => (await s.api.get(`/student/courses/${course.id}`)).body;
+    const mark = (id: string, completed = true) => {
+      t.clock.now = new Date(t.clock.now.getTime() + 1000);
+      return s.api.put(`/student/courses/${course.id}/lessons/${id}/progress`, { completed });
+    };
+
+    expect((await read()).continueLessonId).toBeNull();
+    await course.admin.post("/admin/enrollments", { studentId: s.user.id, courseId: course.id });
+    expect((await read()).continueLessonId).toBe(a1);
+
+    await mark(i1);
+    const body = await read();
+    expect(body.continueLessonId).toBe(i2);
+    expect(body).toMatchObject({ lessonCount: 4, completedCount: 1 });
+    const numbers = (body.subjects as { name: string; lessonCount: number; completedCount: number }[]).map((x) => [x.name, x.lessonCount, x.completedCount]);
+    expect(numbers).toEqual([["Arabic", 2, 0], ["Empty", 0, 0], ["ICT", 2, 1]]);
+
+    // ICT is done: on to the first subject with an open lesson, and at the end nothing is left.
+    await mark(i2);
+    expect((await read()).continueLessonId).toBe(a1);
+    await mark(a1);
+    await mark(a2);
+    expect((await read()).continueLessonId).toBeNull();
+
+    // A deleted subject no longer counts, and its lessons close.
+    await course.admin.delete(`/admin/courses/${course.id}/subjects/${course.subjectIds[2]}`);
+    expect(await read()).toMatchObject({ lessonCount: 2, completedCount: 2 });
+    expect((await s.api.get(`/student/courses/${course.id}/lessons/${i1}`)).status).toBe(404);
   });
 
   it("the catalog lists only published courses, with search and the enrolled mark", async () => {
@@ -220,7 +247,7 @@ describe("student course API (REQ-API-025, 026)", () => {
     const list = await s.api.get(`/student/courses?q=${tag.toUpperCase()}`);
     expect(list.body).toMatchObject({ total: 1, page: 1, pageSize: 25 });
     expect(list.body.items).toEqual([
-      { id: course.id, title: `Open ${tag}`, summary: "Cells", coverUrl: null, instructorName: "Test User", lessonCount: 2, enrolled: false },
+      { id: course.id, title: `Open ${tag}`, summary: "Cells", coverUrl: null, instructorNames: ["Test User"], lessonCount: 2, enrolled: false },
     ]);
     await course.admin.post("/admin/enrollments", { studentId: s.user.id, courseId: course.id });
     expect((await s.api.get(`/student/courses?q=${tag}`)).body.items[0].enrolled).toBe(true);

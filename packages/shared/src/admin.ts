@@ -92,6 +92,13 @@ export const AuditActionSchema = z.enum([
   "COURSE_APPROVED",
   "COURSE_SENT_BACK",
   "COURSE_UNPUBLISHED",
+  "COURSE_PUBLISHED",
+  "SUBJECT_CREATED",
+  "SUBJECT_UPDATED",
+  "SUBJECT_DELETED",
+  "SUBJECTS_REORDERED",
+  "SUBJECT_INSTRUCTOR_ADDED",
+  "SUBJECT_INSTRUCTOR_REMOVED",
   "STUDENT_ENROLLED",
   "ENROLLMENT_REMOVED",
   "COURSE_PRICE_CHANGED",
@@ -146,8 +153,8 @@ export interface Page<T> {
 export interface DashboardResponse {
   students: { active: number; blocked: number; invited: number };
   instructors: { active: number; blocked: number; invited: number };
-  /** REQ-ADM-021: courses waiting for review and published. */
-  courses: { inReview: number; published: number };
+  /** REQ-ADM-021: draft and published courses. */
+  courses: { draft: number; published: number };
   /** REQ-API-045: amounts are in the smallest unit of `currency`. */
   payments: { pending: number; incomeThisMonthMinor: number; incomeTotalMinor: number; currency: string };
 }

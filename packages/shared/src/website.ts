@@ -79,10 +79,11 @@ export interface PublicNotice {
 export interface PublicCourseListItem {
   id: string;
   title: string;
-  summary: string;
   /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
   coverUrl: string | null;
-  instructorName: string;
+  summary: string;
+  /** Names of the instructors of all subjects, each once. */
+  instructorNames: string[];
   lessonCount: number;
 }
 
@@ -92,5 +93,5 @@ export interface PublicCourse extends PublicCourseListItem {
   /** In the currency's smallest unit; null = not set, 0 = free (REQ-API-040). */
   priceMinor: number | null;
   currency: string;
-  sections: { title: string; lessons: { title: string }[] }[];
+  subjects: { name: string; instructorNames: string[]; sections: { title: string; lessons: { title: string }[] }[] }[];
 }
