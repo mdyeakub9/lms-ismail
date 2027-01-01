@@ -53,7 +53,7 @@ export function CoursesPage() {
           {data.items.map((course) => (
             <li key={course.id}>
               <Link href={`/courses/${course.id}`} className="course-card">
-                <CoverPhoto seed={course.id} />
+                <CoverPhoto seed={course.id} url={course.coverUrl} />
                 <span className="course-card-body">
                   <StatusBadge status={course.status} />
                   <strong>{course.title}</strong>
@@ -66,7 +66,7 @@ export function CoursesPage() {
           ))}
         </ul>
       ) : null}
-      <PhotoCredits label={text.common.photos} seeds={data?.items.map((course) => course.id) ?? []} />
+      <PhotoCredits label={text.common.photos} seeds={data?.items.filter((course) => !course.coverUrl).map((course) => course.id) ?? []} />
       <Pager
         page={page}
         pages={pages}

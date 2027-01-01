@@ -29,7 +29,7 @@ export function CoursePage({ id }: { id: string }) {
     <>
       <header className="course-hero">
         <Link className="hero-back" href="/"><Icon name="back" size={18} />{t.back}</Link>
-        <CoverPhoto seed={course.id} />
+        <CoverPhoto seed={course.id} url={course.coverUrl} />
         <div className="hero-text">
           <StatusBadge status={course.status} />
           <h1>{course.title}</h1>
@@ -61,7 +61,7 @@ export function CoursePage({ id }: { id: string }) {
               <ul className="name-list">{course.otherSubjects.map((name) => <li key={name}>{name}</li>)}</ul>
             </Card>
           ) : null}
-          <PhotoCredits label={text.common.photos} seeds={[course.id]} />
+          <PhotoCredits label={text.common.photos} seeds={course.coverUrl ? [] : [course.id]} />
         </div>
       </div>
     </>

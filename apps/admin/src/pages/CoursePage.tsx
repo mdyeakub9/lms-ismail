@@ -2,6 +2,7 @@ import { COURSE_TEXT_LIMITS, type AdminCourse, type SubjectSummary } from "@lms/
 import { Alert, Avatar, Button, Card, ConfirmButton, Field, FormModal, Icon, IconButton, PageHeader, Sortable, SubjectMark, TextArea, useToast, type MoveControls } from "@lms/ui";
 import { useState, type ReactNode } from "react";
 import { CourseFields } from "../components/CourseFields.js";
+import { CoverCard } from "../components/CoverCard.js";
 import { PriceCard } from "../components/PriceCard.js";
 import { CourseStatusBadge, formatDate } from "../components/ui.js";
 import { ApiError, type ApiClient } from "../lib/api.js";
@@ -13,7 +14,7 @@ import { useLoad } from "../lib/useLoad.js";
 import { CourseEnrollments } from "./EnrollmentCards.js";
 import { InviteInstructor } from "./InviteInstructor.js";
 
-// REQ-ADM-021, 090 to 092: one course with its subjects and their instructors.
+// REQ-ADM-021, 070, 090 to 092: one course with its subjects and their instructors.
 // The API checks every rule again; this page only hides what it refuses.
 
 type Work = (api: ApiClient) => Promise<AdminCourse | void>;
@@ -126,6 +127,7 @@ export function CoursePage({ id }: { id: string }) {
 
         <div className="stack">
           {course.status === "PUBLISHED" ? null : <ReadyCard subjects={course.subjects} />}
+          <CoverCard course={course} onChange={setData} />
           <PriceCard courseId={course.id} />
           <Card title={t.detailsTitle} actions={<IconButton icon="edit" label={t.edit} onClick={() => setOpen({ form: "details" })} />}>
             <p className={course.description ? "plain" : "muted"}>{course.description || t.empty}</p>
