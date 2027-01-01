@@ -99,17 +99,22 @@ All portals and the public website are in English.
 ### REQ-GLB-010: One shared look for the portals
 
 - **Status:** approved
-- **Source:** owner, 2026-12-24 and 2026-12-25; [docs/features/0004-portal-redesign.md](../features/0004-portal-redesign.md), [docs/features/0013-portal-look-and-dashboard.md](../features/0013-portal-look-and-dashboard.md)
+- **Source:** owner, 2026-12-24, 2026-12-25 and 2027-01-01; [docs/features/0004-portal-redesign.md](../features/0004-portal-redesign.md), [docs/features/0013-portal-look-and-dashboard.md](../features/0013-portal-look-and-dashboard.md), [docs/features/0024-compact-look-settings-logo.md](../features/0024-compact-look-settings-logo.md)
 
 The portals share one look: simple and modern, in the tone of current SaaS products. A redesign changes how a screen looks, never what it can do, who can see it or what data it shows.
 
 **Acceptance criteria**
 - [ ] Buttons, status badges, fields, messages, tabs, icons and the colour and type settings live in `packages/ui` and are used by the portals. `packages/ui` stays presentational: no API calls and no app logic.
 - [ ] Brand green `#0B7355`, saffron `#F4B740` only for things that wait for someone, and the Geist font.
-- [ ] The side menu lies on a light grey ground with its pages in named groups where there are many; the page is a white sheet beside it. Cards have a thin line around them, not a heavy shadow.
+- [ ] The side menu lies on a light grey ground: one short list without groups, with the pages that are needed less often under "Settings". The page is a white sheet beside it. Cards have a thin line around them, not a heavy shadow.
 - [ ] The font is served from the portal's own origin. The security headers of REQ-GLB-SEC-002 are not loosened.
-- [ ] Text contrast is at least 4.5:1, buttons are at least 44 px high, keyboard focus is always visible, and every icon-only button has a text label for screen readers.
+- [ ] Text contrast is at least 4.5:1, buttons are at least 44 px high on touch screens and at least 30 px with a mouse, keyboard focus is always visible, and every icon-only button has a text label for screen readers.
 - [ ] Every screen works at phone width (360 px); only wide tables scroll sideways, inside their own box.
+- [ ] On a computer the logo, the menu and the person's name stay where they are, and only the content of the white sheet scrolls. On a phone the page scrolls as usual.
+- [ ] Scrollbars are thin and show only while the mouse is over the part that scrolls. Touch screens keep their own.
+- [ ] Compact: small gaps, and table rows of about 48 px, so that more fits on a screen.
+- [ ] A list with more than one page has page numbers below it, with "previous" and "next" and which rows are shown ("1–25 of 81").
+- [ ] The logo is an eight-pointed star with an open book and the name "QawmianDakhil" as one word. The portals show it in the menu, on the login pages and in the browser tab; the public website uses the same mark.
 
 ### REQ-GLB-011: Modals for actions, toasts for messages
 
