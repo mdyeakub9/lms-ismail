@@ -40,19 +40,20 @@ export function AppShell({
   tabBar?: boolean;
   children: ReactNode;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  // The page on which the menu was opened, so that it is closed again on the next one.
+  const [openOn, setOpenOn] = useState<string>();
+  const menuOpen = openOn === path;
   const sheet = useRef<HTMLDivElement>(null);
   // The keyboard scrolls what has the focus, so the sheet gets it with every new page.
   useEffect(() => {
-    setMenuOpen(false);
     sheet.current?.scrollTo(0, 0);
     if (!document.querySelector("dialog[open]")) sheet.current?.focus({ preventScroll: true });
   }, [path]);
   // On a phone a tap outside the open menu or the Escape key closes it.
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
-    const onPointer = (event: PointerEvent) => { if (!(event.target as Element).closest(".side")) setMenuOpen(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpenOn(undefined); };
+    const onPointer = (event: PointerEvent) => { if (!(event.target as Element).closest(".side")) setOpenOn(undefined); };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
     return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onPointer); };
@@ -60,9 +61,9 @@ export function AppShell({
   return (
     <div className={tabBar ? "shell shell-tabs" : "shell"}>
       <div className="side">
-        {tabBar ? null : <IconButton className="menu-button" icon={menuOpen ? "close" : "menu"} label={menuLabel} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} />}
+        {tabBar ? null : <IconButton className="menu-button" icon={menuOpen ? "close" : "menu"} label={menuLabel} aria-expanded={menuOpen} onClick={() => setOpenOn(menuOpen ? undefined : path)} />}
         <Logo />
-        <nav aria-label={menuLabel} className={menuOpen ? "open" : undefined} onClick={(event) => { if ((event.target as Element).closest("a")) setMenuOpen(false); }}>
+        <nav aria-label={menuLabel} className={menuOpen ? "open" : undefined} onClick={(event) => { if ((event.target as Element).closest("a")) setOpenOn(undefined); }}>
           <ul>
             {items.map((item) => (
               <li key={item.href}>
