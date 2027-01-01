@@ -44,7 +44,8 @@ export interface CatalogItem {
   id: string;
   title: string;
   summary: string;
-  instructorName: string;
+  /** Names of the instructors of all subjects, each once (REQ-STU-090). */
+  instructorNames: string[];
   lessonCount: number;
   enrolled: boolean;
 }
@@ -52,7 +53,8 @@ export interface CatalogItem {
 export interface MyCourseItem {
   id: string;
   title: string;
-  instructorName: string;
+  /** Names of the instructors of all subjects, each once (REQ-STU-090). */
+  instructorNames: string[];
   lessonCount: number;
   completedCount: number;
   enrolledAt: string;
@@ -68,16 +70,28 @@ export interface StudentLessonItem {
   completed: boolean;
 }
 
+export interface StudentSubject {
+  id: string;
+  name: string;
+  instructorNames: string[];
+  lessonCount: number;
+  completedCount: number;
+  sections: { id: string; title: string; lessons: StudentLessonItem[] }[];
+}
+
 export interface StudentCourseDetail {
   id: string;
   title: string;
   summary: string;
   description: string;
-  instructorName: string;
+  /** Names of the instructors of all subjects, each once (REQ-STU-090). */
+  instructorNames: string[];
   enrolled: boolean;
   lessonCount: number;
   completedCount: number;
-  sections: { id: string; title: string; lessons: StudentLessonItem[] }[];
+  /** The lesson "Continue" opens (REQ-STU-090); null when not enrolled or all is complete. */
+  continueLessonId: string | null;
+  subjects: StudentSubject[];
 }
 
 /** The only student answer with a video ID; needs an active enrollment (REQ-API-026). */

@@ -1,252 +1,136 @@
 import type {
-  CourseDetail,
-  CourseListItem,
-  CreateCourseRequest,
   CreateLessonRequest,
+  InstructorCourse,
+  InstructorCourseListItem,
   InstructorCourseListQuery,
   Page,
-  SubmitProblem,
-  UpdateCourseRequest,
+  ReorderRequest,
+  SubjectDetail,
   UpdateLessonRequest,
 } from "@lms/shared";
-import { SUBMITTABLE_STATUSES } from "@lms/shared";
-import { HttpError } from "../../lib/errors.js";
 import { MINUTE } from "../../lib/rate-limit.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AuditAction } from "../../generated/prisma/enums.js";
 import { writeAudit } from "../audit/index.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
-import {
-  conflict,
-  detailSelect,
-  isSerializationFailure,
-  listSelect,
-  notFound,
-  toDetail,
-  toListItem,
-} from "./course-view.js";
+import { assertReorder, conflict, live, loadSubject, loadSubjects, lockCourse, notFound, ordered, type Tx } from "./course-view.js";
 
-// Instructor course builder (REQ-API-020, REQ-INS-010 to 014). Ownership is
-// part of every query: another instructor's course, section or lesson answers
-// "not found", the same as a missing one. A section or lesson is only ever
-// found together with the course it belongs to.
+// Instructor course builder (REQ-API-020, 093, REQ-INS-010 to 012, 090, 091).
+// An instructor works only in the subjects an admin added them to. That check
+// is part of every query: anything else, also another subject of the same
+// course, answers "not found", the same as a missing one.
 
-type Tx = Prisma.TransactionClient;
-
-export class NotReadyError extends HttpError {
-  constructor(readonly problems: SubmitProblem[]) {
-    super(409, "not_ready");
-  }
+/** Where a request points: a subject, always together with its course. */
+export interface SubjectRef {
+  courseId: string;
+  subjectId: string;
 }
 
-/** Counts one write against the instructor's limit (REQ-API-020). */
-async function countWrite(ctx: AuthContext, actor: AuthInfo): Promise<void> {
+/** The one access rule for instructors. */
+const assigned = (actor: AuthInfo) => ({ ...live, instructors: { some: { instructorId: actor.userId } } }) satisfies Prisma.CourseSubjectWhereInput;
+
+const ownSubject = (actor: AuthInfo, ref: SubjectRef) =>
+  ({ id: ref.subjectId, courseId: ref.courseId, course: live, ...assigned(actor) }) satisfies Prisma.CourseSubjectWhereInput;
+
+/** Runs one change in a transaction, writes the audit entry (IDs only, REQ-API-022), and returns the new subject. */
+async function change(
+  ctx: AuthContext,
+  actor: AuthInfo,
+  ref: SubjectRef,
+  meta: RequestMeta,
+  action: AuditAction,
+  work: (tx: Tx) => Promise<Record<string, string> | void>,
+): Promise<SubjectDetail> {
   await ctx.limiter.hit(
     { name: "instructor-write:user", max: ctx.env.INSTRUCTOR_WRITES_PER_MINUTE, windowMs: MINUTE },
     actor.userId,
   );
-}
-
-/** Audit entry with IDs only: never course text or video IDs (REQ-API-022). */
-async function audit(
-  ctx: AuthContext,
-  actor: AuthInfo,
-  action: AuditAction,
-  meta: RequestMeta,
-  details: Record<string, string>,
-): Promise<void> {
-  await writeAudit(ctx.db, { action, actorId: actor.userId, meta, details });
-}
-
-const ownCourse = (actor: AuthInfo, courseId: string) => ({ id: courseId, instructorId: actor.userId, deletedAt: null });
-
-async function loadDetail(db: Tx | AuthContext["db"], actor: AuthInfo, courseId: string): Promise<CourseDetail> {
-  const row = await db.course.findFirst({ where: ownCourse(actor, courseId), select: detailSelect });
-  if (!row) throw notFound();
-  return toDetail(row, false);
-}
-
-/**
- * Starts every change to a course: checks ownership and that it is not in
- * review, and takes the course row lock (the update) so two requests on one
- * course run one after the other (REQ-API-020).
- */
-async function lockForEdit(ctx: AuthContext, tx: Tx, actor: AuthInfo, courseId: string) {
-  const touched = await tx.course.updateMany({
-    where: { ...ownCourse(actor, courseId), status: { not: "IN_REVIEW" } },
-    data: { updatedAt: ctx.now() },
-  });
-  if (touched.count === 1) return;
-  const exists = await tx.course.findFirst({ where: ownCourse(actor, courseId), select: { id: true } });
-  if (!exists) throw notFound();
-  throw conflict("course_in_review");
-}
-
-/** Runs one change in a transaction, writes the audit entry, and returns the new course. */
-async function change(
-  ctx: AuthContext,
-  actor: AuthInfo,
-  courseId: string,
-  meta: RequestMeta,
-  action: AuditAction,
-  work: (tx: Tx) => Promise<Record<string, string> | void>,
-): Promise<CourseDetail> {
-  await countWrite(ctx, actor);
   const details = await ctx.db.$transaction(async (tx) => {
-    await lockForEdit(ctx, tx, actor, courseId);
+    await lockCourse(tx, ref.courseId, ctx.now());
+    // After the lock, so a removal by an admin that came first counts.
+    const own = await tx.courseSubject.findFirst({ where: ownSubject(actor, ref), select: { id: true } });
+    if (!own) throw notFound();
     return (await work(tx)) ?? {};
   });
-  await audit(ctx, actor, action, meta, { courseId, ...details });
-  return loadDetail(ctx.db, actor, courseId);
+  await writeAudit(ctx.db, { action, actorId: actor.userId, meta, details: { ...ref, ...details } });
+  return getSubject(ctx, actor, ref);
 }
 
-// ---------------------------------------------------------------- courses (REQ-INS-010, 014)
+// ---------------------------------------------------------------- reading (REQ-INS-010, 090)
 
 export async function listCourses(
   ctx: AuthContext,
   actor: AuthInfo,
   query: InstructorCourseListQuery,
-): Promise<Page<CourseListItem>> {
+): Promise<Page<InstructorCourseListItem>> {
   const where: Prisma.CourseWhereInput = {
-    instructorId: actor.userId,
-    deletedAt: null,
+    ...live,
+    subjects: { some: assigned(actor) },
     ...(query.status ? { status: query.status } : {}),
   };
   const [total, rows] = await Promise.all([
     ctx.db.course.count({ where }),
     ctx.db.course.findMany({
       where,
-      select: listSelect,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        updatedAt: true,
+        subjects: {
+          where: assigned(actor),
+          orderBy: [...ordered],
+          select: { name: true, sections: { where: live, select: { _count: { select: { lessons: { where: live } } } } } },
+        },
+      },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
     }),
   ]);
-  return { items: rows.map((r) => toListItem(r, false)), total, page: query.page, pageSize: query.pageSize };
+  const items = rows.map((c) => ({
+    id: c.id,
+    title: c.title,
+    status: c.status,
+    subjects: c.subjects.map((s) => s.name),
+    lessonCount: c.subjects.flatMap((s) => s.sections).reduce((n, s) => n + s._count.lessons, 0),
+    updatedAt: c.updatedAt.toISOString(),
+  }));
+  return { items, total, page: query.page, pageSize: query.pageSize };
 }
 
-export async function getCourse(ctx: AuthContext, actor: AuthInfo, courseId: string): Promise<CourseDetail> {
-  return loadDetail(ctx.db, actor, courseId);
-}
-
-export async function createCourse(
-  ctx: AuthContext,
-  actor: AuthInfo,
-  input: CreateCourseRequest,
-  meta: RequestMeta,
-): Promise<CourseDetail> {
-  await countWrite(ctx, actor);
-  const create = () =>
-    ctx.db.$transaction(
-      async (tx) => {
-        const owned = await tx.course.count({ where: { instructorId: actor.userId, deletedAt: null } });
-        if (owned >= ctx.env.INSTRUCTOR_MAX_COURSES) throw conflict("limit_reached");
-        const now = ctx.now();
-        return tx.course.create({
-          data: { instructorId: actor.userId, ...input, createdAt: now, updatedAt: now },
-          select: { id: true },
-        });
-      },
-      // Two creates at once cannot both pass the limit check.
-      { isolationLevel: "Serializable" },
-    );
-  let course: { id: string };
-  try {
-    course = await create();
-  } catch (error) {
-    if (!isSerializationFailure(error)) throw error;
-    course = await create();
-  }
-  await audit(ctx, actor, "COURSE_CREATED", meta, { courseId: course.id });
-  return loadDetail(ctx.db, actor, course.id);
-}
-
-export async function updateCourse(
-  ctx: AuthContext,
-  actor: AuthInfo,
-  courseId: string,
-  input: UpdateCourseRequest,
-  meta: RequestMeta,
-): Promise<CourseDetail> {
-  return change(ctx, actor, courseId, meta, "COURSE_UPDATED", async (tx) => {
-    const data: Prisma.CourseUpdateInput = {};
-    if (input.title !== undefined) data.title = input.title;
-    if (input.summary !== undefined) data.summary = input.summary;
-    if (input.description !== undefined) data.description = input.description;
-    await tx.course.update({ where: { id: courseId }, data });
+export async function getCourse(ctx: AuthContext, actor: AuthInfo, courseId: string): Promise<InstructorCourse> {
+  const row = await ctx.db.course.findFirst({
+    where: { id: courseId, ...live, subjects: { some: assigned(actor) } },
+    select: {
+      id: true,
+      title: true,
+      summary: true,
+      description: true,
+      status: true,
+      updatedAt: true,
+      subjects: { where: { ...live, instructors: { none: { instructorId: actor.userId } } }, orderBy: [...ordered], select: { name: true } },
+    },
   });
+  if (!row) throw notFound();
+  const { subjects: others, ...course } = row;
+  return {
+    ...course,
+    updatedAt: course.updatedAt.toISOString(),
+    subjects: await loadSubjects(ctx.db, { courseId, ...assigned(actor) }),
+    otherSubjects: others.map((s) => s.name),
+  };
 }
 
-export async function deleteCourse(ctx: AuthContext, actor: AuthInfo, courseId: string, meta: RequestMeta): Promise<void> {
-  await countWrite(ctx, actor);
-  const now = ctx.now();
-  // Only a course that was never published, and is not in review (REQ-INS-014).
-  const deleted = await ctx.db.course.updateMany({
-    where: { ...ownCourse(actor, courseId), firstPublishedAt: null, status: { not: "IN_REVIEW" } },
-    data: { deletedAt: now, updatedAt: now },
-  });
-  if (deleted.count === 0) {
-    const exists = await ctx.db.course.findFirst({ where: ownCourse(actor, courseId), select: { status: true } });
-    if (!exists) throw notFound();
-    throw conflict(exists.status === "IN_REVIEW" ? "course_in_review" : "was_published");
-  }
-  await audit(ctx, actor, "COURSE_DELETED", meta, { courseId });
-}
-
-// ---------------------------------------------------------------- review (REQ-INS-013)
-
-function problemsOf(course: CourseDetail): SubmitProblem[] {
-  const problems: SubmitProblem[] = [];
-  if (course.sections.length === 0) problems.push("no_sections");
-  if (course.lessonCount === 0) problems.push("no_lessons");
-  if (course.sections.some((s) => s.lessons.some((l) => l.videoId === null))) problems.push("lesson_without_video");
-  return problems;
-}
-
-export async function submitCourse(ctx: AuthContext, actor: AuthInfo, courseId: string, meta: RequestMeta): Promise<CourseDetail> {
-  await countWrite(ctx, actor);
-  await ctx.db.$transaction(async (tx) => {
-    // The status check and the row lock are one statement: two submits cannot both win.
-    const locked = await tx.course.updateMany({
-      where: { ...ownCourse(actor, courseId), status: { in: [...SUBMITTABLE_STATUSES] } },
-      data: { updatedAt: ctx.now() },
-    });
-    if (locked.count === 0) {
-      const exists = await tx.course.findFirst({ where: ownCourse(actor, courseId), select: { id: true } });
-      throw exists ? conflict("invalid_status") : notFound();
-    }
-    const problems = problemsOf(await loadDetail(tx, actor, courseId));
-    if (problems.length > 0) throw new NotReadyError(problems);
-    await tx.course.update({ where: { id: courseId }, data: { status: "IN_REVIEW", reviewReason: null } });
-  });
-  await audit(ctx, actor, "COURSE_SUBMITTED", meta, { courseId });
-  return loadDetail(ctx.db, actor, courseId);
-}
-
-export async function cancelSubmission(
-  ctx: AuthContext,
-  actor: AuthInfo,
-  courseId: string,
-  meta: RequestMeta,
-): Promise<CourseDetail> {
-  await countWrite(ctx, actor);
-  const done = await ctx.db.course.updateMany({
-    where: { ...ownCourse(actor, courseId), status: "IN_REVIEW" },
-    data: { status: "DRAFT", updatedAt: ctx.now() },
-  });
-  if (done.count === 0) {
-    const exists = await ctx.db.course.findFirst({ where: ownCourse(actor, courseId), select: { id: true } });
-    throw exists ? conflict("invalid_status") : notFound();
-  }
-  await audit(ctx, actor, "COURSE_SUBMISSION_CANCELLED", meta, { courseId });
-  return loadDetail(ctx.db, actor, courseId);
+export async function getSubject(ctx: AuthContext, actor: AuthInfo, ref: SubjectRef): Promise<SubjectDetail> {
+  return loadSubject(ctx.db, ownSubject(actor, ref));
 }
 
 // ---------------------------------------------------------------- sections (REQ-INS-011)
 
-async function liveSection(tx: Tx, courseId: string, sectionId: string) {
-  const section = await tx.courseSection.findFirst({ where: { id: sectionId, courseId, deletedAt: null }, select: { id: true } });
+async function liveSection(tx: Tx, ref: SubjectRef, sectionId: string) {
+  const section = await tx.courseSection.findFirst({ where: { id: sectionId, ...ref, ...live }, select: { id: true } });
   if (!section) throw notFound();
   return section;
 }
@@ -254,17 +138,17 @@ async function liveSection(tx: Tx, courseId: string, sectionId: string) {
 export async function createSection(
   ctx: AuthContext,
   actor: AuthInfo,
-  courseId: string,
+  ref: SubjectRef,
   title: string,
   meta: RequestMeta,
-): Promise<CourseDetail> {
-  return change(ctx, actor, courseId, meta, "SECTION_CREATED", async (tx) => {
-    const live = { courseId, deletedAt: null };
-    const count = await tx.courseSection.count({ where: live });
-    if (count >= ctx.env.COURSE_MAX_SECTIONS) throw conflict("limit_reached");
-    const max = await tx.courseSection.aggregate({ where: live, _max: { position: true } });
+): Promise<SubjectDetail> {
+  return change(ctx, actor, ref, meta, "SECTION_CREATED", async (tx) => {
+    const where = { ...ref, ...live };
+    const count = await tx.courseSection.count({ where });
+    if (count >= ctx.env.SUBJECT_MAX_SECTIONS) throw conflict("limit_reached");
+    const max = await tx.courseSection.aggregate({ where, _max: { position: true } });
     const section = await tx.courseSection.create({
-      data: { courseId, title, position: (max._max.position ?? -1) + 1 },
+      data: { ...ref, title, position: (max._max.position ?? -1) + 1 },
       select: { id: true },
     });
     return { sectionId: section.id };
@@ -274,13 +158,13 @@ export async function createSection(
 export async function renameSection(
   ctx: AuthContext,
   actor: AuthInfo,
-  courseId: string,
+  ref: SubjectRef,
   sectionId: string,
   title: string,
   meta: RequestMeta,
-): Promise<CourseDetail> {
-  return change(ctx, actor, courseId, meta, "SECTION_UPDATED", async (tx) => {
-    await liveSection(tx, courseId, sectionId);
+): Promise<SubjectDetail> {
+  return change(ctx, actor, ref, meta, "SECTION_UPDATED", async (tx) => {
+    await liveSection(tx, ref, sectionId);
     await tx.courseSection.update({ where: { id: sectionId }, data: { title } });
     return { sectionId };
   });
@@ -289,42 +173,31 @@ export async function renameSection(
 export async function deleteSection(
   ctx: AuthContext,
   actor: AuthInfo,
-  courseId: string,
+  ref: SubjectRef,
   sectionId: string,
   meta: RequestMeta,
-): Promise<CourseDetail> {
-  return change(ctx, actor, courseId, meta, "SECTION_DELETED", async (tx) => {
-    await liveSection(tx, courseId, sectionId);
+): Promise<SubjectDetail> {
+  return change(ctx, actor, ref, meta, "SECTION_DELETED", async (tx) => {
+    await liveSection(tx, ref, sectionId);
     const now = ctx.now();
     // The section's lessons go with it.
-    await tx.lesson.updateMany({ where: { sectionId, deletedAt: null }, data: { deletedAt: now } });
+    await tx.lesson.updateMany({ where: { sectionId, ...live }, data: { deletedAt: now } });
     await tx.courseSection.update({ where: { id: sectionId }, data: { deletedAt: now } });
     return { sectionId };
   });
 }
 
-/** The new order must name exactly the current IDs, each once. */
-function assertSameSet(current: string[], wanted: string[]): void {
-  const set = new Set(wanted);
-  if (set.size !== wanted.length || set.size !== current.length || !current.every((id) => set.has(id))) {
-    throw new HttpError(400, "invalid_order");
-  }
-}
-
 export async function reorderSections(
   ctx: AuthContext,
   actor: AuthInfo,
-  courseId: string,
-  sectionIds: string[],
+  ref: SubjectRef,
+  order: ReorderRequest,
   meta: RequestMeta,
-): Promise<CourseDetail> {
-  return change(ctx, actor, courseId, meta, "SECTIONS_REORDERED", async (tx) => {
-    const current = await tx.courseSection.findMany({ where: { courseId, deletedAt: null }, select: { id: true } });
-    assertSameSet(
-      current.map((s) => s.id),
-      sectionIds,
-    );
-    for (const [position, id] of sectionIds.entries()) {
+): Promise<SubjectDetail> {
+  return change(ctx, actor, ref, meta, "SECTIONS_REORDERED", async (tx) => {
+    const current = await tx.courseSection.findMany({ where: { ...ref, ...live }, orderBy: [...ordered], select: { id: true } });
+    assertReorder(current.map((s) => s.id), order.seenIds, order.ids);
+    for (const [position, id] of order.ids.entries()) {
       await tx.courseSection.update({ where: { id }, data: { position } });
     }
   });
@@ -333,25 +206,25 @@ export async function reorderSections(
 // ---------------------------------------------------------------- lessons (REQ-INS-011, 012)
 
 async function nextLessonPosition(tx: Tx, sectionId: string): Promise<number> {
-  const max = await tx.lesson.aggregate({ where: { sectionId, deletedAt: null }, _max: { position: true } });
+  const max = await tx.lesson.aggregate({ where: { sectionId, ...live }, _max: { position: true } });
   return (max._max.position ?? -1) + 1;
 }
 
 export async function createLesson(
   ctx: AuthContext,
   actor: AuthInfo,
-  courseId: string,
+  ref: SubjectRef,
   sectionId: string,
   input: CreateLessonRequest,
   meta: RequestMeta,
-): Promise<CourseDetail> {
-  return change(ctx, actor, courseId, meta, "LESSON_CREATED", async (tx) => {
-    await liveSection(tx, courseId, sectionId);
-    const count = await tx.lesson.count({ where: { courseId, deletedAt: null } });
-    if (count >= ctx.env.COURSE_MAX_LESSONS) throw conflict("limit_reached");
+): Promise<SubjectDetail> {
+  return change(ctx, actor, ref, meta, "LESSON_CREATED", async (tx) => {
+    await liveSection(tx, ref, sectionId);
+    const count = await tx.lesson.count({ where: { ...live, section: { subjectId: ref.subjectId } } });
+    if (count >= ctx.env.SUBJECT_MAX_LESSONS) throw conflict("limit_reached");
     const lesson = await tx.lesson.create({
       data: {
-        courseId,
+        courseId: ref.courseId,
         sectionId,
         title: input.title,
         youtubeVideoId: input.video,
@@ -364,9 +237,9 @@ export async function createLesson(
   });
 }
 
-async function liveLesson(tx: Tx, courseId: string, lessonId: string) {
+async function liveLesson(tx: Tx, ref: SubjectRef, lessonId: string) {
   const lesson = await tx.lesson.findFirst({
-    where: { id: lessonId, courseId, deletedAt: null },
+    where: { id: lessonId, courseId: ref.courseId, ...live, section: { subjectId: ref.subjectId, ...live } },
     select: { id: true, sectionId: true },
   });
   if (!lesson) throw notFound();
@@ -376,20 +249,20 @@ async function liveLesson(tx: Tx, courseId: string, lessonId: string) {
 export async function updateLesson(
   ctx: AuthContext,
   actor: AuthInfo,
-  courseId: string,
+  ref: SubjectRef,
   lessonId: string,
   input: UpdateLessonRequest,
   meta: RequestMeta,
-): Promise<CourseDetail> {
-  return change(ctx, actor, courseId, meta, "LESSON_UPDATED", async (tx) => {
-    const lesson = await liveLesson(tx, courseId, lessonId);
+): Promise<SubjectDetail> {
+  return change(ctx, actor, ref, meta, "LESSON_UPDATED", async (tx) => {
+    const lesson = await liveLesson(tx, ref, lessonId);
     const data: Prisma.LessonUncheckedUpdateInput = {};
     if (input.title !== undefined) data.title = input.title;
     if (input.notes !== undefined) data.notes = input.notes;
     if (input.video !== undefined) data.youtubeVideoId = input.video;
     if (input.sectionId !== undefined && input.sectionId !== lesson.sectionId) {
-      // Moving: only to another live section of the same course, at its end.
-      await liveSection(tx, courseId, input.sectionId);
+      // Moving: only to another live section of the same subject, at its end.
+      await liveSection(tx, ref, input.sectionId);
       data.sectionId = input.sectionId;
       data.position = await nextLessonPosition(tx, input.sectionId);
     }
@@ -401,12 +274,12 @@ export async function updateLesson(
 export async function deleteLesson(
   ctx: AuthContext,
   actor: AuthInfo,
-  courseId: string,
+  ref: SubjectRef,
   lessonId: string,
   meta: RequestMeta,
-): Promise<CourseDetail> {
-  return change(ctx, actor, courseId, meta, "LESSON_DELETED", async (tx) => {
-    await liveLesson(tx, courseId, lessonId);
+): Promise<SubjectDetail> {
+  return change(ctx, actor, ref, meta, "LESSON_DELETED", async (tx) => {
+    await liveLesson(tx, ref, lessonId);
     await tx.lesson.update({ where: { id: lessonId }, data: { deletedAt: ctx.now() } });
     return { lessonId };
   });
@@ -415,19 +288,16 @@ export async function deleteLesson(
 export async function reorderLessons(
   ctx: AuthContext,
   actor: AuthInfo,
-  courseId: string,
+  ref: SubjectRef,
   sectionId: string,
-  lessonIds: string[],
+  order: ReorderRequest,
   meta: RequestMeta,
-): Promise<CourseDetail> {
-  return change(ctx, actor, courseId, meta, "LESSONS_REORDERED", async (tx) => {
-    await liveSection(tx, courseId, sectionId);
-    const current = await tx.lesson.findMany({ where: { sectionId, deletedAt: null }, select: { id: true } });
-    assertSameSet(
-      current.map((l) => l.id),
-      lessonIds,
-    );
-    for (const [position, id] of lessonIds.entries()) {
+): Promise<SubjectDetail> {
+  return change(ctx, actor, ref, meta, "LESSONS_REORDERED", async (tx) => {
+    await liveSection(tx, ref, sectionId);
+    const current = await tx.lesson.findMany({ where: { sectionId, ...live }, orderBy: [...ordered], select: { id: true } });
+    assertReorder(current.map((l) => l.id), order.seenIds, order.ids);
+    for (const [position, id] of order.ids.entries()) {
       await tx.lesson.update({ where: { id }, data: { position } });
     }
     return { sectionId };

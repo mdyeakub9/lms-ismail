@@ -78,7 +78,8 @@ export interface PublicCourseListItem {
   id: string;
   title: string;
   summary: string;
-  instructorName: string;
+  /** Names of the instructors of all subjects, each once. */
+  instructorNames: string[];
   lessonCount: number;
 }
 
@@ -88,5 +89,5 @@ export interface PublicCourse extends PublicCourseListItem {
   /** In the currency's smallest unit; null = not set, 0 = free (REQ-API-040). */
   priceMinor: number | null;
   currency: string;
-  sections: { title: string; lessons: { title: string }[] }[];
+  subjects: { name: string; instructorNames: string[]; sections: { title: string; lessons: { title: string }[] }[] }[];
 }
