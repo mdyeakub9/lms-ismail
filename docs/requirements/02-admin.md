@@ -429,6 +429,18 @@ Brings the numbers of REQ-ADM-014, 021 and 044 together on one page. The page ad
 - [ ] The first five payments of the payments list (REQ-ADM-041: waiting ones first) with student, course, amount, status and date.
 - [ ] Students and instructors by status, as a bar and as numbers, each status linking to the filtered list.
 
+### REQ-ADM-027: Settings
+
+- **Status:** approved
+- **Source:** owner, 2027-01-01; [docs/features/0024-compact-look-settings-logo.md](../features/0024-compact-look-settings-logo.md)
+
+The menu has Overview, Students, Instructors, Courses, Payments, Registrations and Settings. What is needed less often is under "Settings".
+
+**Acceptance criteria**
+- [ ] Settings holds My account, Website, Notices and Payment methods, and for Super Admins also Admins and Audit log, as a row of tabs above the page.
+- [ ] Every page keeps its address, and who may open it does not change. The API checks the role as before (REQ-GLB-SEC-004).
+- [ ] The website builder still opens full screen; closing it leads back to Settings.
+
 ## Phase 4: enrollment (REQ-ADM-024 to 025)
 
 `approved` together with REQ-STU-010 to 015. Details: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). API rules: REQ-API-024.

@@ -4,6 +4,7 @@
 
 - Uploaded pictures are made about 20 KB, at most 50 KB, and kept in a private folder on our own server; the storage bucket is gone. The `STORAGE_*` settings are replaced by `FILES_DIR` and `FILES_URL`, and `VITE_FILES_URL` is now the API address followed by `/files` (REQ-API-037, 070, 071, REQ-LND-070, REQ-ADM-070, REQ-INS-070, REQ-STU-070); decision 0007.
 - Public website: pages for services, team and contact in the menu, a menu button on phones, and two banner buttons for the course and the registration. Admins fill in the team, with photos, in the website builder (REQ-LND-020, REQ-ADM-036, REQ-API-037).
+- Requirements: compact look with a short fixed menu, thin scrollbars, page numbers and the QawmianDakhil logo; "Settings" in the Admin portal (REQ-GLB-010, REQ-ADM-027); feature discussion 0024.
 - Requirements: uploaded pictures are made about 20 KB, at most 50 KB, and kept in a private folder on our own server instead of a storage bucket (REQ-GLB-003, REQ-GLB-SEC-007, REQ-API-037, 070, 071, REQ-LND-070, REQ-ADM-070, REQ-INS-070, REQ-STU-070).
 - Requirements: Services, Team and Contact us pages on the public website, and two banner buttons for the course and the registration (REQ-LND-020, REQ-ADM-036, REQ-API-037); feature discussion 0023.
 - Requirements: two-factor authentication is optional for every role, in all portals; staff switch it on or off on their account page (REQ-GLB-SEC-004, REQ-ADM-012, REQ-INS-008, REQ-API-012, 015, 017); feature discussion 0022.
