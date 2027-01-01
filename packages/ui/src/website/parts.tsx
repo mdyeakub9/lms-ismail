@@ -1,7 +1,8 @@
-import { MENU_PAGES, shortNames, type MenuPage, type PublicCourseListItem, type PublicNotice, type WebsiteContent } from "@lms/shared";
+import { MENU_PAGES, shortNames, type MenuPage, type PublicCourseListItem, type PublicNotice, type TeamPhoto, type WebsiteContent } from "@lms/shared";
 import type { ComponentType, ReactNode } from "react";
 import { Icon, Mark } from "./art.tsx";
 import { coversFor } from "./covers.tsx";
+import { PhoneMenu } from "./PhoneMenu.tsx";
 import { formatDay, websiteLabels as t } from "./labels.ts";
 
 // The parts of the public website that the Admin portal also shows in the
@@ -61,9 +62,13 @@ export function Header({ content, Link, loginUrl, registerUrl }: Omit<WebsiteFra
         <Link href="/" className="brand"><Mark /><span>{content.siteName}</span></Link>
         <PageLinks content={content} Link={Link} label={t.mainNav} />
         <div className="account">
-          <a className="btn btn-quiet" href={loginUrl}>{t.login}</a>
+          <a className="btn btn-quiet wide-only" href={loginUrl}>{t.login}</a>
           <a className="btn btn-primary" href={registerUrl}>{t.register}</a>
         </div>
+        <PhoneMenu>
+          <PageLinks content={content} Link={Link} label={t.mainNav} />
+          <a className="btn" href={loginUrl}>{t.login}</a>
+        </PhoneMenu>
       </div>
     </header>
   );
@@ -122,8 +127,14 @@ export function NoticeList({ notices, Link }: { notices: PublicNotice[]; Link: W
 
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((word) => [...word].at(0) ?? "").join("").toUpperCase();
 
+/** The photo of a member, or the first letters of the name. The name stands next to it, so it has no text of its own. */
+export function TeamFace({ member, photos }: { member: { name: string; photo: string }; photos: readonly TeamPhoto[] }) {
+  const photo = photos.find(({ id }) => id === member.photo);
+  return <span className="initials" aria-hidden="true">{photo ? <img src={photo.url} alt="" /> : initials(member.name)}</span>;
+}
+
 /** The team page (REQ-LND-020). `emptyText` is for the preview only. */
-export function Team({ content, emptyText }: { content: WebsiteContent; emptyText?: string }) {
+export function Team({ content, photos, emptyText }: { content: WebsiteContent; photos: readonly TeamPhoto[]; emptyText?: string }) {
   const { text, members } = content.team;
   return (
     <div className="wrap page" data-part="team">
@@ -135,7 +146,7 @@ export function Team({ content, emptyText }: { content: WebsiteContent; emptyTex
         <ul className="team">
           {members.map((member, i) => (
             <li key={i} className="card">
-              <span className="initials" aria-hidden="true">{initials(member.name)}</span>
+              <TeamFace member={member} photos={photos} />
               <div>
                 <h2>{member.name}</h2>
                 {member.role ? <p className="role">{member.role}</p> : null}

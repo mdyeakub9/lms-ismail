@@ -113,6 +113,7 @@ export const AuditActionSchema = z.enum([
   "PAYMENT_REFUNDED",
   "COURSE_COVER_CHANGED",
   "COURSE_COVER_REMOVED",
+  "TEAM_PHOTO_UPLOADED",
 ]);
 export type AuditActionName = z.infer<typeof AuditActionSchema>;
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { VideoLinkSchema } from "./courses.ts";
+import { COVER_LIMITS, VideoLinkSchema } from "./courses.ts";
 import { multiLine, singleLine } from "./text.ts";
 
 // What the public website shows: settings plus the sections of the home page
@@ -40,6 +40,8 @@ const L = WEBSITE_TEXT_LIMITS;
 
 export const MAX_SECTIONS = 20;
 export const MAX_TEAM = 24;
+/** What an uploaded photo of a team member may be (REQ-API-037). */
+export const TEAM_PHOTO_LIMITS = { ...COVER_LIMITS, minWidth: 200, minHeight: 200 } as const;
 export const MAX_ITEMS = { features: 6, steps: 6, stats: 4, testimonials: 6, faq: 12, subjects: 4, tour: 4, videos: 9, services: 4 } as const;
 
 export const THEMES = ["green", "blue", "purple", "red", "teal"] as const;
@@ -201,7 +203,15 @@ export const WebsiteContentSchema = z
     team: z.strictObject({
       text: multiLine(L.teamText),
       members: z
-        .array(z.strictObject({ name: singleLine(1, L.name), role: singleLine(0, L.name), text: singleLine(0, L.memberText) }))
+        .array(
+          z.strictObject({
+            name: singleLine(1, L.name),
+            role: singleLine(0, L.name),
+            text: singleLine(0, L.memberText),
+            /** The ID of an uploaded photo; empty without one. */
+            photo: z.union([z.literal(""), z.uuid()]),
+          }),
+        )
         .max(MAX_TEAM),
     }),
     contactEmail: z.union([z.literal(""), z.string().trim().max(254).pipe(z.email())]),

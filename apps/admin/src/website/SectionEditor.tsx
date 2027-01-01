@@ -12,12 +12,14 @@ import {
   WEBSITE_PHOTOS,
   WEBSITE_TEXT_LIMITS as L,
   YouTubeVideoIdSchema,
+  type TeamPhoto,
   type WebsiteContent,
   type WebsiteSection,
 } from "@lms/shared";
 import { websiteText as t } from "../lib/messages.js";
 import { ButtonFields, Check, Choice, Items, LongText, Select, Text } from "./fields.js";
 import type { SitePart } from "./model.js";
+import { PhotoField } from "./PhotoField.js";
 
 // The settings of one part of the website (REQ-ADM-032).
 
@@ -38,7 +40,9 @@ function ContactFields({ content, onChange }: ContentProps) {
   );
 }
 
-export function SiteEditor({ part, content, onChange }: ContentProps & { part: SitePart }) {
+type PhotoProps = { photos: readonly TeamPhoto[]; onPhoto: (photo: TeamPhoto) => void };
+
+export function SiteEditor({ part, content, onChange, photos: teamPhotos, onPhoto }: ContentProps & PhotoProps & { part: SitePart }) {
   switch (part) {
     case "colours":
       return (
@@ -78,10 +82,11 @@ export function SiteEditor({ part, content, onChange }: ContentProps & { part: S
         <>
           <p className="muted">{t.teamHelp}</p>
           <LongText label={t.fields.text} value={content.team.text} max={L.teamText} rows={3} onChange={(text) => onChange({ team: { ...content.team, text } })} />
-          <Items items={content.team.members} max={MAX_TEAM} name={t.teamMember} empty={{ name: "", role: "", text: "" }} onChange={(members) => onChange({ team: { ...content.team, members } })}>
+          <Items items={content.team.members} max={MAX_TEAM} name={t.teamMember} empty={{ name: "", role: "", text: "", photo: "" }} onChange={(members) => onChange({ team: { ...content.team, members } })}>
             {(member, set) => (
               <>
                 <Text label={t.fields.name} required value={member.name} max={L.name} onChange={(name) => set({ ...member, name })} />
+                <PhotoField value={member.photo} photos={teamPhotos} onUploaded={onPhoto} onChange={(photo) => set({ ...member, photo })} />
                 <Text label={t.fields.role} value={member.role} max={L.name} hint={t.roleHint} onChange={(role) => set({ ...member, role })} />
                 <LongText label={t.fields.text} rows={2} value={member.text} max={L.memberText} onChange={(text) => set({ ...member, text: text.replace(/\n/g, " ") })} />
               </>

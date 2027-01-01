@@ -150,3 +150,6 @@ button.row-link:hover:not(:disabled) { background: none; }
   .modal-full > .modal-head > .modal-head-actions { order: 1; flex-basis: 100%; }
   .modal-full > .modal-head > .modal-head-actions > button { flex: 1; }
 }
+.member-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.member-photo img { width: 56px; height: 56px; border-radius: 99px; object-fit: cover; }
+.member-photo-preview { display: block; width: 160px; height: 160px; border-radius: 99px; object-fit: cover; }

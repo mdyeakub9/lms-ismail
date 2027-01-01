@@ -147,6 +147,7 @@ export function createApiClient(options: ApiClientOptions) {
     patch: <T>(path: string, body: Json) => call<T>("PATCH", path, body),
     /** Sends the file itself as the body, with its type. */
     putFile: <T>(path: string, file: Blob) => call<T>("PUT", path, file),
+    postFile: <T>(path: string, file: Blob) => call<T>("POST", path, file),
     delete: <T = null>(path: string) => call<T>("DELETE", path),
     publicPost: publicCall,
     picture,

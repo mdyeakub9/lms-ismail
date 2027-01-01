@@ -8,6 +8,7 @@ import {
   type PublicCourseListItem,
   type PublicNotice,
   type PublicWebsiteResponse,
+  type TeamPhoto,
   type WebsiteContent,
 } from "@lms/shared";
 import { headers } from "next/headers";
@@ -66,6 +67,12 @@ async function result<T>(load: () => Promise<T>): Promise<Result<T>> {
 const websiteMemo = memo(() => get<PublicWebsiteResponse>("/public/website"), KEEP_MS);
 const firstCourses = memo(() => get<Page<PublicCourseListItem>>(`/public/courses?pageSize=${COURSES_PER_PAGE}`), KEEP_MS);
 const firstNotices = memo(() => get<Page<PublicNotice>>(`/public/notices?pageSize=${NOTICES_PER_PAGE}`), KEEP_MS);
+
+/** Signed links to the photos of the published team (REQ-LND-020). */
+export async function getTeamPhotos(): Promise<TeamPhoto[]> {
+  const answer = await result(websiteMemo);
+  return answer.ok ? answer.data.teamPhotos : [];
+}
 
 /** The published texts, or the built-in ones before the first publish (REQ-LND-008). */
 export async function getContent(): Promise<WebsiteContent> {

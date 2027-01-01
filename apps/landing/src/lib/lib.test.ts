@@ -101,7 +101,7 @@ describe("pages of the website (REQ-LND-020)", () => {
   });
 
   it("has the team page with the first member, and the contact page with the first detail", () => {
-    const team = { text: "", members: [{ name: "Karim", role: "", text: "" }] };
+    const team = { text: "", members: [{ name: "Karim", role: "", text: "", photo: "" }] };
     expect(pagesOf({ ...DEFAULT_WEBSITE_CONTENT, team, contactPhone: "01711000000" })).toEqual(["services", "team", "courses", "notices", "contact"]);
   });
 });

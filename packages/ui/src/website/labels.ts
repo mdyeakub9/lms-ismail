@@ -10,6 +10,7 @@ export const websiteLabels = {
   contact: "Contact us",
   login: "Log in",
   register: "Register",
+  menu: "Menu",
   mainNav: "Main",
   footerNav: "Footer",
   allCourses: "See all courses",

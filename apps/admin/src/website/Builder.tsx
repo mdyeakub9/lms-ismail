@@ -6,6 +6,7 @@ import {
   type PublicCourseListItem,
   type PublicNotice,
   type SectionType,
+  type TeamPhoto,
   type WebsiteContent,
 } from "@lms/shared";
 import { Alert, Badge, Button, ConfirmButton, Icon, IconButton, Modal, Tabs, useToast } from "@lms/ui";
@@ -21,7 +22,7 @@ import { SectionEditor, SiteEditor } from "./SectionEditor.js";
 
 const PATH = "/admin/website";
 
-type Unsaved = { version: number; content: WebsiteContent };
+type Unsaved = { version: number; content: WebsiteContent; uploaded: TeamPhoto[] };
 /** Changes that are not saved yet survive the browser's back button (in memory only). */
 let unsaved: Unsaved | null = null;
 
@@ -67,6 +68,9 @@ export function Builder({
   const [content, setContent] = useState(unsaved?.content ?? website.draft);
   /** The version these texts are based on. The API refuses the draft when it is not the newest one. */
   const [version, setVersion] = useState(unsaved?.version ?? website.version);
+  /** Photos uploaded here, until the saved draft brings their links. */
+  const [uploaded, setUploaded] = useState<TeamPhoto[]>(unsaved?.uploaded ?? []);
+  const teamPhotos = [...website.teamPhotos, ...uploaded];
   const [part, setPart] = useState<string | null>(null);
   const [device, setDevice] = useState<Device>(() => (window.matchMedia("(max-width: 900px)").matches ? "phone" : "desktop"));
   const [tab, setTab] = useState<"edit" | "preview">("edit");
@@ -76,12 +80,12 @@ export function Builder({
   const dirty = content !== website.draft;
 
   useEffect(() => {
-    unsaved = dirty ? { version, content } : null;
+    unsaved = dirty ? { version, content, uploaded } : null;
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, content, version]);
+  }, [dirty, content, version, uploaded]);
 
   const change = (next: Partial<WebsiteContent>) => {
     setProblem(null);
@@ -221,7 +225,7 @@ export function Builder({
                   />
                 </>
               ) : part && isSitePart(part) ? (
-                <SiteEditor part={part} content={content} onChange={change} />
+                <SiteEditor part={part} content={content} onChange={change} photos={teamPhotos} onPhoto={(photo) => setUploaded((old) => [...old, photo])} />
               ) : null}
             </div>
           ) : (
@@ -233,7 +237,7 @@ export function Builder({
         </div>
         <div className="builder-main">
           <Tabs label={t.width} value={device} options={[{ value: "desktop", label: t.desktop }, { value: "phone", label: t.phone }]} onChange={setDevice} />
-          <Preview content={content} courses={courses} notices={notices} device={device} selected={part} onSelect={open} />
+          <Preview content={content} teamPhotos={teamPhotos} courses={courses} notices={notices} device={device} selected={part} onSelect={open} />
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from "express";
+import express, { Router, type Request, type Response } from "express";
 import {
   AdminNoticeListQuerySchema,
   NoticeIdParamsSchema,
@@ -6,6 +6,7 @@ import {
   PublicNoticeListQuerySchema,
   PublishWebsiteRequestSchema,
   SaveWebsiteDraftRequestSchema,
+  TEAM_PHOTO_LIMITS,
   VideoIdParamsSchema,
   type NoticeListQuery,
   type NoticeRequest,
@@ -13,11 +14,13 @@ import {
   type SaveWebsiteDraftRequest,
 } from "@lms/shared";
 import { handler, publicAccess, route } from "../../lib/access.js";
+import { badRequest } from "../../lib/errors.js";
 import { requestMeta } from "../../lib/request-meta.js";
 import { validate } from "../../lib/validate.js";
 import { authOf, type AuthContext, type RequireRoles } from "../auth/index.js";
 import * as content from "./content.service.js";
 import * as notices from "./notices.service.js";
+import { checkUpload } from "./team-photos.js";
 
 const body = <T>(res: Response) => res.locals.body as T;
 const noticeId = (res: Response) => (res.locals.params as { noticeId: string }).noticeId;
@@ -49,6 +52,25 @@ export function createAdminLandingRouter(ctx: AuthContext, requireRoles: Require
     const picture = await content.getDraftVideoPicture(ctx, videoId(res));
     res.set("Cache-Control", "no-store").type("image/jpeg").status(200).send(picture);
   }));
+
+  // The body is the picture itself. It is read only after access and limits are checked (REQ-API-037).
+  route(
+    router,
+    "post",
+    "/website/team-photos",
+    staff,
+    validate({}),
+    handler(async (req, _res, next) => {
+      await checkUpload(ctx, authOf(req));
+      next();
+    }),
+    express.raw({ type: [...TEAM_PHOTO_LIMITS.types], limit: TEAM_PHOTO_LIMITS.maxBytes }),
+    handler(async (req, res) => {
+      if (!Buffer.isBuffer(req.body)) throw badRequest();
+      const { actor, meta } = ctxOf(req);
+      res.status(201).json(await content.addTeamPhoto(ctx, actor, req.body, meta));
+    }),
+  );
 
   route(router, "get", "/notices", staff, validate({ query: AdminNoticeListQuerySchema }), handler(async (_req, res) => {
     res.status(200).json(await notices.listNotices(ctx, res.locals.query as NoticeListQuery));

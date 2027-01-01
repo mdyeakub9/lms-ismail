@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Team, hasPage } from "@lms/ui/website";
 import { notFound } from "next/navigation";
-import { getContent } from "../../lib/api";
+import { getContent, getTeamPhotos } from "../../lib/api";
 import { t } from "../../lib/messages";
 import { excerpt } from "../../lib/query";
 
@@ -14,5 +14,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TeamPage() {
   const content = await getContent();
   if (!hasPage(content, "team")) notFound();
-  return <Team content={content} />;
+  return <Team content={content} photos={await getTeamPhotos()} />;
 }

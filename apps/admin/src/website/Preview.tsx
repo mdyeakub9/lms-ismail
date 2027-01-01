@@ -1,4 +1,4 @@
-import { parseYouTubeVideoId, type PublicCourseListItem, type PublicNotice, type WebsiteContent } from "@lms/shared";
+import { parseYouTubeVideoId, type PublicCourseListItem, type PublicNotice, type TeamPhoto, type WebsiteContent } from "@lms/shared";
 import { Footer, Header, HomeSections, Team, type WebsiteLink } from "@lms/ui/website";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -43,6 +43,7 @@ const stopLink = (event: MouseEvent) => {
 
 export function Preview({
   content,
+  teamPhotos,
   courses,
   notices,
   device,
@@ -50,6 +51,7 @@ export function Preview({
   onSelect,
 }: {
   content: WebsiteContent;
+  teamPhotos: readonly TeamPhoto[];
   courses: PublicCourseListItem[];
   notices: PublicNotice[];
   device: Device;
@@ -106,7 +108,7 @@ export function Preview({
             >
               <Header content={content} Link={PreviewLink} loginUrl="#" registerUrl="#" />
               <main>
-                {selected === "team" ? <Team content={content} emptyText={t.emptyTeam} /> : (
+                {selected === "team" ? <Team content={content} photos={teamPhotos} emptyText={t.emptyTeam} /> : (
                   <HomeSections
                     content={content}
                     courses={courses}
