@@ -104,6 +104,11 @@ export const AuditActionSchema = z.enum([
   "PAYMENT_REJECTED",
   "PAYMENT_RECORDED",
   "PAYMENT_REFUNDED",
+  "REGISTRATION_SERVICE_CHANGED",
+  "REGISTRATION_STARTED",
+  "REGISTRATION_DONE",
+  "REGISTRATION_REOPENED",
+  "REGISTRATION_CANCELLED",
 ]);
 export type AuditActionName = z.infer<typeof AuditActionSchema>;
 

@@ -32,14 +32,18 @@ const pageSize = z.coerce.number().int().min(1).max(100).default(25);
 export const PaymentIdParamsSchema = z.strictObject({ paymentId: UuidSchema });
 export const PaymentMethodIdParamsSchema = z.strictObject({ methodId: UuidSchema });
 
-export const SendPaymentRequestSchema = z.strictObject({
-  courseId: UuidSchema,
-  methodId: UuidSchema,
-  transactionId: TransactionIdSchema,
-  /** The price the student saw. Only compared with the real price, never used as the amount. */
-  seenPriceMinor: PriceMinorSchema,
-  seenCurrency: z.string().length(3),
-});
+/** A payment holds one course, the Dakhil registration, or both (REQ-API-080, 081). */
+export const SendPaymentRequestSchema = z
+  .strictObject({
+    courseId: UuidSchema.optional(),
+    registration: z.boolean().default(false),
+    methodId: UuidSchema,
+    transactionId: TransactionIdSchema,
+    /** The total the student saw. Only compared with the real prices, never used as the amount. */
+    seenPriceMinor: z.number().int().min(0).max(2 * PRICE_MAX_MINOR),
+    seenCurrency: z.string().length(3),
+  })
+  .refine((o) => o.courseId !== undefined || o.registration);
 export type SendPaymentRequest = z.infer<typeof SendPaymentRequestSchema>;
 
 export const StudentPaymentListQuerySchema = z.strictObject({ page, pageSize });
@@ -104,6 +108,8 @@ export interface CoursePaymentInfo {
   currency: string;
   state: CoursePaymentState;
   methods: PaymentMethodForStudent[];
+  /** Set when the Dakhil registration can be added to this payment (REQ-STU-080). */
+  registrationPriceMinor: number | null;
 }
 
 export interface CoursePrice {
@@ -113,8 +119,12 @@ export interface CoursePrice {
 
 export interface StudentPayment {
   id: string;
-  course: { id: string; title: string };
+  /** Null when the payment is only for the Dakhil registration. */
+  course: { id: string; title: string } | null;
+  /** The total, and the amount of each part; null = not in this payment. */
   amountMinor: number;
+  courseAmountMinor: number | null;
+  registrationAmountMinor: number | null;
   currency: string;
   methodName: string;
   transactionId: string | null;
@@ -136,6 +146,8 @@ export type PaymentConflict =
   | "price_changed"
   | "not_payable"
   | "already_enrolled"
+  | "already_registered"
+  | "registration_closed"
   | "payment_pending"
   | "method_not_active"
   | "transaction_id_used"

@@ -99,7 +99,7 @@ describe("student pays for a course (REQ-API-041)", () => {
     const off = await method(false);
     const res = await s.student.api.get(`/student/courses/${s.course.id}/payment`);
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body).sort()).toEqual(["course", "currency", "methods", "priceMinor", "state"]);
+    expect(Object.keys(res.body).sort()).toEqual(["course", "currency", "methods", "priceMinor", "registrationPriceMinor", "state"]);
     expect(res.body).toMatchObject({ course: { id: s.course.id, title: "Physics 101" }, priceMinor: PRICE, currency: "BDT", state: "payable" });
     const ids = res.body.methods.map((m: { id: string }) => m.id);
     expect(ids).toContain(s.method.id);

@@ -97,6 +97,11 @@ enum AuditAction {
   PAYMENT_REJECTED
   PAYMENT_RECORDED
   PAYMENT_REFUNDED
+  REGISTRATION_SERVICE_CHANGED
+  REGISTRATION_STARTED
+  REGISTRATION_DONE
+  REGISTRATION_REOPENED
+  REGISTRATION_CANCELLED
 }
 
 model User {
@@ -135,6 +140,7 @@ model User {
   payments         Payment[] @relation("StudentPayments")
   paymentsDecided  Payment[] @relation("DecidedPayments")
   paymentsRefunded Payment[] @relation("RefundedPayments")
+  registrations Registration[] @relation("StudentRegistrations")
 
   @@index([role])
   @@index([role, createdAt])
@@ -423,11 +429,16 @@ model PaymentMethod {
 model Payment {
   id            String          @id @default(uuid()) @db.Uuid
   studentId     String          @map("student_id") @db.Uuid
-  courseId      String          @map("course_id") @db.Uuid
+  /// Null when the payment holds only the Dakhil registration (REQ-API-080).
+  courseId      String?         @map("course_id") @db.Uuid
   methodId      String          @map("method_id") @db.Uuid
   methodName    String          @map("method_name")
   provider      PaymentProvider @default(MANUAL)
+  /// The total: the amounts of the two parts added up.
   amountMinor   Int             @map("amount_minor")
+  /// Amount of each part; null = this part is not in the payment (REQ-API-080).
+  courseAmountMinor       Int?  @map("course_amount_minor")
+  registrationAmountMinor Int?  @map("registration_amount_minor")
   currency      String          @db.VarChar(3)
   transactionId String?         @map("transaction_id")
   status        PaymentStatus   @default(PENDING)
@@ -442,14 +453,17 @@ model Payment {
 
   /// "student:course" while PENDING, else null: one waiting payment per student and course.
   pendingKey     String? @unique @map("pending_key")
+  /// The student while PENDING with a registration, else null: one waiting payment for it (REQ-API-080).
+  registrationPendingKey String? @unique @map("registration_pending_key") @db.Uuid
   /// "method:TRANSACTION ID" while the ID counts as used, else null.
   transactionKey String? @unique @map("transaction_key")
 
   student    User          @relation("StudentPayments", fields: [studentId], references: [id])
-  course     Course        @relation(fields: [courseId], references: [id])
+  course     Course?       @relation(fields: [courseId], references: [id], onDelete: Restrict)
   method     PaymentMethod @relation(fields: [methodId], references: [id])
   decidedBy  User?         @relation("DecidedPayments", fields: [decidedById], references: [id])
   refundedBy User?         @relation("RefundedPayments", fields: [refundedById], references: [id])
+  registration Registration?
 
   @@index([studentId, createdAt])
   @@index([courseId])
@@ -459,4 +473,42 @@ model Payment {
   @@index([status, createdAt])
   @@index([status, currency, decidedAt])
   @@map("payments")
+}
+
+enum RegistrationStatus {
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+/// The Dakhil registration service itself: one row (REQ-API-080).
+model RegistrationService {
+  id          Int      @id @default(1)
+  priceMinor  Int?     @map("price_minor")
+  /// Plain text only.
+  description String   @default("")
+  open        Boolean  @default(false)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("registration_service")
+}
+
+/// A paid Dakhil registration of one student (REQ-API-083).
+model Registration {
+  id        String             @id @default(uuid()) @db.Uuid
+  studentId String             @map("student_id") @db.Uuid
+  paymentId String             @unique @map("payment_id") @db.Uuid
+  status    RegistrationStatus @default(IN_PROGRESS)
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+
+  /// The student while not CANCELLED, else null: one registration per student.
+  activeKey String? @unique @map("active_key") @db.Uuid
+
+  student User    @relation("StudentRegistrations", fields: [studentId], references: [id])
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@index([studentId])
+  @@index([status, createdAt])
+  @@map("registrations")
 }
