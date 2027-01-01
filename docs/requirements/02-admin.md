@@ -343,6 +343,30 @@ Adds to the website builder of REQ-ADM-032.
 - [ ] The Super Admin can add, edit, order and switch off payment methods (name up to 60 characters, instructions up to 1,000, plain text). An Admin can only read them.
 - [ ] The dashboard shows payments waiting, income this month and total income. This replaces the "not shown yet" note about income in REQ-ADM-014.
 
+## Dakhil registration (REQ-ADM-080 to 081)
+
+`approved` together with REQ-API-080, 081 and 083. Details: [docs/features/0018-dakhil-registration.md](../features/0018-dakhil-registration.md).
+
+### REQ-ADM-080: Registration service and its payments
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("admin tar payment take accept korbe then se course e access pabe")
+
+**Acceptance criteria**
+- [ ] An Admin or Super Admin sets the price and description of the Dakhil registration and opens or closes it.
+- [ ] The payment list and the payment page show what was bought: the registration, the course, or both, with the amount of each.
+- [ ] Before confirming, the question names everything the student will get. Before refunding, it names everything the student will lose.
+
+### REQ-ADM-081: Registration requests
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("dhakil registration service", "kew chaile duita eksathew nite pare")
+
+**Acceptance criteria**
+- [ ] List of paid registrations, 25 per page: student, payment date, status. Those in progress come first, oldest first. Filter by status; search by the student's name or email.
+- [ ] A page for one registration with the student, the payment, the status and the details of REQ-API-082 once that is approved.
+- [ ] "Mark as done" and "Set back to in progress" ask for confirmation.
+
 ## Portal redesign (REQ-ADM-023)
 
 ### REQ-ADM-023: Admin portal in the shared look
