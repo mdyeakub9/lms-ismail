@@ -189,4 +189,4 @@ For now the website addresses only students of the Dakhil exam 2027. Where this 
 
 **Acceptance criteria**
 - [ ] Course cards and the course page show the course's own picture when it has one, otherwise the photo of REQ-LND-017.
-- [ ] The Content-Security-Policy allows pictures only from the website itself and from our own bucket. The other security headers do not change.
+- [ ] The Content-Security-Policy allows pictures only from the website itself and from the address of our own pictures (REQ-API-070). The other security headers do not change.
