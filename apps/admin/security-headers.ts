@@ -1,13 +1,15 @@
 // REQ-ADM-013: security headers for the Admin portal. Used by `vite preview`
 // here, and the production web server must send the same headers.
 
-export function securityHeaders(apiUrl: string, options: { csp: boolean } = { csp: true }): Record<string, string> {
+export function securityHeaders(apiUrl: string, filesUrl: string | undefined, options: { csp: boolean } = { csp: true }): Record<string, string> {
   const apiOrigin = new URL(apiUrl).origin;
+  // Our own bucket with its path: other buckets of the same storage stay blocked (REQ-GLB-SEC-002).
+  const files = filesUrl ? ` ${new URL(filesUrl.endsWith("/") ? filesUrl : `${filesUrl}/`).href}` : "";
   const csp = [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self'",
-    "img-src 'self' data:",
+    `img-src 'self' data:${files}`,
     "font-src 'self'",
     `connect-src 'self' ${apiOrigin}`,
     // The only frame allowed: the YouTube privacy-enhanced player for course review (REQ-ADM-021).

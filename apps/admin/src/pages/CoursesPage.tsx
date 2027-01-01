@@ -1,5 +1,5 @@
 import { CourseStatusSchema, type CourseListItem, type CourseStatus, type Page } from "@lms/shared";
-import { Alert, Button, Card, PageHeader, Pager, SearchInput, Tabs } from "@lms/ui";
+import { Alert, Button, Card, CoverPhoto, PageHeader, Pager, SearchInput, Tabs } from "@lms/ui";
 import type { FormEvent } from "react";
 import { CourseStatusBadge, formatDate } from "../components/ui.js";
 import { courseText as t, text } from "../lib/messages.js";
@@ -75,7 +75,12 @@ export function CoursesPage() {
             <tbody>
               {data?.items.map((course) => (
                 <tr key={course.id}>
-                  <th scope="row"><Link href={`/courses/${course.id}`} className="row-link">{course.title}</Link></th>
+                  <th scope="row">
+                    <span className="course-name">
+                      {course.coverUrl ? <CoverPhoto seed={course.id} url={course.coverUrl} /> : null}
+                      <Link href={`/courses/${course.id}`} className="row-link">{course.title}</Link>
+                    </span>
+                  </th>
                   <td>{course.instructor?.name}</td>
                   <td><CourseStatusBadge status={course.status} /></td>
                   <td>{course.lessonCount}</td>
