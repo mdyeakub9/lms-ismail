@@ -122,7 +122,7 @@ describe("the instructor's courses (REQ-INS-010, 090)", () => {
 
     const list = await me.api.get("/instructor/courses");
     expect(list.body).toEqual({
-      items: [{ id: c.id, title: "Dakhil-2027", status: "DRAFT", subjects: ["Arabic", "ICT"], lessonCount: 2, updatedAt: expect.any(String) }],
+      items: [{ id: c.id, title: "Dakhil-2027", coverUrl: null, status: "DRAFT", subjects: ["Arabic", "ICT"], lessonCount: 2, updatedAt: expect.any(String) }],
       total: 1,
       page: 1,
       pageSize: 25,
@@ -137,6 +137,7 @@ describe("the instructor's courses (REQ-INS-010, 090)", () => {
     expect(one.body).toEqual({
       id: c.id,
       title: "Dakhil-2027",
+      coverUrl: null,
       summary: "Short",
       description: "Line 1\nLine 2",
       status: "DRAFT",

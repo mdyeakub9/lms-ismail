@@ -14,16 +14,18 @@ import type {
 } from "@lms/shared";
 import type { Db } from "../../lib/db.js";
 import { HttpError } from "../../lib/errors.js";
-import { MINUTE } from "../../lib/rate-limit.js";
+import { HOUR, MINUTE } from "../../lib/rate-limit.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AuditAction, CourseStatus } from "../../generated/prisma/enums.js";
 import { writeAudit } from "../audit/index.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
 import { assertReorder, conflict, live, loadSubject, loadSubjects, lockCourse, notFound, ordered, type Tx } from "./course-view.js";
+import { coverUrl, deleteCover, storeCover } from "./cover.js";
 
 // Admins manage courses and subjects (REQ-API-021, 091, REQ-ADM-021, 090,
-// 091). They see all content, but sections and lessons are changed only by the
+// 091). They see all content and set the cover picture
+// (REQ-API-071), but sections and lessons are changed only by the
 // instructors of a subject.
 
 export class NotReadyError extends HttpError {
@@ -80,6 +82,7 @@ export async function listCourses(ctx: AuthContext, query: AdminCourseListQuery)
       select: {
         id: true,
         title: true,
+        coverKey: true,
         status: true,
         updatedAt: true,
         subjects: { where: live, select: { instructors: { select: { instructorId: true } } } },
@@ -93,6 +96,7 @@ export async function listCourses(ctx: AuthContext, query: AdminCourseListQuery)
   const items = rows.map((c) => ({
     id: c.id,
     title: c.title,
+    coverUrl: coverUrl(ctx, c.coverKey),
     status: c.status,
     subjectCount: c.subjects.length,
     instructorCount: new Set(c.subjects.flatMap((s) => s.instructors.map((i) => i.instructorId))).size,
@@ -108,6 +112,7 @@ export async function getCourse(ctx: AuthContext, courseId: string): Promise<Adm
     select: {
       id: true,
       title: true,
+      coverKey: true,
       summary: true,
       description: true,
       status: true,
@@ -118,10 +123,11 @@ export async function getCourse(ctx: AuthContext, courseId: string): Promise<Adm
     },
   });
   if (!row) throw notFound();
-  const { firstPublishedAt, createdAt, updatedAt, ...course } = row;
+  const { firstPublishedAt, createdAt, updatedAt, coverKey, ...course } = row;
   const subjects = await loadSubjects(ctx.db, { courseId });
   return {
     ...course,
+    coverUrl: coverUrl(ctx, coverKey),
     everPublished: firstPublishedAt !== null,
     lessonCount: subjects.reduce((n, s) => n + s.lessonCount, 0),
     createdAt: createdAt.toISOString(),
@@ -315,4 +321,50 @@ export async function reorderSubjects(
       await tx.courseSubject.update({ where: { id }, data: { position } });
     }
   });
+}
+
+// ---------------------------------------------------------------- cover picture (REQ-API-071)
+
+/** Everything that can refuse an upload before the file is read: the limits and a missing course. */
+export async function checkCoverUpload(ctx: AuthContext, actor: AuthInfo, courseId: string): Promise<void> {
+  await countWrite(ctx, actor);
+  await ctx.limiter.hit({ name: "cover-upload:user", max: ctx.env.COVER_UPLOADS_PER_HOUR, windowMs: HOUR }, actor.userId);
+  const course = await ctx.db.course.findFirst({ where: { id: courseId, deletedAt: null }, select: { id: true } });
+  if (!course) throw notFound();
+}
+
+/** Points the course to another cover, or to none, and deletes the file it used before. */
+async function changeCover(ctx: AuthContext, actor: AuthInfo, courseId: string, coverKey: string | null, meta: RequestMeta): Promise<AdminCourse> {
+  const before = await ctx.db.$transaction(async (tx) => {
+    // The lock lets two changes at once run one after the other, so no old file is missed.
+    await lockCourse(tx, courseId, ctx.now());
+    const old = await tx.course.findUniqueOrThrow({ where: { id: courseId }, select: { coverKey: true } });
+    await tx.course.update({ where: { id: courseId }, data: { coverKey } });
+    return old.coverKey;
+  });
+  await deleteCover(ctx, before);
+  await writeAudit(ctx.db, {
+    action: coverKey ? "COURSE_COVER_CHANGED" : "COURSE_COVER_REMOVED",
+    actorId: actor.userId,
+    meta,
+    details: { courseId },
+  });
+  return getCourse(ctx, courseId);
+}
+
+/** Stores the picture and makes it the cover. `checkCoverUpload` has run before. */
+export async function setCover(ctx: AuthContext, actor: AuthInfo, courseId: string, file: Buffer, meta: RequestMeta): Promise<AdminCourse> {
+  const key = await storeCover(ctx, file);
+  try {
+    return await changeCover(ctx, actor, courseId, key, meta);
+  } catch (error) {
+    // The course was deleted in the meantime: keep no unused file.
+    if ((await ctx.db.course.count({ where: { coverKey: key } })) === 0) await deleteCover(ctx, key);
+    throw error;
+  }
+}
+
+export async function removeCover(ctx: AuthContext, actor: AuthInfo, courseId: string, meta: RequestMeta): Promise<AdminCourse> {
+  await countWrite(ctx, actor);
+  return changeCover(ctx, actor, courseId, null, meta);
 }

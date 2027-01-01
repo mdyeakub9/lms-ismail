@@ -43,6 +43,8 @@ export type LessonProgressRequest = z.infer<typeof LessonProgressRequestSchema>;
 export interface CatalogItem {
   id: string;
   title: string;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   summary: string;
   /** Names of the instructors of all subjects, each once (REQ-STU-090). */
   instructorNames: string[];
@@ -53,6 +55,8 @@ export interface CatalogItem {
 export interface MyCourseItem {
   id: string;
   title: string;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   /** Names of the instructors of all subjects, each once (REQ-STU-090). */
   instructorNames: string[];
   lessonCount: number;
@@ -82,6 +86,8 @@ export interface StudentSubject {
 export interface StudentCourseDetail {
   id: string;
   title: string;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   summary: string;
   description: string;
   /** Names of the instructors of all subjects, each once (REQ-STU-090). */

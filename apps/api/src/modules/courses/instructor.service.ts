@@ -15,6 +15,7 @@ import type { AuditAction } from "../../generated/prisma/enums.js";
 import { writeAudit } from "../audit/index.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
 import { assertReorder, conflict, live, loadSubject, loadSubjects, lockCourse, notFound, ordered, type Tx } from "./course-view.js";
+import { coverUrl } from "./cover.js";
 
 // Instructor course builder (REQ-API-020, 093, REQ-INS-010 to 012, 090, 091).
 // An instructor works only in the subjects an admin added them to. That check
@@ -76,6 +77,7 @@ export async function listCourses(
       select: {
         id: true,
         title: true,
+        coverKey: true,
         status: true,
         updatedAt: true,
         subjects: {
@@ -92,6 +94,7 @@ export async function listCourses(
   const items = rows.map((c) => ({
     id: c.id,
     title: c.title,
+    coverUrl: coverUrl(ctx, c.coverKey),
     status: c.status,
     subjects: c.subjects.map((s) => s.name),
     lessonCount: c.subjects.flatMap((s) => s.sections).reduce((n, s) => n + s._count.lessons, 0),
@@ -106,6 +109,7 @@ export async function getCourse(ctx: AuthContext, actor: AuthInfo, courseId: str
     select: {
       id: true,
       title: true,
+      coverKey: true,
       summary: true,
       description: true,
       status: true,
@@ -114,9 +118,10 @@ export async function getCourse(ctx: AuthContext, actor: AuthInfo, courseId: str
     },
   });
   if (!row) throw notFound();
-  const { subjects: others, ...course } = row;
+  const { subjects: others, coverKey, ...course } = row;
   return {
     ...course,
+    coverUrl: coverUrl(ctx, coverKey),
     updatedAt: course.updatedAt.toISOString(),
     subjects: await loadSubjects(ctx.db, { courseId, ...assigned(actor) }),
     otherSubjects: others.map((s) => s.name),

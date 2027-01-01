@@ -427,3 +427,20 @@ All Admin portal screens use the look of REQ-GLB-010. Every rule in REQ-ADM-012 
 
 **Acceptance criteria**
 - [ ] The course page shows how many students are enrolled and lists them, 25 per page, with name, email and enrollment date, each linking to the student's details page.
+
+## Course cover picture (REQ-ADM-070)
+
+Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-cover-picture.md).
+
+### REQ-ADM-070: Own cover picture for a course
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25 ("course er tumbnail upload ta missing lagtece"); course details belong to the admins: owner, 2026-12-30
+
+**Acceptance criteria**
+- [ ] The course page has a "Cover picture" part that shows the course's own picture. The admin picks a picture in a modal, sees a preview in the shape of the cover, and uploads it. The result is a toast.
+- [ ] The modal names the allowed types, the size limit and the best size. A wrong type or a file that is too big is refused before it is sent.
+- [ ] The picture can be changed, and removed after a confirmation. On a published course the change is live at once.
+- [ ] The course list shows the picture small.
+- [ ] When a picture cannot be loaded, a plain cover is shown.
+- [ ] The Content-Security-Policy allows pictures only from the portal itself and from our own bucket (REQ-GLB-SEC-002).

@@ -28,6 +28,15 @@ export const SubjectNameSchema = singleLine(COURSE_TEXT_LIMITS.subjectName.min, 
 export const ItemTitleSchema = singleLine(COURSE_TEXT_LIMITS.itemTitle.min, COURSE_TEXT_LIMITS.itemTitle.max);
 export const LessonNotesSchema = multiLine(COURSE_TEXT_LIMITS.notes);
 
+/** What an uploaded cover picture may be (REQ-API-071). */
+export const COVER_LIMITS = {
+  types: ["image/jpeg", "image/png", "image/webp"],
+  maxBytes: 5 * 1024 * 1024,
+  maxPixels: 40_000_000,
+  minWidth: 640,
+  minHeight: 360,
+} as const;
+
 // ---------------------------------------------------------------- YouTube (REQ-INS-012, REQ-GLB-004)
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -227,6 +236,8 @@ export interface SubjectSummary {
 export interface AdminCourseListItem {
   id: string;
   title: string;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   status: CourseStatus;
   subjectCount: number;
   instructorCount: number;
@@ -237,6 +248,8 @@ export interface AdminCourseListItem {
 export interface AdminCourse {
   id: string;
   title: string;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   summary: string;
   description: string;
   status: CourseStatus;
@@ -253,6 +266,8 @@ export interface AdminCourse {
 export interface InstructorCourseListItem {
   id: string;
   title: string;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   status: CourseStatus;
   /** Names of the instructor's own subjects in this course. */
   subjects: string[];
@@ -264,6 +279,8 @@ export interface InstructorCourseListItem {
 export interface InstructorCourse {
   id: string;
   title: string;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   summary: string;
   description: string;
   status: CourseStatus;

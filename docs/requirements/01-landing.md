@@ -167,3 +167,12 @@ For now the website addresses only students of the Dakhil exam 2027. Where this 
 - [ ] The call to action can have a photo. All photos are real. The photographers are named on the page where the licence asks for it.
 - [ ] On a phone the buttons of the banner stay at the bottom of the screen once the banner is scrolled away.
 - [ ] The page shows no price, payment number, number of students, result or opinion that the owner has not given.
+
+### REQ-LND-070: Own cover pictures on the website
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25 ("course er tumbnail upload ta missing lagtece"); [docs/features/0015-course-cover-picture.md](../features/0015-course-cover-picture.md)
+
+**Acceptance criteria**
+- [ ] Course cards and the course page show the course's own picture when it has one, otherwise the photo of REQ-LND-017.
+- [ ] The Content-Security-Policy allows pictures only from the website itself and from our own bucket. The other security headers do not change.

@@ -105,6 +105,9 @@ enum AuditAction {
   PAYMENT_REJECTED
   PAYMENT_RECORDED
   PAYMENT_REFUNDED
+  // Course cover picture (REQ-API-071). Details hold the course ID only.
+  COURSE_COVER_CHANGED
+  COURSE_COVER_REMOVED
 }
 
 model User {
@@ -288,6 +291,8 @@ model Course {
   /// Reason of the last "unpublish" (REQ-ADM-091).
   unpublishReason  String?      @map("unpublish_reason")
   firstPublishedAt DateTime?    @map("first_published_at")
+  /// File name in the private storage. Null = no own cover (REQ-API-071).
+  coverKey         String?      @map("cover_key")
   /// Smallest currency unit. Null = price not set, 0 = free (REQ-API-040).
   priceMinor       Int?         @map("price_minor")
   createdAt        DateTime     @default(now()) @map("created_at")

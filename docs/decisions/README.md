@@ -9,3 +9,4 @@ Why big technical choices were made, so nobody (human or AI) silently reverses t
 | [0003](0003-hetzner-hosting.md) | Hosting on Hetzner behind Cloudflare | accepted |
 | [0004](0004-security-is-non-negotiable.md) | Security layers are non-negotiable | accepted |
 | [0005](0005-one-server-with-coolify.md) | Start on one server with Coolify | proposed |
+| [0006](0006-file-storage-and-malware-scan.md) | File storage and malware scan for uploads | accepted |

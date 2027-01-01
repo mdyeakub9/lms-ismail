@@ -12,7 +12,7 @@ import type {
 import { MINUTE } from "../../lib/rate-limit.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
-import { courseInstructorsSelect, instructorNames, instructorsSelect } from "../courses/index.js";
+import { courseInstructorsSelect, coverUrl, instructorNames, instructorsSelect } from "../courses/index.js";
 import { notFound } from "./enrollment.service.js";
 import { videoPicture } from "./lesson-picture.js";
 
@@ -47,6 +47,7 @@ export async function listCatalog(ctx: AuthContext, actor: AuthInfo, query: Cata
       select: {
         id: true,
         title: true,
+        coverKey: true,
         summary: true,
         subjects: courseInstructorsSelect,
         enrollments: { where: activeOf(actor), select: { id: true } },
@@ -60,6 +61,7 @@ export async function listCatalog(ctx: AuthContext, actor: AuthInfo, query: Cata
   const items = rows.map((c) => ({
     id: c.id,
     title: c.title,
+    coverUrl: coverUrl(ctx, c.coverKey),
     summary: c.summary,
     instructorNames: instructorNames(c.subjects),
     lessonCount: c._count.lessons,
@@ -77,7 +79,7 @@ export async function listMyCourses(ctx: AuthContext, actor: AuthInfo, query: My
       select: {
         enrolledAt: true,
         course: {
-          select: { id: true, title: true, status: true, subjects: courseInstructorsSelect, _count: liveLessons },
+          select: { id: true, title: true, coverKey: true, status: true, subjects: courseInstructorsSelect, _count: liveLessons },
         },
       },
       orderBy: [{ enrolledAt: "desc" }, { id: "desc" }],
@@ -98,6 +100,7 @@ export async function listMyCourses(ctx: AuthContext, actor: AuthInfo, query: My
   const items = rows.map(({ enrolledAt, course }) => ({
     id: course.id,
     title: course.title,
+    coverUrl: coverUrl(ctx, course.coverKey),
     instructorNames: instructorNames(course.subjects),
     lessonCount: course._count.lessons,
     completedCount: doneByCourse.get(course.id) ?? 0,
@@ -113,6 +116,7 @@ export async function getCourse(ctx: AuthContext, actor: AuthInfo, courseId: str
     select: {
       id: true,
       title: true,
+      coverKey: true,
       summary: true,
       description: true,
       enrollments: { where: activeOf(actor), select: { id: true } },
@@ -162,6 +166,7 @@ export async function getCourse(ctx: AuthContext, actor: AuthInfo, courseId: str
   return {
     id: row.id,
     title: row.title,
+    coverUrl: coverUrl(ctx, row.coverKey),
     summary: row.summary,
     description: row.description,
     instructorNames: instructorNames(row.subjects),

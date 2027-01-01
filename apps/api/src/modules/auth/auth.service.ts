@@ -2,7 +2,9 @@ import type { Env } from "../../config/env.js";
 import { decrypt, encrypt, randomToken, sha256 } from "../../lib/crypto.js";
 import type { Db } from "../../lib/db.js";
 import { HttpError, badRequest, invalidCredentials, unauthorized } from "../../lib/errors.js";
+import type { FileStore } from "../../lib/file-store.js";
 import type { Mail, Mailer } from "../../lib/mailer.js";
+import type { MalwareScanner } from "../../lib/malware-scan.js";
 import { HOUR, MINUTE, type RateLimiter } from "../../lib/rate-limit.js";
 import type { Redis } from "../../lib/redis.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
@@ -21,6 +23,9 @@ export interface AuthContext {
   redis: Redis;
   limiter: RateLimiter;
   mailer: Mailer;
+  /** Missing when uploads are not set up (REQ-API-070). */
+  files?: FileStore | null;
+  scanner?: MalwareScanner | null;
   now: () => Date;
 }
 

@@ -581,3 +581,41 @@ All of these are `approved` together with REQ-ADM-040 to 044 and REQ-STU-040 to 
 - [ ] An audit entry (who, which payment or course, IP, device) for: payment sent, cancelled, confirmed, rejected, recorded, refunded, price changed (old and new price), payment method added or changed.
 - [ ] Logs and audit entries never contain a transaction ID or payment instructions.
 - [ ] Dashboard numbers: payments waiting; income of the current month and in total, in the site currency. Income is CONFIRMED payments, so a refund takes the amount out again. Months follow a time zone *(setting, default Asia/Dhaka)*.
+
+## Course cover picture (REQ-API-070 to 072)
+
+Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-cover-picture.md).
+
+### REQ-API-070: File storage and malware scan
+
+- **Status:** approved
+- **Source:** REQ-GLB-003, REQ-GLB-SEC-007
+
+**Acceptance criteria**
+- [ ] Files are stored in one private bucket of an S3 storage (Hetzner Object Storage in production). Anyone without a signed link is refused by the storage.
+- [ ] Every file is scanned by ClamAV before it is opened or stored. A file with malware is refused.
+- [ ] When the scanner or the storage does not answer in time, the upload is refused with "not available now" and nothing changes.
+- [ ] Links to files work for 30 minutes at most. Links, keys and file names are never logged.
+- [ ] Without the storage and scanner settings the API starts, and every upload is refused with "not available now". With only some of them set it does not start.
+
+### REQ-API-071: Upload and remove the cover of a course
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25 ("course er tumbnail upload ta missing lagtece")
+
+**Acceptance criteria**
+- [ ] Only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN, for a course that is not deleted. This is checked before the file is read. Each endpoint has a "not allowed" test.
+- [ ] JPEG, PNG or WebP, recognised by the content and not by the name or the stated type. At most 5 MB, at least 640 x 360 and at most 40 million pixels. Anything else is refused.
+- [ ] The API stores a new WebP picture of 1280 x 720, cut to fit from the middle, under a random name. The received file is never stored, and nothing of its extra data (place, camera, author) is kept.
+- [ ] A new cover replaces the old one, and the old file is deleted. The cover can also be removed.
+- [ ] At most 30 uploads per admin per hour *(setting)*, on top of the write limit of REQ-API-016.
+- [ ] Uploading and removing are in the audit log with IDs only.
+
+### REQ-API-072: Cover in course answers
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25 ("course er tumbnail upload ta missing lagtece")
+
+**Acceptance criteria**
+- [ ] Every answer that lists or shows a course to an admin, an instructor, a student or a visitor holds a signed link to the cover, or nothing when the course has none. The rules for who gets the answer stay the same.
+- [ ] The link holds a random file name only, no title and no ID.

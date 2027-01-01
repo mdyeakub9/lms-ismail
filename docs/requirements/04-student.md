@@ -193,3 +193,17 @@ All of these are `approved` together. Details and choices: [docs/features/0005-e
 **Acceptance criteria**
 - [ ] List of the student's own payments, newest first: course, amount, method, transaction ID, date, status, and the reason when rejected or refunded.
 - [ ] A waiting payment can be cancelled after a confirmation. A rejected or cancelled one has a "Pay again" link.
+
+## Course cover picture (REQ-STU-070)
+
+Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-cover-picture.md).
+
+### REQ-STU-070: Own cover pictures in the Student portal
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25 ("course er tumbnail upload ta missing lagtece")
+
+**Acceptance criteria**
+- [ ] "My courses", the catalog and the course page show the course's own picture when it has one, otherwise the photo of REQ-STU-016.
+- [ ] Photographers are named only for the portal's own photos. When a picture cannot be loaded, a plain cover is shown.
+- [ ] The Content-Security-Policy allows pictures only from the portal itself and from our own bucket (REQ-GLB-SEC-002).

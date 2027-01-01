@@ -79,6 +79,8 @@ export interface PublicNotice {
 export interface PublicCourseListItem {
   id: string;
   title: string;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   summary: string;
   /** Names of the instructors of all subjects, each once. */
   instructorNames: string[];

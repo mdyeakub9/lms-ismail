@@ -91,6 +91,12 @@ services:
       STUDENT_PORTAL_URL: https://app.${LMS_DOMAIN:-qawmiandakhil.com}
       SMTP_URL: ${SMTP_URL:?}
       MAIL_FROM: ${MAIL_FROM:-no-reply@qawmiandakhil.com}
+      # Uploads (REQ-API-070): fill in all five or none. Without them every upload is refused.
+      STORAGE_BUCKET_URL: ${STORAGE_BUCKET_URL:-}
+      STORAGE_REGION: ${STORAGE_REGION:-}
+      STORAGE_KEY_ID: ${STORAGE_KEY_ID:-}
+      STORAGE_SECRET: ${STORAGE_SECRET:-}
+      CLAMAV_HOST: ${CLAMAV_HOST:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }

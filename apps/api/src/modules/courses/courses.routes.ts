@@ -1,7 +1,8 @@
-import { Router, type Request, type Response } from "express";
+import express, { Router, type Request, type Response } from "express";
 import {
   AddInstructorRequestSchema,
   AdminCourseListQuerySchema,
+  COVER_LIMITS,
   CourseIdParamsSchema,
   CreateCourseRequestSchema,
   CreateLessonRequestSchema,
@@ -34,6 +35,7 @@ import {
 } from "@lms/shared";
 import type { z } from "zod";
 import { handler, route } from "../../lib/access.js";
+import { badRequest } from "../../lib/errors.js";
 import { requestMeta } from "../../lib/request-meta.js";
 import { validate } from "../../lib/validate.js";
 import { authOf, type AuthContext, type RequireRoles } from "../auth/index.js";
@@ -148,6 +150,30 @@ export function createAdminCoursesRouter(ctx: AuthContext, requireRoles: Require
     const { actor, meta } = ctxOf(req);
     await admin.deleteCourse(ctx, actor, params<CourseParams>(res).courseId, meta);
     res.status(204).end();
+  }));
+
+  // The body is the picture itself. It is read only after access, limit and course are checked (REQ-API-071).
+  route(
+    router,
+    "put",
+    "/courses/:courseId/cover",
+    staff,
+    validate({ params: CourseIdParamsSchema }),
+    handler(async (req, res, next) => {
+      await admin.checkCoverUpload(ctx, authOf(req), params<CourseParams>(res).courseId);
+      next();
+    }),
+    express.raw({ type: [...COVER_LIMITS.types], limit: COVER_LIMITS.maxBytes }),
+    handler(async (req, res) => {
+      if (!Buffer.isBuffer(req.body)) throw badRequest();
+      const { actor, meta } = ctxOf(req);
+      res.status(200).json(await admin.setCover(ctx, actor, params<CourseParams>(res).courseId, req.body, meta));
+    }),
+  );
+
+  route(router, "delete", "/courses/:courseId/cover", staff, validate({ params: CourseIdParamsSchema }), handler(async (req, res) => {
+    const { actor, meta } = ctxOf(req);
+    res.status(200).json(await admin.removeCover(ctx, actor, params<CourseParams>(res).courseId, meta));
   }));
 
   route(router, "post", "/courses/:courseId/publish", staff, validate({ params: CourseIdParamsSchema }), handler(async (req, res) => {

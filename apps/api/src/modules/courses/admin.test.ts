@@ -65,6 +65,7 @@ describe("courses (REQ-ADM-021, 090)", () => {
     expect(list.body.items[1]).toEqual({
       id: c.id,
       title: `First ${tag}`,
+      coverUrl: null,
       status: "DRAFT",
       subjectCount: 2,
       instructorCount: 2,
