@@ -13,8 +13,8 @@ import type { Prisma, User } from "../../generated/prisma/client.js";
 import { writeAudit, type AuditEntry } from "../audit/index.js";
 import * as mails from "./emails.js";
 import { burnPasswordCheck, hashPassword, isPasswordAllowed, verifyPassword } from "./password.js";
-import { portalForRole, portalUrl, roleAllowedInPortal, twoFactorRequired } from "./portals.js";
-import { ACCESS_TOKEN_SECONDS, TICKET_SECONDS, signAccessToken, signTicket, verifyTicket, type TicketPurpose } from "./tokens.js";
+import { portalForRole, portalUrl, roleAllowedInPortal } from "./portals.js";
+import { ACCESS_TOKEN_SECONDS, TICKET_SECONDS, signAccessToken, signTicket, verifyTicket } from "./tokens.js";
 import { generateTotpSecret, otpauthUri, verifyTotp } from "./totp.js";
 
 export interface AuthContext {
@@ -39,7 +39,7 @@ export interface IssuedSession {
 
 export type LoginResult =
   | { kind: "session"; session: IssuedSession }
-  | { kind: "ticket"; purpose: TicketPurpose; ticket: string };
+  | { kind: "ticket"; ticket: string };
 
 const RECOVERY_CODE_COUNT = 10;
 const IP_LIMIT_TOKEN_USE = { name: "token-use:ip", max: 30, windowMs: HOUR };
@@ -146,15 +146,15 @@ async function issueSession(ctx: AuthContext, user: User, portal: Portal, meta: 
   return { accessToken, refreshToken, sessionId: session.id, portal };
 }
 
-async function newTicket(ctx: AuthContext, user: User, portal: Portal, purpose: TicketPurpose): Promise<LoginResult> {
-  const { ticket } = await signTicket(ctx.env.JWT_KEYS, { userId: user.id, portal, purpose }, ctx.now());
-  return { kind: "ticket", purpose, ticket };
+async function newTicket(ctx: AuthContext, user: User, portal: Portal): Promise<LoginResult> {
+  const { ticket } = await signTicket(ctx.env.JWT_KEYS, { userId: user.id, portal }, ctx.now());
+  return { kind: "ticket", ticket };
 }
 
 /** Checks a 2FA ticket and counts one try against it and its user (REQ-API-012). */
-async function useTicket(ctx: AuthContext, ticket: string, purpose: TicketPurpose) {
+async function useTicket(ctx: AuthContext, ticket: string) {
   const claims = await verifyTicket(ctx.env.JWT_KEYS, ticket, ctx.now());
-  if (!claims || claims.purpose !== purpose) throw unauthorized();
+  if (!claims) throw unauthorized();
   if (await ctx.redis.exists(`ticket-used:${claims.ticketId}`)) throw unauthorized();
   await ctx.limiter.hit({ name: "2fa:ticket", max: ctx.env.TWO_FACTOR_TRIES_PER_TICKET, windowMs: TICKET_SECONDS * 1000 }, claims.ticketId);
   await ctx.limiter.hit({ name: "2fa:user", max: ctx.env.TWO_FACTOR_TRIES_PER_15MIN, windowMs: 15 * MINUTE }, claims.userId);
@@ -329,8 +329,7 @@ export async function login(
   if (!user.emailVerifiedAt) throw await fail("email_not_verified", user.id);
   if (!roleAllowedInPortal(user.role, input.portal)) throw await fail("wrong_portal", user.id);
 
-  if (user.totpEnabledAt) return newTicket(ctx, user, input.portal, "two_factor");
-  if (twoFactorRequired(user.role)) return newTicket(ctx, user, input.portal, "two_factor_setup");
+  if (user.totpEnabledAt) return newTicket(ctx, user, input.portal);
 
   const session = await issueSession(ctx, user, input.portal, meta);
   await audit(ctx, { action: "LOGIN_SUCCESS", actorId: user.id, meta, details: { portal: input.portal } });
@@ -343,7 +342,7 @@ export async function loginTwoFactor(
   input: { ticket: string; code?: string; recoveryCode?: string },
   meta: RequestMeta,
 ): Promise<IssuedSession> {
-  const { claims, user } = await useTicket(ctx, input.ticket, "two_factor");
+  const { claims, user } = await useTicket(ctx, input.ticket);
   if (!user.totpSecretEnc) throw unauthorized();
 
   let ok = false;
@@ -366,26 +365,6 @@ export async function loginTwoFactor(
   const session = await issueSession(ctx, user, claims.portal, meta);
   await audit(ctx, { action: "LOGIN_SUCCESS", actorId: user.id, meta, details: { portal: claims.portal } });
   return session;
-}
-
-/** Staff without 2FA: after the password step they can only set up 2FA (REQ-API-012). */
-export async function loginTwoFactorSetup(ctx: AuthContext, ticket: string) {
-  const { user } = await useTicket(ctx, ticket, "two_factor_setup");
-  if (user.totpEnabledAt) throw new HttpError(409, "conflict");
-  return startTwoFactorSetup(ctx, user);
-}
-
-export async function loginTwoFactorSetupConfirm(
-  ctx: AuthContext,
-  input: { ticket: string; code: string },
-  meta: RequestMeta,
-): Promise<{ session: IssuedSession; recoveryCodes: string[] }> {
-  const { claims, user } = await useTicket(ctx, input.ticket, "two_factor_setup");
-  const recoveryCodes = await confirmTwoFactorSetup(ctx, user, input.code, meta);
-  await finishTicket(ctx, claims.ticketId);
-  const session = await issueSession(ctx, user, claims.portal, meta);
-  await audit(ctx, { action: "LOGIN_SUCCESS", actorId: user.id, meta, details: { portal: claims.portal } });
-  return { session, recoveryCodes };
 }
 
 // ---------------------------------------------------------------- sessions (REQ-API-010)
@@ -578,7 +557,7 @@ export async function setPassword(
   await audit(ctx, { action: "PASSWORD_SET", actorId: user.id, meta });
 }
 
-// ---------------------------------------------------------------- 2FA for logged-in students (REQ-API-012)
+// ---------------------------------------------------------------- 2FA on and off for the own account (REQ-API-012)
 
 async function loadUser(ctx: AuthContext, userId: string): Promise<User> {
   const user = await ctx.db.user.findUnique({ where: { id: userId } });
@@ -605,8 +584,6 @@ export async function disableTwoFactor(
 ): Promise<void> {
   await ctx.limiter.hit({ name: "2fa:user", max: ctx.env.TWO_FACTOR_TRIES_PER_15MIN, windowMs: 15 * MINUTE }, userId);
   const user = await loadUser(ctx, userId);
-  // Staff can never switch 2FA off (also blocked by the route's role check).
-  if (twoFactorRequired(user.role)) throw new HttpError(403, "forbidden");
   if (!user.totpSecretEnc) throw new HttpError(409, "conflict");
   const passwordOk = await verifyPassword(user.passwordHash, input.password);
   const codeOk = passwordOk && (await checkTotp(ctx, user, user.totpSecretEnc, input.code));

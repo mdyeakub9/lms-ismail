@@ -12,37 +12,54 @@ const post = (path: string, body: object, token?: string) => {
 const passwordStep = (email: string, portal: string) => post("/auth/login", { email, password: PASSWORD, portal });
 
 describe("two-factor authentication (REQ-API-012)", () => {
-  it("staff must set up 2FA at first login before getting a session", async () => {
-    const { email, user } = await createUser(t, { role: "ADMIN" });
-    const step1 = await passwordStep(email, "admin");
-    expect(step1.status).toBe(200);
-    expect(step1.body.status).toBe("two_factor_setup_required");
-    expect(step1.body.accessToken).toBeUndefined();
-    const { ticket } = step1.body;
+  it.each([["SUPER_ADMIN", "admin"], ["ADMIN", "admin"], ["INSTRUCTOR", "instructor"], ["STUDENT", "student"]] as const)(
+    "%s logs in without 2FA, and may switch it on and off",
+    async (role, portal) => {
+      const { email, user } = await createUser(t, { role });
+      const { accessToken } = await loginAs(t, email, portal);
+      const setup = await post("/auth/2fa/setup", {}, accessToken);
+      expect(setup.status).toBe(200);
+      expect(setup.body.otpauthUri).toMatch(/^otpauth:\/\/totp\//);
+      const secret: string = setup.body.secret;
 
-    // Not allowed: the ticket is not an access token.
-    expect((await request(t.app).get("/auth/me").set("Authorization", `Bearer ${ticket}`)).status).toBe(401);
+      // The secret is encrypted at rest, and 2FA is not on before a correct code.
+      const stored = await t.db.user.findUniqueOrThrow({ where: { id: user.id } });
+      expect(stored.totpPendingEnc).not.toContain(secret);
+      expect((await post("/auth/2fa/confirm", { code: "000000" }, accessToken)).status).toBe(401);
+      expect((await passwordStep(email, portal)).body.accessToken).toBeTruthy();
 
-    const setup = await post("/auth/login/2fa-setup", { ticket });
-    expect(setup.status).toBe(200);
-    expect(setup.body.otpauthUri).toMatch(/^otpauth:\/\/totp\//);
-    const secret: string = setup.body.secret;
+      const confirm = await post("/auth/2fa/confirm", { code: codeAt(t, secret) }, accessToken);
+      expect(confirm.status).toBe(200);
+      expect(confirm.body.recoveryCodes).toHaveLength(10);
+      const me = await request(t.app).get("/auth/me").set("Authorization", `Bearer ${accessToken}`);
+      expect(me.body.twoFactorEnabled).toBe(true);
 
-    // The secret is encrypted at rest.
-    const stored = await t.db.user.findUniqueOrThrow({ where: { id: user.id } });
-    expect(stored.totpPendingEnc).not.toContain(secret);
+      // The next login needs the code; the ticket is not an access token.
+      const step1 = await passwordStep(email, portal);
+      expect(step1.body.status).toBe("two_factor_required");
+      expect(step1.body.accessToken).toBeUndefined();
+      expect((await request(t.app).get("/auth/me").set("Authorization", `Bearer ${step1.body.ticket}`)).status).toBe(401);
 
-    expect((await post("/auth/login/2fa-setup/confirm", { ticket, code: "000000" })).status).toBe(401);
-    const done = await post("/auth/login/2fa-setup/confirm", { ticket, code: codeAt(t, secret) });
-    expect(done.status).toBe(200);
-    expect(done.body.accessToken).toBeTruthy();
-    expect(done.body.recoveryCodes).toHaveLength(10);
+      // Not allowed: switching off with a wrong password or a wrong code.
+      expect((await post("/auth/2fa/disable", { password: "Wrong-Password-1", code: codeAt(t, secret, 1) }, accessToken)).status).toBe(401);
+      expect((await post("/auth/2fa/disable", { password: PASSWORD, code: "000000" }, accessToken)).status).toBe(401);
+      expect((await passwordStep(email, portal)).body.status).toBe("two_factor_required");
 
-    // The ticket cannot be used again.
-    expect((await post("/auth/login/2fa-setup/confirm", { ticket, code: codeAt(t, secret, 1) })).status).toBe(401);
+      expect((await post("/auth/2fa/disable", { password: PASSWORD, code: codeAt(t, secret, 1) }, accessToken)).status).toBe(200);
+      expect((await passwordStep(email, portal)).body.accessToken).toBeTruthy();
+      const actions = (await t.db.auditLog.findMany({ where: { actorId: user.id } })).map((e) => e.action);
+      expect(actions).toEqual(expect.arrayContaining(["TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED"]));
+    },
+  );
 
-    const me = await request(t.app).get("/auth/me").set("Authorization", `Bearer ${done.body.accessToken}`);
-    expect(me.body.twoFactorEnabled).toBe(true);
+  it("not allowed: switching 2FA on or off without a login, or with a login ticket", async () => {
+    const { email } = await createUser(t, { role: "ADMIN", totp: true });
+    const { ticket } = (await passwordStep(email, "admin")).body;
+    for (const token of [undefined, ticket as string]) {
+      expect((await post("/auth/2fa/setup", {}, token)).status).toBe(401);
+      expect((await post("/auth/2fa/confirm", { code: "000000" }, token)).status).toBe(401);
+      expect((await post("/auth/2fa/disable", { password: PASSWORD, code: "000000" }, token)).status).toBe(401);
+    }
   });
 
   it("login with 2FA is two steps, and a code can never be used twice", async () => {
@@ -61,9 +78,9 @@ describe("two-factor authentication (REQ-API-012)", () => {
 
   it("recovery codes work once each", async () => {
     const { email } = await createUser(t, { role: "ADMIN" });
-    const step1 = await passwordStep(email, "admin");
-    const { secret } = (await post("/auth/login/2fa-setup", { ticket: step1.body.ticket })).body;
-    const done = await post("/auth/login/2fa-setup/confirm", { ticket: step1.body.ticket, code: codeAt(t, secret) });
+    const { accessToken } = await loginAs(t, email, "admin");
+    const { secret } = (await post("/auth/2fa/setup", {}, accessToken)).body;
+    const done = await post("/auth/2fa/confirm", { code: codeAt(t, secret) }, accessToken);
     const recovery: string = done.body.recoveryCodes[0];
 
     const a = await passwordStep(email, "admin");
@@ -91,33 +108,5 @@ describe("two-factor authentication (REQ-API-012)", () => {
     const { accessToken } = await loginAs(t, email);
     t.clock.now = new Date(t.clock.now.getTime() + 16 * 60 * 1000);
     expect((await request(t.app).get("/auth/me").set("Authorization", `Bearer ${accessToken}`)).status).toBe(401);
-  });
-
-  it("students may switch 2FA on and off", async () => {
-    const { email } = await createUser(t);
-    const { accessToken } = await loginAs(t, email);
-    const setup = await post("/auth/2fa/setup", {}, accessToken);
-    expect(setup.status).toBe(200);
-    const confirm = await post("/auth/2fa/confirm", { code: codeAt(t, setup.body.secret) }, accessToken);
-    expect(confirm.status).toBe(200);
-    expect(confirm.body.recoveryCodes).toHaveLength(10);
-
-    // Next login needs the code.
-    expect((await passwordStep(email, "student")).body.status).toBe("two_factor_required");
-
-    // Switching off needs the password and a fresh code.
-    expect((await post("/auth/2fa/disable", { password: "Wrong-Password-1", code: codeAt(t, setup.body.secret, 1) }, accessToken)).status).toBe(401);
-    expect((await post("/auth/2fa/disable", { password: PASSWORD, code: codeAt(t, setup.body.secret, 1) }, accessToken)).status).toBe(200);
-    const login = await passwordStep(email, "student");
-    expect(login.body.accessToken).toBeTruthy();
-  });
-
-  it("not allowed: staff switching 2FA off or using the student 2FA routes", async () => {
-    const { email, totpSecret } = await createUser(t, { role: "ADMIN", totp: true });
-    const step1 = await passwordStep(email, "admin");
-    const done = await post("/auth/login/2fa", { ticket: step1.body.ticket, code: codeAt(t, totpSecret ?? "") });
-    const token: string = done.body.accessToken;
-    expect((await post("/auth/2fa/disable", { password: PASSWORD, code: codeAt(t, totpSecret ?? "", 1) }, token)).status).toBe(403);
-    expect((await post("/auth/2fa/setup", {}, token)).status).toBe(403);
   });
 });

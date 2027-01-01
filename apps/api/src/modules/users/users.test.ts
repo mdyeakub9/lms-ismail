@@ -115,7 +115,7 @@ describe("invitations (REQ-ADM-016, REQ-API-017)", () => {
     expect(await t.db.auditLog.count({ where: { action: "PASSWORD_SET", actorId: stored.id } })).toBe(1);
   });
 
-  it("instructor and admin invitations link to their own portals; staff still set up 2FA", async () => {
+  it("instructor and admin invitations link to their own portals; staff can log in without 2FA", async () => {
     const sup = await loggedIn(t, "SUPER_ADMIN");
     const instructor = uniqueEmail("teacher");
     const admin = uniqueEmail("admin");
@@ -126,8 +126,7 @@ describe("invitations (REQ-ADM-016, REQ-API-017)", () => {
 
     const token = tokenFromMail(t.mails, admin);
     expect((await request(t.app).post("/auth/password/set").send({ token, password: PASSWORD })).status).toBe(200);
-    const step1 = await login(admin, "admin");
-    expect(step1.body.status).toBe("two_factor_setup_required");
+    expect((await login(admin, "admin")).body.accessToken).toBeTruthy();
   });
 
   it("an email that already has an account is refused", async () => {

@@ -35,8 +35,3 @@ export function portalUrl(env: Env, portal: Portal): string {
   if (portal === "INSTRUCTOR") return env.INSTRUCTOR_PORTAL_URL;
   return env.STUDENT_PORTAL_URL;
 }
-
-/** Staff must use 2FA (REQ-API-012). */
-export function twoFactorRequired(role: Role): boolean {
-  return role !== "STUDENT";
-}

@@ -17,6 +17,7 @@
 - Admin portal: every form and question opens in a modal and every result is a toast: people, course review, prices, enrollments, payments, payment methods, CSV import, login and password pages (REQ-GLB-011).
 - Instructor portal: new course, course details, sections, lessons, video preview and change password open in a modal; every question is a modal and every result a toast (REQ-GLB-011).
 - Student portal: change password, two-step login on and off and every question open in a modal; results of payments, lessons, login and registration are toasts (REQ-GLB-011).
+- Two-step login is optional for everyone: admins and instructors log in with their password, and switch two-step login on or off on their account page. Who has it on keeps it on (REQ-GLB-SEC-004, REQ-API-012, 015, 017, REQ-ADM-012, REQ-INS-008).
 - Requirements: lesson pictures and a clear difference between completed and open lessons (REQ-API-027, REQ-STU-016).
 - API: an enrolled student gets the picture of a lesson's video from the API itself; the video ID and YouTube's address stay hidden (REQ-API-027).
 - Student portal: new course and lesson pages with a picture for every lesson, a clear difference between completed and open lessons, progress in percent, and the video in the whole window. Course covers are photos (REQ-STU-016).
