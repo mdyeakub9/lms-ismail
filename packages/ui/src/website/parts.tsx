@@ -1,7 +1,8 @@
-import { shortNames, type PublicCourseListItem, type PublicNotice, type WebsiteContent } from "@lms/shared";
+import { MENU_PAGES, shortNames, type MenuPage, type PublicCourseListItem, type PublicNotice, type TeamPhoto, type WebsiteContent } from "@lms/shared";
 import type { ComponentType, ReactNode } from "react";
 import { Icon, Mark } from "./art.tsx";
 import { coversFor } from "./covers.tsx";
+import { PhoneMenu } from "./PhoneMenu.tsx";
 import { formatDay, websiteLabels as t } from "./labels.ts";
 
 // The parts of the public website that the Admin portal also shows in the
@@ -23,22 +24,33 @@ export type WebsiteFrame = {
 
 export const hasContact = (c: WebsiteContent) => Boolean(c.contactEmail || c.contactPhone || c.contactAddress);
 
-/** Links that are switched on and lead to a page with something to show. */
-function pages({ menu, ...content }: WebsiteContent): [string, string][] {
-  const all: [boolean, string, string][] = [
-    [menu.courses, "/courses", t.courses],
-    [menu.notices, "/notices", t.notices],
-    [menu.about && content.about !== "", "/about", t.about],
-    [menu.contact && hasContact({ menu, ...content }), "/contact", t.contact],
-  ];
-  return all.filter(([shown]) => shown).map(([, href, label]) => [href, label]);
+/** Pages with nothing to show do not exist for visitors (REQ-LND-016, 020). */
+export function hasPage(content: WebsiteContent, page: MenuPage): boolean {
+  switch (page) {
+    case "services":
+      return content.sections.some((section) => section.type === "services" && !section.hidden && section.items.length > 0);
+    case "team":
+      return content.team.members.length > 0;
+    case "about":
+      return content.about !== "";
+    case "contact":
+      return hasContact(content);
+    case "courses":
+    case "notices":
+      return true;
+  }
 }
 
+/** Home, and the links that are switched on and lead to a page with something to show. */
+const pages = (content: WebsiteContent): [string, string][] => [
+  ["/", t.home],
+  ...MENU_PAGES.filter((page) => content.menu[page] && hasPage(content, page)).map((page): [string, string] => [`/${page}`, t[page]]),
+];
+
 function PageLinks({ content, Link, label }: { content: WebsiteContent; Link: WebsiteLink; label: string }) {
-  const links = pages(content);
   return (
     <nav aria-label={label}>
-      {links.length > 0 ? <ul>{links.map(([href, text]) => <li key={href}><Link href={href}>{text}</Link></li>)}</ul> : null}
+      <ul>{pages(content).map(([href, text]) => <li key={href}><Link href={href}>{text}</Link></li>)}</ul>
     </nav>
   );
 }
@@ -50,9 +62,13 @@ export function Header({ content, Link, loginUrl, registerUrl }: Omit<WebsiteFra
         <Link href="/" className="brand"><Mark /><span>{content.siteName}</span></Link>
         <PageLinks content={content} Link={Link} label={t.mainNav} />
         <div className="account">
-          <a className="btn btn-quiet" href={loginUrl}>{t.login}</a>
+          <a className="btn btn-quiet wide-only" href={loginUrl}>{t.login}</a>
           <a className="btn btn-primary" href={registerUrl}>{t.register}</a>
         </div>
+        <PhoneMenu>
+          <PageLinks content={content} Link={Link} label={t.mainNav} />
+          <a className="btn" href={loginUrl}>{t.login}</a>
+        </PhoneMenu>
       </div>
     </header>
   );
@@ -106,6 +122,41 @@ export function NoticeList({ notices, Link }: { notices: PublicNotice[]; Link: W
         </li>
       ))}
     </ul>
+  );
+}
+
+const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((word) => [...word].at(0) ?? "").join("").toUpperCase();
+
+/** The photo of a member, or the first letters of the name. The name stands next to it, so it has no text of its own. */
+export function TeamFace({ member, photos }: { member: { name: string; photo: string }; photos: readonly TeamPhoto[] }) {
+  const photo = photos.find(({ id }) => id === member.photo);
+  return <span className="initials" aria-hidden="true">{photo ? <img src={photo.url} alt="" /> : initials(member.name)}</span>;
+}
+
+/** The team page (REQ-LND-020). `emptyText` is for the preview only. */
+export function Team({ content, photos, emptyText }: { content: WebsiteContent; photos: readonly TeamPhoto[]; emptyText?: string }) {
+  const { text, members } = content.team;
+  return (
+    <div className="wrap page" data-part="team">
+      <div className="page-head">
+        <h1>{t.teamTitle}</h1>
+        {text ? <p className="lead plain">{text}</p> : null}
+      </div>
+      {members.length > 0 ? (
+        <ul className="team">
+          {members.map((member, i) => (
+            <li key={i} className="card">
+              <TeamFace member={member} photos={photos} />
+              <div>
+                <h2>{member.name}</h2>
+                {member.role ? <p className="role">{member.role}</p> : null}
+              </div>
+              {member.text ? <p className="muted">{member.text}</p> : null}
+            </li>
+          ))}
+        </ul>
+      ) : emptyText ? <p className="empty">{emptyText}</p> : null}
+    </div>
   );
 }
 

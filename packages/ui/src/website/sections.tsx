@@ -26,7 +26,7 @@ function SectionButton({ button, frame, className }: { button: ButtonData; frame
     return <a className={className} href={button.target === "login" ? frame.loginUrl : frame.registerUrl}>{button.label}</a>;
   }
   const { Link } = frame;
-  return <Link className={className} href={button.target === "services" ? "/#services" : `/${button.target}`}>{button.label}</Link>;
+  return <Link className={className} href={`/${button.target}`}>{button.label}</Link>;
 }
 
 const patternClass = (section: WebsiteSection) => (section.pattern === "none" ? "" : ` pattern pattern-${section.pattern}`);
@@ -245,19 +245,18 @@ function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: Secti
   }
 }
 
-function Block({ section, props }: { section: Exclude<WebsiteSection, { type: "banner" }>; props: SectionsProps }) {
+function Block({ section, props, heading: Heading = "h2" }: { section: Exclude<WebsiteSection, { type: "banner" }>; props: SectionsProps; heading?: "h1" | "h2" }) {
   const inside = body(section, props) ?? (props.emptyText ? <p className="empty">{props.emptyText(section)}</p> : null);
   if (!inside) return null;
   const { Link } = props;
   return (
     <section
-      id={section.type === "services" ? "services" : undefined}
       className={`block bg-${section.background} is-${section.type}${section.type === "cta" && section.photo !== "none" ? " has-photo" : ""}${patternClass(section)}`}
       data-part={section.id}
     >
       <div className="wrap">
         <div className="block-head">
-          <h2>{section.title}</h2>
+          <Heading>{section.title}</Heading>
           {intro(section) ? <p className="lead">{intro(section)}</p> : null}
           {section.type === "courses" ? <Link href="/courses" className="more">{t.allCourses}</Link> : null}
           {section.type === "notices" ? <Link href="/notices" className="more">{t.allNotices}</Link> : null}
@@ -283,6 +282,21 @@ export function HomeSections(props: SectionsProps) {
         ),
       )}
       {banner ? <QuickButtons section={banner} frame={props} /> : null}
+    </>
+  );
+}
+
+const WITH_SERVICES: readonly WebsiteSection["type"][] = ["subjects", "steps", "faq", "cta"];
+
+/** The services page: the services of the home page, then its sections that help to choose (REQ-LND-020). */
+export function ServicesSections(props: SectionsProps) {
+  const shown = props.content.sections.filter((section) => !section.hidden);
+  return (
+    <>
+      {shown.map((section) => (section.type === "services" ? <Block key={section.id} section={section} props={props} heading="h1" /> : null))}
+      {shown.map((section) =>
+        section.type !== "banner" && WITH_SERVICES.includes(section.type) ? <Block key={section.id} section={section} props={props} /> : null,
+      )}
     </>
   );
 }

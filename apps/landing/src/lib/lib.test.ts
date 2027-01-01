@@ -1,3 +1,5 @@
+import { DEFAULT_WEBSITE_CONTENT, MENU_PAGES } from "@lms/shared";
+import { hasPage } from "@lms/ui/website";
 import { describe, expect, it } from "vitest";
 import { contentSecurityPolicy } from "./csp";
 import { memo } from "./memo";
@@ -19,12 +21,12 @@ describe("Content-Security-Policy (REQ-LND-015)", () => {
     expect(csp.match(/https:/g)).toHaveLength(1);
   });
 
-  it("adds only our own bucket for pictures, and nothing else changes (REQ-LND-070)", () => {
+  it("adds only our own uploaded pictures for pictures, and nothing else changes (REQ-LND-070)", () => {
     const without = contentSecurityPolicy("abc", false);
-    for (const bucket of ["https://files.example.com/lms", "https://files.example.com/lms/"]) {
-      const csp = contentSecurityPolicy("abc", false, bucket);
-      expect(csp).toContain("; img-src 'self' data: https://files.example.com/lms/;");
-      expect(csp.replace(" https://files.example.com/lms/", "")).toBe(without);
+    for (const pictures of ["https://api.example.com/files", "https://api.example.com/files/"]) {
+      const csp = contentSecurityPolicy("abc", false, pictures);
+      expect(csp).toContain("; img-src 'self' data: https://api.example.com/files/;");
+      expect(csp.replace(" https://api.example.com/files/", "")).toBe(without);
     }
     expect(contentSecurityPolicy("abc", false, "")).toBe(without);
   });
@@ -86,5 +88,20 @@ describe("address bar input", () => {
     expect(listHref("/courses", 1)).toBe("/courses");
     expect(listHref("/courses", 2, "a&b")).toBe("/courses?q=a%26b&page=2");
     expect(excerpt("one\ntwo three", 9)).toBe("one two…");
+  });
+});
+
+describe("pages of the website (REQ-LND-020)", () => {
+  const pagesOf = (content: typeof DEFAULT_WEBSITE_CONTENT) => MENU_PAGES.filter((page) => hasPage(content, page));
+
+  it("has no page for what is not filled in or hidden", () => {
+    expect(pagesOf(DEFAULT_WEBSITE_CONTENT)).toEqual(["services", "courses", "notices"]);
+    const sections = DEFAULT_WEBSITE_CONTENT.sections.map((section) => ({ ...section, hidden: true }));
+    expect(pagesOf({ ...DEFAULT_WEBSITE_CONTENT, sections })).toEqual(["courses", "notices"]);
+  });
+
+  it("has the team page with the first member, and the contact page with the first detail", () => {
+    const team = { text: "", members: [{ name: "Karim", role: "", text: "", photo: "" }] };
+    expect(pagesOf({ ...DEFAULT_WEBSITE_CONTENT, team, contactPhone: "01711000000" })).toEqual(["services", "team", "courses", "notices", "contact"]);
   });
 });

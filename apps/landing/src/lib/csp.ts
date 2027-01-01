@@ -1,7 +1,7 @@
 // REQ-LND-015: scripts run only with this page view's nonce.
-// `filesUrl` is the address of our file storage bucket; empty until uploads are set up.
+// `filesUrl` is the address of our uploaded pictures on the API; empty without uploads.
 export function contentSecurityPolicy(nonce: string, dev: boolean, filesUrl?: string): string {
-  // With its path: other buckets of the same storage stay blocked (REQ-LND-070).
+  // With its path: nothing else of the API can be loaded as a picture (REQ-LND-070).
   const files = filesUrl ? ` ${new URL(filesUrl.endsWith("/") ? filesUrl : `${filesUrl}/`).href}` : "";
   return [
     "default-src 'self'",

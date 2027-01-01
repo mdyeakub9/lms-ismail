@@ -13,6 +13,7 @@ import type { Redis } from "./lib/redis.js";
 import { createAuthRouter, createRequireRoles, type AuthContext } from "./modules/auth/index.js";
 import { createAdminCoursesRouter, createInstructorCoursesRouter, createPublicCoursesRouter } from "./modules/courses/index.js";
 import { createAdminEnrollmentsRouter, createStudentCoursesRouter } from "./modules/enrollments/index.js";
+import { createFilesRouter } from "./modules/files/index.js";
 import { healthRouter } from "./modules/health/index.js";
 import { createAdminPaymentsRouter, createStudentPaymentsRouter } from "./modules/payments/index.js";
 import { createAdminRegistrationsRouter } from "./modules/registrations/index.js";
@@ -54,7 +55,10 @@ export function createApp(deps: AppDeps): Express {
     }),
   );
 
-  // REQ-GLB-SEC-003: Redis-backed rate limit on every route, shared by all API servers.
+  // Pictures have a limit of their own, because one page can show many of them (REQ-API-070).
+  app.use("/files", limiter.byIp({ name: "files:ip", max: env.PICTURES_PER_MINUTE, windowMs: MINUTE }), createFilesRouter(ctx));
+
+  // REQ-GLB-SEC-003: Redis-backed rate limit on every other route, shared by all API servers.
   app.use(limiter.byIp({ name: "global:ip", max: env.RATE_LIMIT_PER_MINUTE, windowMs: MINUTE }));
 
   // REQ-GLB-SEC-006: small body limit; every route validates its own input.

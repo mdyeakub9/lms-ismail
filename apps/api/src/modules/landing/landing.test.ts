@@ -18,11 +18,14 @@ beforeEach(async () => {
   await t.db.notice.deleteMany();
 });
 
+const MEMBER = { name: "Karim", role: "Arabic", text: "", photo: "" };
+
 describe("access to landing page management (REQ-API-031)", () => {
   const routes = [
     ["get", "/admin/website"],
     ["put", "/admin/website/draft"],
     ["post", "/admin/website/publish"],
+    ["post", "/admin/website/team-photos"],
     ["get", "/admin/notices"],
     ["post", "/admin/notices"],
     ["get", `/admin/notices/${ZERO}`],
@@ -55,21 +58,21 @@ describe("website texts (REQ-ADM-030, REQ-API-031, 032)", () => {
   it("keeps a draft private until it is published", async () => {
     const api = await admin();
     expect((await api.get("/admin/website")).body).toMatchObject({ version: 0, published: null, unpublishedChanges: true });
-    expect((await visitor("/public/website")).body).toEqual({ content: null });
+    expect((await visitor("/public/website")).body).toEqual({ content: null, teamPhotos: [] });
 
     const saved = await api.put("/admin/website/draft", { version: 0, content: TEXT });
     expect(saved.status).toBe(200);
     expect(saved.body).toMatchObject({ version: 1, draft: TEXT, published: null, unpublishedChanges: true });
-    expect((await visitor("/public/website")).body).toEqual({ content: null });
+    expect((await visitor("/public/website")).body).toEqual({ content: null, teamPhotos: [] });
 
     const live = await api.post("/admin/website/publish", { version: 1 });
     expect(live.status).toBe(200);
     expect(live.body).toMatchObject({ published: TEXT, unpublishedChanges: false });
-    expect((await visitor("/public/website")).body).toEqual({ content: TEXT });
+    expect((await visitor("/public/website")).body).toEqual({ content: TEXT, teamPhotos: [] });
 
     const next = await api.put("/admin/website/draft", { version: live.body.version, content: { ...TEXT, seoTitle: "Secret plan" } });
     expect(next.body.unpublishedChanges).toBe(true);
-    expect((await visitor("/public/website")).body).toEqual({ content: TEXT });
+    expect((await visitor("/public/website")).body).toEqual({ content: TEXT, teamPhotos: [] });
   });
 
   it("refuses to overwrite another admin's change", async () => {
@@ -93,6 +96,9 @@ describe("website texts (REQ-ADM-030, REQ-API-031, 032)", () => {
       { ...TEXT, contactEmail: "nope" },
       { ...TEXT, contactPhone: "javascript:alert(1)" },
       { ...TEXT, html: "<b>" },
+      { ...TEXT, team: { text: "", members: [{ ...MEMBER, name: " " }] } },
+      { ...TEXT, team: { text: "", members: [{ ...MEMBER, photo: "https://example.com/a.png" }] } },
+      { ...TEXT, team: { text: "", members: Array(25).fill(MEMBER) } },
     ];
     for (const content of bad) expect((await api.put("/admin/website/draft", { version: 0, content })).status).toBe(400);
     expect((await api.put("/admin/website/draft", { content: TEXT })).status).toBe(400);
@@ -162,6 +168,19 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
     expect((await put([SERVICES])).status).toBe(200);
     expect((await api.post("/admin/website/publish", { version: 1 })).status).toBe(200);
     expect((await visitor("/public/website")).body.content.sections).toEqual([SERVICES]);
+  });
+
+  it("keeps texts stored before there was a team, and then stores one (REQ-API-037)", async () => {
+    const rest = Object.fromEntries(Object.entries(TEXT).filter(([field]) => field !== "team"));
+    const old = { ...rest, menu: { courses: true, notices: false, about: true, contact: true } };
+    await t.db.websiteContent.create({
+      data: { key: "landing", draft: old, published: old, version: 1, publishedVersion: 1, updatedAt: new Date(), publishedAt: new Date() },
+    });
+    const { content } = (await visitor("/public/website")).body;
+    expect(content).toEqual({ ...TEXT, menu: { ...old.menu, services: true, team: true }, team: { text: "", members: [] } });
+    const team = { text: "We teach.", members: [MEMBER] };
+    const saved = await (await admin()).put("/admin/website/draft", { version: 1, content: { ...content, team } });
+    expect(saved.body.draft.team).toEqual(team);
   });
 
   it("keeps texts stored before there were patterns and photos to choose (REQ-API-036)", async () => {

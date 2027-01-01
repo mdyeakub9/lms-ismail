@@ -46,6 +46,12 @@ export type PublicCourseListQuery = z.infer<typeof PublicCourseListQuerySchema>;
 
 // ---------------------------------------------------------------- responses
 
+/** A photo of a team member, with a signed link that works for 30 minutes at most (REQ-API-037). */
+export interface TeamPhoto {
+  id: string;
+  url: string;
+}
+
 export interface AdminWebsiteResponse {
   version: number;
   draft: WebsiteContent;
@@ -53,6 +59,8 @@ export interface AdminWebsiteResponse {
   unpublishedChanges: boolean;
   updatedAt: string | null;
   publishedAt: string | null;
+  /** Of the draft and the published team. */
+  teamPhotos: TeamPhoto[];
 }
 
 export interface AdminNotice {
@@ -67,6 +75,8 @@ export interface AdminNotice {
 /** `content` is null until the first publish. */
 export interface PublicWebsiteResponse {
   content: WebsiteContent | null;
+  /** Of the published team. */
+  teamPhotos: TeamPhoto[];
 }
 
 export interface PublicNotice {

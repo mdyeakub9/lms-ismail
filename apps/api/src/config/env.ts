@@ -49,8 +49,8 @@ function isTimeZone(value: string): boolean {
   }
 }
 
-/** File storage and malware scanner (REQ-API-070): all set, or none and uploads are refused. */
-const UPLOAD_KEYS = ["STORAGE_BUCKET_URL", "STORAGE_REGION", "STORAGE_KEY_ID", "STORAGE_SECRET", "CLAMAV_HOST"] as const;
+/** Picture storage (REQ-API-070): both set, or none. Without it, or without the scanner, uploads are refused. */
+const FILE_KEYS = ["FILES_DIR", "FILES_URL"] as const;
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -110,17 +110,18 @@ const EnvSchema = z.object({
   PAYMENTS_PER_HOUR: int(10),
   PAYMENT_MAX_METHODS: int(20),
   // Uploads (REQ-API-070, 071).
-  STORAGE_BUCKET_URL: z.url({ protocol: /^https?$/ }).optional(),
-  STORAGE_REGION: z.string().regex(/^[a-z0-9-]+$/).optional(),
-  STORAGE_KEY_ID: z.string().optional(),
-  STORAGE_SECRET: z.string().optional(),
+  /** Private folder for the pictures; in production on a volume that outlives a deployment. */
+  FILES_DIR: z.string().optional(),
+  /** Public address of this API followed by /files. */
+  FILES_URL: z.url({ protocol: /^https?$/ }).regex(/\/files\/?$/).optional(),
+  PICTURES_PER_MINUTE: int(600),
   CLAMAV_HOST: z.string().optional(),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   COVER_UPLOADS_PER_HOUR: int(30),
 }).superRefine((env, ctx) => {
-  const missing = UPLOAD_KEYS.filter((key) => env[key] === undefined);
-  if (missing.length === 0 || missing.length === UPLOAD_KEYS.length) return;
-  for (const key of missing) ctx.addIssue({ code: "custom", path: [key], message: "required for uploads" });
+  const missing = FILE_KEYS.filter((key) => env[key] === undefined);
+  if (missing.length === 0 || missing.length === FILE_KEYS.length) return;
+  for (const key of missing) ctx.addIssue({ code: "custom", path: [key], message: "required for pictures" });
 });
 
 export type Env = z.infer<typeof EnvSchema>;

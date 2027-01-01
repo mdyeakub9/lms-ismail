@@ -13,7 +13,7 @@ import { starterText as s } from "./starter.js";
 // Changes to the draft in the website builder (REQ-ADM-032). No screen code here.
 
 /** Parts of the website that are not a section of the home page. */
-export const SITE_PARTS = ["colours", "header", "footer", "info", "search"] as const;
+export const SITE_PARTS = ["colours", "header", "footer", "team", "info", "search"] as const;
 export type SitePart = (typeof SITE_PARTS)[number];
 
 export const isSitePart = (part: string): part is SitePart => (SITE_PARTS as readonly string[]).includes(part);
@@ -105,6 +105,7 @@ const SITE_FIELDS: Record<string, SitePart> = {
   siteName: "header",
   menu: "header",
   footerText: "footer",
+  team: "team",
   about: "info",
   contactEmail: "info",
   contactPhone: "info",

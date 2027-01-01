@@ -91,12 +91,13 @@ services:
       STUDENT_PORTAL_URL: https://app.${LMS_DOMAIN:-qawmiandakhil.com}
       SMTP_URL: ${SMTP_URL:?}
       MAIL_FROM: ${MAIL_FROM:-no-reply@qawmiandakhil.com}
-      # Uploads (REQ-API-070): fill in all five or none. Without them every upload is refused.
-      STORAGE_BUCKET_URL: ${STORAGE_BUCKET_URL:-}
-      STORAGE_REGION: ${STORAGE_REGION:-}
-      STORAGE_KEY_ID: ${STORAGE_KEY_ID:-}
-      STORAGE_SECRET: ${STORAGE_SECRET:-}
+      # Uploaded pictures (REQ-API-070), on a volume that outlives every deployment.
+      FILES_DIR: /data/files
+      FILES_URL: https://api.${LMS_DOMAIN:-qawmiandakhil.com}/files
+      # Without the malware scanner every upload is refused.
       CLAMAV_HOST: ${CLAMAV_HOST:-}
+    volumes:
+      - pictures:/data/files
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -109,8 +110,8 @@ services:
       API_URL: http://api:4000
       SITE_URL: https://${LMS_DOMAIN:-qawmiandakhil.com}
       STUDENT_PORTAL_URL: https://app.${LMS_DOMAIN:-qawmiandakhil.com}
-      # Only the address, so that pages may show course covers from there (REQ-LND-070).
-      STORAGE_BUCKET_URL: ${STORAGE_BUCKET_URL:-}
+      # Only the address, so that pages may show uploaded pictures from there (REQ-LND-070).
+      FILES_URL: https://api.${LMS_DOMAIN:-qawmiandakhil.com}/files
 
   admin:
     <<: *hardening
@@ -118,7 +119,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: admin
-      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "${STORAGE_BUCKET_URL:-}" }
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}/files" }
     mem_limit: 64m
 
   instructor:
@@ -127,7 +128,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: instructor
-      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "${STORAGE_BUCKET_URL:-}" }
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}/files" }
     mem_limit: 64m
 
   student:
@@ -136,9 +137,11 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: student
-      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "${STORAGE_BUCKET_URL:-}" }
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}/files" }
     mem_limit: 64m
 
 volumes:
   pgdata:
   redisdata:
+  # Uploaded pictures. Part of the backup, like pgdata (docs/deployment.md).
+  pictures:

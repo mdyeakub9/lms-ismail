@@ -113,6 +113,7 @@ enum AuditAction {
   // Course cover picture (REQ-API-071). Details hold the course ID only.
   COURSE_COVER_CHANGED
   COURSE_COVER_REMOVED
+  TEAM_PHOTO_UPLOADED
 }
 
 model User {
@@ -259,6 +260,15 @@ model WebsiteContent {
   publishedAt      DateTime? @map("published_at")
 
   @@map("website_content")
+}
+
+/// An uploaded photo of a team member, in the private storage as team/<id>.webp (REQ-API-037).
+/// The website's texts hold the ID. A row that they do not use any more is deleted with its file.
+model TeamPhoto {
+  id        String   @id @db.Uuid
+  createdAt DateTime @map("created_at")
+
+  @@map("team_photos")
 }
 
 /// A notice on the public website. Plain text only. Draft while `publishedAt` is null.

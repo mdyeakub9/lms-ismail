@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { VideoLinkSchema } from "./courses.ts";
+import { COVER_LIMITS, VideoLinkSchema } from "./courses.ts";
 import { multiLine, singleLine } from "./text.ts";
 
 // What the public website shows: settings plus the sections of the home page
@@ -31,22 +31,29 @@ export const WEBSITE_TEXT_LIMITS = {
   answer: 1000,
   subjects: 800,
   points: 600,
+  teamText: 600,
+  memberText: 400,
   /** All of it together, as JSON. */
   total: 30_000,
 } as const;
 const L = WEBSITE_TEXT_LIMITS;
 
 export const MAX_SECTIONS = 20;
+export const MAX_TEAM = 24;
+/** What an uploaded photo of a team member may be (REQ-API-037). */
+export const TEAM_PHOTO_LIMITS = { ...COVER_LIMITS, minWidth: 200, minHeight: 200 } as const;
 export const MAX_ITEMS = { features: 6, steps: 6, stats: 4, testimonials: 6, faq: 12, subjects: 4, tour: 4, videos: 9, services: 4 } as const;
 
 export const THEMES = ["green", "blue", "purple", "red", "teal"] as const;
 export const BACKGROUNDS = ["white", "light", "dark"] as const;
-/** "services" is the services section of the home page. */
-export const BUTTON_TARGETS = ["register", "login", "services", "courses", "notices", "about", "contact"] as const;
+export const BUTTON_TARGETS = ["register", "login", "services", "team", "courses", "notices", "about", "contact"] as const;
 export const FEATURE_ICONS = ["book", "video", "clock", "star", "shield", "chat", "users", "award"] as const;
 export const BANNER_LAYOUTS = ["arches", "photo", "centred"] as const;
 /** Geometric line drawings behind a section (REQ-LND-019). */
 export const PATTERNS = ["none", "stars", "rosettes", "petals", "arches"] as const;
+/** The pages the menu and the footer can link to, in their order (REQ-LND-020). Home is always there. */
+export const MENU_PAGES = ["services", "team", "courses", "notices", "about", "contact"] as const;
+export type MenuPage = (typeof MENU_PAGES)[number];
 /** The photos that come with the website. An admin picks one; no address can be typed in. */
 export const WEBSITE_PHOTOS = ["deoband", "quran", "pen", "books", "library", "courtyard", "tiles", "iwan", "gate"] as const;
 /** Small pictures of the Student portal, drawn by the website itself. */
@@ -182,10 +189,31 @@ export const WebsiteContentSchema = z
   .strictObject({
     theme: z.enum(THEMES),
     siteName: singleLine(1, L.siteName),
-    /** Page links in the menu and the footer. */
-    menu: z.strictObject({ courses: z.boolean(), notices: z.boolean(), about: z.boolean(), contact: z.boolean() }),
+    menu: z.strictObject({
+      services: z.boolean(),
+      team: z.boolean(),
+      courses: z.boolean(),
+      notices: z.boolean(),
+      about: z.boolean(),
+      contact: z.boolean(),
+    }),
     footerText: singleLine(0, L.footerText),
     about: multiLine(L.about),
+    /** The team page (REQ-LND-020). Public, so only what an admin typed in for it. */
+    team: z.strictObject({
+      text: multiLine(L.teamText),
+      members: z
+        .array(
+          z.strictObject({
+            name: singleLine(1, L.name),
+            role: singleLine(0, L.name),
+            text: singleLine(0, L.memberText),
+            /** The ID of an uploaded photo; empty without one. */
+            photo: z.union([z.literal(""), z.uuid()]),
+          }),
+        )
+        .max(MAX_TEAM),
+    }),
     contactEmail: z.union([z.literal(""), z.string().trim().max(254).pipe(z.email())]),
     /** Digits, spaces and + ( ) - only, so it is safe in a "tel:" link. */
     contactPhone: z.union([z.literal(""), z.string().trim().max(L.contactPhone).regex(/^\+?[0-9][0-9 ()-]{3,}$/)]),
@@ -207,10 +235,11 @@ export type WebsiteContent = z.infer<typeof WebsiteContentSchema>;
  */
 export const DEFAULT_WEBSITE_CONTENT: WebsiteContent = {
   theme: "green",
-  siteName: "LMS",
-  menu: { courses: true, notices: true, about: true, contact: true },
+  siteName: "QawmianDakhil",
+  menu: { services: true, team: true, courses: false, notices: false, about: false, contact: true },
   footerText: "Dakhil registration and online courses for Dakhil 2027 students.",
   about: "",
+  team: { text: "", members: [] },
   contactEmail: "",
   contactPhone: "",
   contactAddress: "",
@@ -228,8 +257,8 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContent = {
       subtitle: "We help you with your registration and teach every subject in video lessons. Take one of them, or both together.",
       layout: "arches",
       photos: ["tiles", "deoband", "quran"],
-      button: { label: "Create your account", target: "register" },
-      secondButton: { label: "See our services", target: "services" },
+      button: { label: "Buy our course", target: "courses" },
+      secondButton: { label: "Register for Dakhil with us", target: "services" },
     },
     {
       id: "services",

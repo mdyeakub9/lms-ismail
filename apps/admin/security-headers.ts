@@ -3,7 +3,7 @@
 
 export function securityHeaders(apiUrl: string, filesUrl: string | undefined, options: { csp: boolean } = { csp: true }): Record<string, string> {
   const apiOrigin = new URL(apiUrl).origin;
-  // Our own bucket with its path: other buckets of the same storage stay blocked (REQ-GLB-SEC-002).
+  // The uploaded pictures on the API, with the path: nothing else of the API can be loaded as a picture (REQ-GLB-SEC-002).
   const files = filesUrl ? ` ${new URL(filesUrl.endsWith("/") ? filesUrl : `${filesUrl}/`).href}` : "";
   const csp = [
     "default-src 'self'",

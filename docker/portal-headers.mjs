@@ -5,7 +5,7 @@
 const PORTALS = ["admin", "instructor", "student"];
 const app = process.argv[2];
 const apiUrl = process.env.VITE_API_URL;
-// Empty until the file storage is set up (REQ-API-070).
+// Empty without uploads (REQ-API-070).
 const filesUrl = process.env.VITE_FILES_URL;
 if (!PORTALS.includes(app)) throw new Error(`Portal must be one of: ${PORTALS.join(", ")}`);
 if (!apiUrl) throw new Error("VITE_API_URL is required");
