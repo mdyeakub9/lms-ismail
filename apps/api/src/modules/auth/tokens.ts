@@ -9,6 +9,7 @@ import type { Portal, Role } from "../../generated/prisma/enums.js";
 const ISSUER = "lms-api";
 const ACCESS_AUDIENCE = "lms-access";
 const TICKET_AUDIENCE = "lms-2fa-ticket";
+const TICKET_PURPOSE = "two_factor";
 export const ACCESS_TOKEN_SECONDS = 15 * 60;
 export const TICKET_SECONDS = 5 * 60;
 
@@ -19,12 +20,9 @@ export interface AccessClaims {
   portal: Portal;
 }
 
-export type TicketPurpose = "two_factor" | "two_factor_setup";
-
 export interface TicketClaims {
   userId: string;
   portal: Portal;
-  purpose: TicketPurpose;
   ticketId: string;
 }
 
@@ -95,7 +93,7 @@ export async function signTicket(
   const ticketId = randomToken(16);
   const ticket = await sign(keys, TICKET_AUDIENCE, claims.userId, TICKET_SECONDS, {
     portal: claims.portal,
-    purpose: claims.purpose,
+    purpose: TICKET_PURPOSE,
     jti: ticketId,
   }, now);
   return { ticket, ticketId };
@@ -105,6 +103,6 @@ export async function verifyTicket(keys: readonly Key[], token: string, now: Dat
   const payload = await verify(keys, TICKET_AUDIENCE, token, now);
   if (!payload || typeof payload.sub !== "string" || typeof payload.jti !== "string") return null;
   const { portal, purpose } = payload;
-  if (typeof portal !== "string" || (purpose !== "two_factor" && purpose !== "two_factor_setup")) return null;
-  return { userId: payload.sub, portal: portal as Portal, purpose, ticketId: payload.jti };
+  if (typeof portal !== "string" || purpose !== TICKET_PURPOSE) return null;
+  return { userId: payload.sub, portal: portal as Portal, ticketId: payload.jti };
 }

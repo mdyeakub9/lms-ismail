@@ -7,7 +7,7 @@ const HEADER = "Content-Security-Policy";
 // puts it on its own scripts.
 export function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
-  const csp = contentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
+  const csp = contentSecurityPolicy(nonce, process.env.NODE_ENV === "development", process.env.STORAGE_BUCKET_URL?.trim());
   const headers = new Headers(request.headers);
   headers.set(HEADER, csp);
   const response = NextResponse.next({ request: { headers } });

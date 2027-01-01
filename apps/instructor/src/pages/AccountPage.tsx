@@ -1,10 +1,11 @@
 import { Badge, Button, ConfirmButton, Field, FormModal, PageHeader, ProfileHeader, SettingsRow, SettingsSection, useToast } from "@lms/ui";
 import { useState } from "react";
+import { TwoFactorCard } from "../components/TwoFactorCard.js";
 import { ApiError } from "../lib/api.js";
 import { errorText, text } from "../lib/messages.js";
 import { useMe, useSession } from "../lib/session.js";
 
-// REQ-INS-008: change password and "log out on all devices".
+// REQ-INS-008: change password, optional two-step login and "log out on all devices".
 export function AccountPage() {
   const me = useMe();
   const { logout } = useSession();
@@ -24,7 +25,7 @@ export function AccountPage() {
       </SettingsSection>
       <SettingsSection title={text.account.securityTitle} help={text.account.securityHelp}>
         <SettingsRow icon="lock" title={text.account.password} action={<Button onClick={() => setChanging(true)}>{text.account.change}</Button>}>{text.account.changeHelp}</SettingsRow>
-        <SettingsRow icon="key" title={text.account.twoFactor} badge={<Badge tone={me.twoFactorEnabled ? "ok" : "warn"}>{me.twoFactorEnabled ? text.account.on : text.account.off}</Badge>}>{text.account.twoFactorHelp}</SettingsRow>
+        <TwoFactorCard />
       </SettingsSection>
       <SettingsSection title={text.account.devicesTitle} help={text.account.devicesNote}>
         <SettingsRow icon="logout" title={text.account.logoutTitle} action={<Button onClick={() => void logout()}>{text.nav.logout}</Button>}>{text.account.logoutHelp}</SettingsRow>

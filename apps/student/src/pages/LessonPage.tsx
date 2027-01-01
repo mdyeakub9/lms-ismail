@@ -1,16 +1,16 @@
-import type { LessonProgressResponse, StudentCourseDetail, StudentLesson } from "@lms/shared";
+import type { LessonProgressResponse, StudentCourseDetail, StudentLesson, StudentSubject } from "@lms/shared";
 import { Alert, Badge, Button, Icon, useToast } from "@lms/ui";
 import { useState, type ReactNode } from "react";
 import { Outline } from "../components/Outline.js";
 import { PlainText, Progress } from "../components/ui.js";
 import { VideoPlayer } from "../components/VideoPlayer.js";
-import { neighbours } from "../lib/course.js";
+import { neighbours, subjectOf, subjectPath } from "../lib/course.js";
 import { errorText, text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useMe, useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
 
-// REQ-STU-014, 015: one lesson with its video, notes and "mark as complete".
+// REQ-STU-014, 015, 090: one lesson with its video, notes and "mark as complete".
 export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   const { api } = useSession();
   const toast = useToast();
@@ -19,9 +19,11 @@ export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId:
   const lesson = useLoad(`lesson:${lessonId}`, () => api.get<StudentLesson>(`/student/courses/${courseId}/lessons/${lessonId}`));
   const [busy, setBusy] = useState(false);
 
+  const subject = course.data ? subjectOf(course.data, lessonId) : undefined;
+
   if (!lesson.data) {
     return (
-      <LearnFrame courseId={courseId} course={course.data}>
+      <LearnFrame courseId={courseId} course={course.data} subject={subject}>
         <div className="learn-main learn-message">{lesson.error ? <Alert>{lesson.error}</Alert> : <p className="muted">{text.common.loading}</p>}</div>
       </LearnFrame>
     );
@@ -42,8 +44,8 @@ export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId:
       .finally(() => setBusy(false));
   };
 
-  const { previous, next } = course.data ? neighbours(course.data, lessonId) : {};
-  const section = course.data?.sections.find((s) => s.lessons.some((l) => l.id === lessonId));
+  const { previous, next } = subject ? neighbours(subject, lessonId) : {};
+  const section = subject?.sections.find((s) => s.lessons.some((l) => l.id === lessonId));
   const links = (
     <span className="player-links">
       {previous ? <Link className="button" href={`/courses/${courseId}/lessons/${previous.id}`}><Icon name="back" size={18} />{text.lesson.previous}</Link> : null}
@@ -51,7 +53,7 @@ export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId:
     </span>
   );
   return (
-    <LearnFrame courseId={courseId} course={course.data}>
+    <LearnFrame courseId={courseId} course={course.data} subject={subject}>
       <div className="learn-main">
         <div className="learn-stage">
           {videoId ? (
@@ -66,7 +68,7 @@ export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId:
         <div className="learn-body">
           <header className="learn-title">
             <div>
-              {section ? <small>{section.title}</small> : null}
+              {subject && section ? <small>{subject.name} · {section.title}</small> : null}
               <h1>{title}</h1>
               {completed ? <Badge tone="ok">{text.lesson.completed}</Badge> : null}
             </div>
@@ -84,10 +86,10 @@ export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId:
           {next ? <Link className="button" href={`/courses/${courseId}/lessons/${next.id}`} aria-label={text.lesson.next}><Icon name="next" /></Link> : <span />}
         </nav>
       </div>
-      {course.data ? (
-        <aside className="learn-side" aria-label={text.course.content}>
-          <h2>{text.course.content}</h2>
-          <Outline course={course.data} current={lessonId} />
+      {course.data && subject ? (
+        <aside className="learn-side" aria-label={subject.name}>
+          <h2>{subject.name}</h2>
+          <Outline course={course.data} subject={subject} current={lessonId} />
         </aside>
       ) : null}
     </LearnFrame>
@@ -95,11 +97,25 @@ export function LessonPage({ courseId, lessonId }: { courseId: string; lessonId:
 }
 
 /** The whole window for learning: a slim bar with the way back and the progress, and no side menu. */
-function LearnFrame({ courseId, course, children }: { courseId: string; course: StudentCourseDetail | null; children: ReactNode }) {
+function LearnFrame({
+  courseId,
+  course,
+  subject,
+  children,
+}: {
+  courseId: string;
+  course: StudentCourseDetail | null;
+  subject: StudentSubject | undefined;
+  children: ReactNode;
+}) {
   return (
     <div className="learn">
       <div className="learn-bar">
-        <Link href={`/courses/${courseId}`}><Icon name="back" /><span>{text.lesson.back}</span></Link>
+        {subject ? (
+          <Link href={subjectPath(courseId, subject.id)}><Icon name="back" /><span>{text.lesson.backTo(subject.name)}</span></Link>
+        ) : (
+          <Link href={`/courses/${courseId}`}><Icon name="back" /><span>{text.lesson.back}</span></Link>
+        )}
         <strong>{course?.title}</strong>
         {course ? <Progress done={course.completedCount} all={course.lessonCount} /> : null}
       </div>

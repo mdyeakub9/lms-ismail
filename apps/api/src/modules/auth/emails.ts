@@ -58,3 +58,11 @@ export function invitationMail(to: string, name: string, link: string, hours: nu
     text: `Hello ${name},\n\nAn account was created for you. Open this link to choose your password:\n\n${link}\n\nThe link works once and expires in ${hours} hours. If you did not expect this email, ignore it.`,
   };
 }
+
+export function subjectsAddedMail(to: string, name: string, courseTitle: string, subjects: string[], link: string): Mail {
+  return {
+    to,
+    subject: `You can now add lessons to ${courseTitle}`,
+    text: `Hello ${name},\n\nYou were added as an instructor.\n\nCourse: ${courseTitle}\n${subjects.length === 1 ? "Subject" : "Subjects"}: ${subjects.join(", ")}\n\nLog in to add lessons and videos: ${link}`,
+  };
+}

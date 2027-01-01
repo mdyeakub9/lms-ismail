@@ -11,12 +11,19 @@
 .course-card-body small { color: var(--muted); font-size: 0.875rem; }
 
 /* Course builder (REQ-INS-010 to 012, 015) */
-.checks { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
-.checks li { display: flex; gap: 0.6rem; align-items: flex-start; }
-.checks svg { margin-top: 2px; }
-.check-done svg { color: var(--ok); }
-.check-open { font-weight: 600; }
-.check-open svg { color: var(--warn); }
+.subject > button { width: 100%; min-height: 80px; justify-content: flex-start; gap: 1rem; padding: 1rem 1.25rem; border: 0; border-radius: 0; text-align: left; font-weight: 400; }
+.subject > button:focus-visible { outline-offset: -3px; }
+.subject > button strong { display: block; font-size: 1.12rem; }
+.subject > button small { display: block; color: var(--muted); font-size: 0.9rem; }
+.subject > button > .icon-svg { color: var(--muted); }
+.subject > button[aria-expanded="true"] > .icon-svg { rotate: 90deg; }
+.builder { border-top: 1px solid var(--line); }
+.builder-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 1rem 1.25rem; }
+.builder-head p { flex: 1 1 260px; margin: 0; font-size: 0.95rem; }
+.builder > .alert { margin: 0 1.25rem 1rem; }
+.subject > .muted { padding: 0 1.25rem 1rem; margin: 0; }
+.subject > .alert { margin: 0 1.25rem 1.25rem; }
+.name-list { margin: 0; padding-left: 1.2rem; }
 .course-hero { display: grid; grid-template-columns: 250px minmax(0, 1fr) auto; gap: 0.75rem 2rem; align-items: center; margin: calc(10px - 2.25rem) calc(10px - var(--pad)) 0; padding: 1rem var(--pad) 2rem; border-radius: 12px; background: var(--band); color: #fff; }
 .hero-back { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; color: #bcd6cc; font-weight: 600; text-decoration: none; }
 .hero-back:hover { color: #fff; }
@@ -50,9 +57,6 @@
 .lesson-tile-empty { background: var(--warn-bg); color: var(--warn); }
 .section-foot { padding: 0.4rem 1rem 0.8rem; }
 .modal-body .video { margin-bottom: 1.1rem; }
-li.dragging { opacity: 0.5; }
-li.drop-target { outline: 2px dashed var(--brand); outline-offset: 2px; }
-.drag-handle { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.3rem; cursor: grab; color: var(--muted); user-select: none; touch-action: none; }
 
 @media (max-width: 900px) {
   .course-hero { grid-template-columns: 200px minmax(0, 1fr); padding-top: 0.75rem; }

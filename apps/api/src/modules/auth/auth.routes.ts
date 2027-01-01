@@ -11,8 +11,6 @@ import {
   ResendVerificationRequestSchema,
   ResetPasswordRequestSchema,
   SetPasswordRequestSchema,
-  TicketCodeRequestSchema,
-  TicketOnlyRequestSchema,
   VerifyEmailRequestSchema,
   type LoginRequest,
   type Portal as SharedPortal,
@@ -35,10 +33,10 @@ export function createAuthRouter(ctx: auth.AuthContext, requireRoles: RequireRol
   const router = Router();
   const anyRole = requireRoles(ALL_ROLES);
 
-  const sendSession = (res: Response, session: auth.IssuedSession, extra: Record<string, unknown> = {}) => {
+  const sendSession = (res: Response, session: auth.IssuedSession) => {
     setSessionCookies(res, ctx.env, session.portal, session.refreshToken);
     const body: SessionResponse = { status: "ok", accessToken: session.accessToken, expiresIn: auth.ACCESS_TOKEN_SECONDS };
-    res.status(200).json({ ...body, ...extra });
+    res.status(200).json(body);
   };
 
   // REQ-API-008
@@ -65,28 +63,17 @@ export function createAuthRouter(ctx: auth.AuthContext, requireRoles: RequireRol
     const result = await auth.login(ctx, { ...input, portal: toPortal(input.portal) }, requestMeta(req));
     if (result.kind === "session") return sendSession(res, result.session);
     const body: TicketResponse = {
-      status: result.purpose === "two_factor" ? "two_factor_required" : "two_factor_setup_required",
+      status: "two_factor_required",
       ticket: result.ticket,
       expiresIn: auth.TICKET_SECONDS,
     };
     res.status(200).json(body);
   }));
 
-  // REQ-API-012: second login step and first-time 2FA setup for staff.
+  // REQ-API-012: second login step for an account with 2FA on.
   route(router, "post", "/login/2fa", publicAccess, validate({ body: LoginTwoFactorRequestSchema }), handler(async (req, res) => {
     const input = res.locals.body as z.infer<typeof LoginTwoFactorRequestSchema>;
     sendSession(res, await auth.loginTwoFactor(ctx, input, requestMeta(req)));
-  }));
-
-  route(router, "post", "/login/2fa-setup", publicAccess, validate({ body: TicketOnlyRequestSchema }), handler(async (_req, res) => {
-    const { ticket } = res.locals.body as z.infer<typeof TicketOnlyRequestSchema>;
-    res.status(200).json(await auth.loginTwoFactorSetup(ctx, ticket));
-  }));
-
-  route(router, "post", "/login/2fa-setup/confirm", publicAccess, validate({ body: TicketCodeRequestSchema }), handler(async (req, res) => {
-    const input = res.locals.body as z.infer<typeof TicketCodeRequestSchema>;
-    const { session, recoveryCodes } = await auth.loginTwoFactorSetupConfirm(ctx, input, requestMeta(req));
-    sendSession(res, session, { recoveryCodes });
   }));
 
   // REQ-API-010: cookie-based, so CSRF-checked.
@@ -148,19 +135,18 @@ export function createAuthRouter(ctx: auth.AuthContext, requireRoles: RequireRol
     res.status(200).json(ACCEPTED);
   }));
 
-  // REQ-API-012: optional 2FA for students. Staff set it up at login and can never switch it off.
-  const studentOnly = requireRoles(["STUDENT"]);
-  route(router, "post", "/2fa/setup", studentOnly, validate({}), handler(async (req, res) => {
+  // REQ-API-012: every role may switch 2FA on or off, only for the own account.
+  route(router, "post", "/2fa/setup", anyRole, validate({}), handler(async (req, res) => {
     res.status(200).json(await auth.setupTwoFactor(ctx, authOf(req).userId));
   }));
 
-  route(router, "post", "/2fa/confirm", studentOnly, validate({ body: CodeRequestSchema }), handler(async (req, res) => {
+  route(router, "post", "/2fa/confirm", anyRole, validate({ body: CodeRequestSchema }), handler(async (req, res) => {
     const { code } = res.locals.body as z.infer<typeof CodeRequestSchema>;
     const recoveryCodes = await auth.confirmTwoFactor(ctx, authOf(req).userId, code, requestMeta(req));
     res.status(200).json({ recoveryCodes });
   }));
 
-  route(router, "post", "/2fa/disable", studentOnly, validate({ body: DisableTwoFactorRequestSchema }), handler(async (req, res) => {
+  route(router, "post", "/2fa/disable", anyRole, validate({ body: DisableTwoFactorRequestSchema }), handler(async (req, res) => {
     const input = res.locals.body as z.infer<typeof DisableTwoFactorRequestSchema>;
     await auth.disableTwoFactor(ctx, authOf(req).userId, input, requestMeta(req));
     res.status(200).json(ACCEPTED);

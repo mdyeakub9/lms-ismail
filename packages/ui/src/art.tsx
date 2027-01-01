@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { PHOTOS } from "./photos/covers.js";
 import { steadyIndex } from "./steady.js";
 
-// The mark and the course photos of the shared look (REQ-GLB-010). Part of the
-// code: nothing is uploaded or loaded from another site.
+// The mark and the course photos of the shared look (REQ-GLB-010). The photos are
+// part of the code; only an own cover picture comes from our file storage (REQ-API-072).
 
 export function BrandMark({ size = 34 }: { size?: number }) {
   return (
@@ -21,8 +22,14 @@ export function BrandMark({ size = 34 }: { size?: number }) {
   );
 }
 
-/** A course photo picked from the course ID, so a course always keeps the same one. */
-export function CoverPhoto({ seed }: { seed: string }) {
+/**
+ * The course's own picture (`url`), or a photo picked from the course ID, so a
+ * course always keeps the same one. A picture that cannot be loaded leaves a plain cover.
+ */
+export function CoverPhoto({ seed, url = null }: { seed: string; url?: string | null }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (url && url === failed) return <div className="cover-photo" aria-hidden="true" />;
+  if (url) return <img className="cover-photo" src={url} alt="" onError={() => setFailed(url)} />;
   return <div className={`cover-photo photo-${steadyIndex(seed, PHOTOS.length)}`} aria-hidden="true" />;
 }
 

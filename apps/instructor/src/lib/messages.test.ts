@@ -6,7 +6,7 @@ import { errorText, text } from "./messages.js";
 
 describe("screen text (REQ-GLB-009)", () => {
   it("maps API error codes to text, and never shows unknown codes", () => {
-    expect(errorText(new ApiError(409, "course_in_review", null))).toBe(text.errors.course_in_review);
+    expect(errorText(new ApiError(409, "changed_meanwhile", null))).toBe(text.errors.changed_meanwhile);
     expect(errorText(new ApiError(429, "anything", null))).toBe(text.errors.too_many_requests);
     expect(errorText(new ApiError(500, "toString", null))).toBe(text.errors.unknown);
     expect(errorText(new TypeError("network"))).toBe(text.errors.offline);

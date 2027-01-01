@@ -4,6 +4,7 @@
 // folder as source and cannot turn "./x.js" into "./x.ts".
 export { Icon, Mark } from "./art.tsx";
 export type { WebsiteIconName } from "./art.tsx";
+export { coversFor } from "./covers.tsx";
 export { formatDay, websiteLabels } from "./labels.ts";
 export { ContactList, CourseGrid, Footer, Header, NoticeList, hasContact } from "./parts.tsx";
 export type { WebsiteFrame, WebsiteLink } from "./parts.tsx";

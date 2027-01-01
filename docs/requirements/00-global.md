@@ -162,7 +162,7 @@ No system can be guaranteed unhackable forever; these layers together make an at
 - [ ] Passwords hashed with argon2id.
 - [ ] Short-lived access token (15 minutes); refresh token in an httpOnly, Secure, SameSite cookie, rotated on use, with reuse detection that revokes the session family.
 - [ ] Email verification; single-use, short-lived password reset tokens.
-- [ ] TOTP two-factor authentication mandatory for Super Admin, Admin and Instructor.
+- [ ] TOTP two-factor authentication available to every role and optional for all of them: each user switches it on or off for their own account (owner's decision, 2027-01-01, feature discussion 0022).
 - [ ] Limit on how many devices a student can be logged in on at once.
 
 ### REQ-GLB-SEC-005: Authorization

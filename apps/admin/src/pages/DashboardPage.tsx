@@ -33,7 +33,7 @@ export function DashboardPage() {
       <div className="card stats">
         <Stat label={text.nav.students} value={show(total(data?.students))} note={t.active(show(data?.students.active))} href="/students" />
         <Stat label={t.incomeMonth} value={money(data, "incomeThisMonthMinor")} note={t.incomeTotal(money(data, "incomeTotalMinor"))} href="/payments?status=CONFIRMED" />
-        <Stat label={t.published} value={show(data?.courses.published)} note={t.inReview(show(data?.courses.inReview))} href="/courses?status=PUBLISHED" />
+        <Stat label={t.published} value={show(data?.courses.published)} note={t.drafts(show(data?.courses.draft))} href="/courses?status=PUBLISHED" />
         <Stat label={text.nav.instructors} value={show(total(data?.instructors))} note={t.active(show(data?.instructors.active))} href="/instructors" />
       </div>
       <div className="with-aside">
@@ -48,7 +48,7 @@ export function DashboardPage() {
           <Card flush title={t.todoTitle}>
             <ul className="todo">
               <Todo icon="wallet" tone="warn" title={t.todoPayments} help={t.todoPaymentsHelp} count={data?.payments.pending} href="/payments?status=PENDING" />
-              <Todo icon="book" tone="info" title={t.todoCourses} help={t.todoCoursesHelp} count={data?.courses.inReview} href="/courses?status=IN_REVIEW" />
+              <Todo icon="book" tone="info" title={t.todoDrafts} help={t.todoDraftsHelp} count={data?.courses.draft} href="/courses?status=DRAFT" />
               <Todo icon="mail" tone="neutral" title={t.todoInvites} help={t.todoInvitesHelp} count={data?.students.invited} href="/students?status=invited" />
             </ul>
           </Card>

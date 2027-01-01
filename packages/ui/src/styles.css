@@ -234,6 +234,7 @@ input::file-selector-button { font: inherit; font-weight: 500; font-size: 0.875r
 .split-warn { background: var(--accent); }
 .split-bad { background: #dc5f4c; }
 .cover-photo { width: 100%; aspect-ratio: 16 / 9; background: var(--brand) center / cover; }
+img.cover-photo { display: block; object-fit: cover; }
 .photo-credits { margin: 0.9rem 0 0; color: var(--muted); font-size: 0.8rem; }
 .photo-credits a { color: inherit; }
 .photo-0 { background-image: url("./photos/cover-0.jpg"); }
@@ -307,6 +308,12 @@ a.stat:focus-visible { outline-offset: -3px; }
 .settings-row p { margin: 0.1rem 0 0; font-size: 0.9rem; }
 .settings-more { padding: 1.25rem; background: var(--panel-soft); }
 .settings-more > .codes { margin-top: 1rem; }
+
+/* Lists that can be put in another order, and subjects of a course */
+li.dragging { opacity: 0.5; }
+li.drop-target { outline: 2px dashed var(--brand); outline-offset: 2px; }
+.drag-handle { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.3rem; cursor: grab; color: var(--muted); user-select: none; touch-action: none; }
+.subject-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); font-weight: 600; font-size: 1.15rem; }
 
 /* Login and password pages */
 .auth-page { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); padding: 0.75rem; background: var(--panel); }

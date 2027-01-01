@@ -1,11 +1,14 @@
 // REQ-LND-015: scripts run only with this page view's nonce.
-export function contentSecurityPolicy(nonce: string, dev: boolean): string {
+// `filesUrl` is the address of our file storage bucket; empty until uploads are set up.
+export function contentSecurityPolicy(nonce: string, dev: boolean, filesUrl?: string): string {
+  // With its path: other buckets of the same storage stay blocked (REQ-LND-070).
+  const files = filesUrl ? ` ${new URL(filesUrl.endsWith("/") ? filesUrl : `${filesUrl}/`).href}` : "";
   return [
     "default-src 'self'",
     // The development server needs eval and inline styles; production allows neither.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self'${dev ? " 'unsafe-inline'" : ""}`,
-    "img-src 'self' data:",
+    `img-src 'self' data:${files}`,
     "font-src 'self'",
     `connect-src 'self'${dev ? " ws:" : ""}`,
     "object-src 'none'",

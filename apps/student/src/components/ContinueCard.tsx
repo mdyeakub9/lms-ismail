@@ -1,6 +1,6 @@
 import type { MyCourseItem, StudentCourseDetail } from "@lms/shared";
 import { Icon } from "@lms/ui";
-import { nextLesson } from "../lib/course.js";
+import { courseLessonId, lessonsInOrder, subjectOf } from "../lib/course.js";
 import { text } from "../lib/messages.js";
 import { Link } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
@@ -14,8 +14,10 @@ const t = text.myCourses;
 export function ContinueCard({ item }: { item: MyCourseItem }) {
   const { api } = useSession();
   const { data: course } = useLoad(`continue:${item.id}`, () => api.get<StudentCourseDetail>(`/student/courses/${item.id}`));
-  const lesson = course ? nextLesson(course) : undefined;
-  if (!course || !lesson) return null;
+  const lessonId = course && courseLessonId(course);
+  const subject = course && lessonId ? subjectOf(course, lessonId) : undefined;
+  const lesson = subject && lessonsInOrder(subject).find((l) => l.id === lessonId);
+  if (!course || !subject || !lesson) return null;
   return (
     <section className="continue">
       <div className="continue-picture">
@@ -23,7 +25,7 @@ export function ContinueCard({ item }: { item: MyCourseItem }) {
         <span className="thumb-mark"><Icon name="play" size={24} /></span>
       </div>
       <div className="continue-body">
-        <p className="muted">{course.title}</p>
+        <p className="muted">{course.subjects.length > 1 ? t.subjectOf(course.title, subject.name) : course.title}</p>
         <div>
           <small className="next-label">{t.nextLesson}</small>
           <h2>{lesson.title}</h2>
