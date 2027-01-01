@@ -115,6 +115,24 @@ All of these are `approved` together. Details and choices: [docs/features/0005-e
 - [ ] On a lesson page the student can mark the lesson complete, and undo it.
 - [ ] Progress on the course page and in "My courses" follows at once.
 
+### REQ-STU-090: Subjects of a course
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("course name is Dhakil-2027 for example and all subject will be under this like, arabic, bangla, ict etc"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+`approved` together with REQ-API-090 to 093, REQ-INS-090 to 091 and REQ-ADM-090 to 092.
+
+**Acceptance criteria**
+- [ ] The course page lists the subjects in order. For an enrolled student each shows lessons completed out of all lessons and a progress bar; the course shows the progress of all subjects together.
+- [ ] Opening a subject shows its sections and lessons as in REQ-STU-014 and 016, and a button that opens the first lesson of that subject that is not complete.
+- [ ] The "Continue" button of the course opens the next lesson that is not complete in the subject where the student last completed a lesson; if there is none, the first one in the first subject that has one.
+- [ ] "Previous" and "Next" on a lesson page stay inside the subject. The lesson page names the subject and leads back to it.
+- [ ] Each subject shows the names of its instructors. Where REQ-STU-012, 013 and 016 name the instructor of a course, all instructors of its subjects are named, shortened when there are more than two.
+- [ ] A subject without lessons is shown with "Lessons coming soon" and does not count in the progress.
+- [ ] A course with one subject shows its sections and lessons directly, without the extra step.
+- [ ] A student who is not enrolled sees the subjects with section and lesson names only (REQ-STU-013).
+- [ ] The student pays once for the whole course and gets every subject in it, also subjects added later.
+
 ### REQ-STU-016: Lesson pictures and a clear difference between done and open
 
 - **Status:** approved

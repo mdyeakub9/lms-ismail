@@ -233,8 +233,8 @@ All of these are `approved` together with REQ-INS-008 to 014 and REQ-ADM-021 to 
 - **Source:** REQ-API-003 (part needed for Phase 3), REQ-GLB-004, REQ-GLB-SEC-009
 
 **Acceptance criteria**
-- [ ] Tables: courses (owner instructor, title, summary, description, status, review reason, first published date), course_sections (course, title, position), lessons (section, title, YouTube video ID, notes, position). UUID IDs, Prisma only.
-- [ ] Course status is one of: DRAFT, IN_REVIEW, PUBLISHED, CHANGES_REQUESTED, UNPUBLISHED.
+- [ ] Tables: courses (title, summary, description, status, reason of the last unpublish, first published date), course_sections (course, title, position), lessons (section, title, YouTube video ID, notes, position). UUID IDs, Prisma only.
+- [ ] Course status: see REQ-API-090.
 - [ ] Soft delete (`deleted_at`) on all three; deleted rows never appear in any answer.
 - [ ] The video column holds only a checked 11-character YouTube ID (`[A-Za-z0-9_-]{11}`), never a full link.
 - [ ] Indexes on every foreign key and on course status, owner and last change.
@@ -245,12 +245,11 @@ All of these are `approved` together with REQ-INS-008 to 014 and REQ-ADM-021 to 
 - **Source:** REQ-INS-010 to 014, REQ-GLB-SEC-005, 006, 012
 
 **Acceptance criteria**
-- [ ] Reachable only with an access token from the `instructor` portal and the role INSTRUCTOR. Each endpoint has a "not allowed" test (no token, other role, other portal, another instructor's course).
+- [ ] Reachable only with an access token from the `instructor` portal and the role INSTRUCTOR. Each endpoint has a "not allowed" test (no token, other role, other portal, a subject the instructor is not assigned to).
 - [ ] Ownership is checked on the server for every course, section and lesson: a record of another instructor answers "not found", the same as a missing one. A section or lesson ID is accepted only together with the course it belongs to.
-- [ ] Create, read, update and delete of courses, sections and lessons with the rules and limits of REQ-INS-010 to 014. Every input is checked with Zod; unknown fields are refused; text is stored as plain text, trimmed.
+- [ ] Read the courses, and create, read, update and delete sections and lessons, with the rules and limits of REQ-INS-010 to 012. Every input is checked with Zod; unknown fields are refused; text is stored as plain text, trimmed.
 - [ ] YouTube links are turned into the ID on the server (the hosts and forms listed in REQ-INS-012 only); anything else is refused.
 - [ ] Reorder takes the complete list of section IDs (or lesson IDs of one section) in the new order; a list with missing, extra, repeated or foreign IDs is refused. Positions are saved in one transaction.
-- [ ] Submit, cancel submission and the "no changes while in review" rule are enforced on the server, in a transaction that checks the current status (two requests at once cannot both win).
 - [ ] Lists are paginated (at most 100 per page). Every change writes an audit entry (who, which course, what action, IP, device). Reading does not.
 - [ ] Writes are limited to 120 per minute per instructor *(setting)*.
 
@@ -262,9 +261,9 @@ All of these are `approved` together with REQ-INS-008 to 014 and REQ-ADM-021 to 
 **Acceptance criteria**
 - [ ] Reachable only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN. Each endpoint has a "not allowed" test.
 - [ ] List all courses (paginated, at most 100 per page, search with Prisma filters only) and read one course with its sections and lessons. Answers contain only what the screens need: the instructor's name and ID, never their email or account data.
-- [ ] Approve (IN_REVIEW → PUBLISHED), send back (IN_REVIEW → CHANGES_REQUESTED, reason required) and unpublish (PUBLISHED → UNPUBLISHED, reason required), each in a transaction that checks the current status.
+- [ ] Publish and unpublish: see REQ-API-091. There is no review step.
 - [ ] Each action writes an audit entry with the admin, the course, the reason, IP and device. Writes are limited like REQ-API-016.
-- [ ] Dashboard counts include courses waiting for review and published.
+- [ ] Dashboard counts include draft and published courses.
 
 ### REQ-API-022: Video IDs stay private
 
@@ -272,8 +271,56 @@ All of these are `approved` together with REQ-INS-008 to 014 and REQ-ADM-021 to 
 - **Source:** REQ-GLB-004, REQ-GLB-SEC-008
 
 **Acceptance criteria**
-- [ ] The YouTube video ID is returned only to the course's own instructor (instructor endpoints) and to admins (admin endpoints). No public or student endpoint returns it in Phase 3.
+- [ ] The YouTube video ID is returned only to the instructors of the lesson's subject (instructor endpoints) and to admins (admin endpoints). No public or student endpoint returns it in Phase 3.
 - [ ] Logs and audit entries never contain the video ID or the instructor's free text (title changes are logged as "course updated", not with the text).
+
+## Subjects in a course and their instructors (REQ-API-090 to 093)
+
+All of these are `approved` together with REQ-INS-090 to 091, REQ-ADM-090 to 092 and REQ-STU-090. Details and choices: [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md). Numbers marked *(setting)* can be changed through configuration.
+
+### REQ-API-090: Subject and instructor tables
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("course name is Dhakil-2027 for example and all subject will be under this like, arabic, bangla, ict etc"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+**Acceptance criteria**
+- [ ] course_subjects: course, name, position, soft delete (`deleted_at`). UUID IDs, Prisma only, index on course with position. Every section belongs to exactly one subject of its own course.
+- [ ] subject_instructors: subject, instructor, the admin who added them, date. At most one row per subject and instructor. A course has no owner any more, but keeps the admin who created it.
+- [ ] Course status is one of DRAFT, PUBLISHED, UNPUBLISHED. Courses waiting for review or sent back become DRAFT.
+- [ ] The migration gives every existing course one subject with the title of the course (cut to 100 characters) and puts all its sections in it, in the same order. The instructor who owned the course becomes the instructor of that subject. No lesson, enrollment, payment or progress is lost or changed. A test checks the migration on a filled database.
+- [ ] Enrollments and payments stay on the course.
+
+### REQ-API-091: Admin endpoints for courses and subjects
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("admin course create korbe and subject create korbe shekhane instructor ke invite korbe tokhon instructor sey course e video dite parbe", "ekadhik instructor o thakte pare"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `admin` portal and the role SUPER_ADMIN or ADMIN. Each endpoint has a "not allowed" test; an instructor is refused.
+- [ ] Create, change, publish, unpublish and delete courses, and create, rename, reorder and delete subjects, with the rules and limits of REQ-ADM-090 and 091. Status changes run in a transaction that checks the current status.
+- [ ] A subject ID is accepted only together with the course it belongs to. Deleting a subject deletes its sections and lessons in the same transaction.
+- [ ] Input checks, reorder, audit and write limits follow REQ-API-016 and 020. Audit entries hold IDs, not the names.
+
+### REQ-API-093: Instructors of a subject
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("admin course create korbe and subject create korbe shekhane instructor ke invite korbe tokhon instructor sey course e video dite parbe", "ekadhik instructor o thakte pare"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+**Acceptance criteria**
+- [ ] Admin endpoints add and remove an instructor of a subject, with the access rules of REQ-API-091. Adding someone twice changes nothing. A new account, its invitation and the subject are saved in one transaction, or none of them.
+- [ ] Every instructor endpoint of REQ-API-020 checks on each request that the instructor is assigned to the subject the section or lesson belongs to. Every other case answers "not found", also another subject of the same course. This replaces "own course" everywhere. Tests cover: not assigned, other subject of the same course, removed, blocked.
+- [ ] The video ID (REQ-API-022) is returned only to the instructors of that subject and to admins.
+- [ ] An instructor never gets the email of another instructor. Students and the website get only the name.
+
+### REQ-API-092: Student and public answers with subjects
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("course name is Dhakil-2027 for example and all subject will be under this like, arabic, bangla, ict etc"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+**Acceptance criteria**
+- [ ] The course answer for students and for the website holds the subjects in order with their section and lesson titles, under the access rules of REQ-API-025, 026 and 032. It never contains a video ID or notes.
+- [ ] For an enrolled student it also holds the completed and total lessons of each subject and the lesson that "Continue" opens (REQ-STU-090), worked out by the server.
+- [ ] A course with 20 subjects and 2,000 lessons is answered with a fixed number of database queries. A test checks this.
 
 ## Landing page management (REQ-API-030 to 033)
 
@@ -311,7 +358,7 @@ Read-only endpoints under `/public`, no login needed.
 **Acceptance criteria**
 - [ ] Published website content; before the first publish the answer says there is none. A draft is never returned.
 - [ ] Published notices, newest first, paginated (at most 100 per page), and one published notice. A draft or deleted notice answers "not found".
-- [ ] Courses with status PUBLISHED, newest first, paginated (at most 100 per page), with search by part of the title; and one published course with its section and lesson titles. Any other course answers "not found".
+- [ ] Courses with status PUBLISHED, newest first, paginated (at most 100 per page), with search by part of the title; and one published course with its subjects and their section and lesson titles (REQ-API-092). Any other course answers "not found".
 - [ ] Answers never contain a video ID, whether a lesson has a video, lesson notes, the instructor's email, or any review data. A test checks this.
 - [ ] Rate limited like every route (REQ-API-006). The website's server sends the visitor's address with the requests it does not cache, and the API believes it only if that server is a configured trusted proxy.
 
