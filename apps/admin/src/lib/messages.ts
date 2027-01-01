@@ -2,11 +2,13 @@ import type {
   Background,
   ButtonTarget,
   CourseStatus,
+  BannerLayout,
   FeatureIcon,
   ImportRowError,
   PaymentStatus,
   SectionType,
   Theme,
+  TourPicture,
   WebsiteContent,
 } from "@lms/shared";
 import { ApiError } from "./api.js";
@@ -466,6 +468,8 @@ export const websiteText = {
   allParts: "All parts",
   addSection: "Add a section",
   sectionsFull: (n: number) => `A page can have up to ${n} sections.`,
+  readyMade: "Use the ready-made page",
+  confirmReadyMade: "Replace all your sections with the ready-made page for Dakhil 2027 students? Visitors see it only after you publish.",
   onlyOnce: "Already on the page.",
   show: "Show",
   hide: "Hide",
@@ -483,8 +487,10 @@ export const websiteText = {
 
   siteParts: { colours: "Colours", header: "Name and menu", footer: "Footer", info: "About and contact", search: "Search engines" },
   types: {
-    banner: { name: "Top banner", help: "Headline, buttons and a drawing" },
+    banner: { name: "Top banner", help: "Headline, buttons and the photo" },
+    subjects: { name: "Subjects", help: "Up to 4 groups of subjects" },
     courses: { name: "Courses", help: "The newest published courses" },
+    tour: { name: "Look inside", help: "Up to 4 pictures of the Student portal" },
     notices: { name: "Notices", help: "The newest published notices" },
     about: { name: "About", help: "Who you are" },
     contact: { name: "Contact", help: "Email, phone and address" },
@@ -496,12 +502,14 @@ export const websiteText = {
     faq: { name: "Questions and answers", help: "Up to 12 common questions" },
     cta: { name: "Call to action", help: "A short text and one button" },
   } satisfies Record<SectionType, { name: string; help: string }>,
-  items: { features: "Advantage", steps: "Step", stats: "Number", testimonials: "Opinion", faq: "Question" },
+  items: { subjects: "Group", tour: "Picture", features: "Advantage", steps: "Step", stats: "Number", testimonials: "Opinion", faq: "Question" },
   addItem: (name: string) => `Add: ${name.toLowerCase()}`,
   itemsFull: (n: number) => `This section can have up to ${n}.`,
   emptySection: {
     banner: "",
+    subjects: "Add a group of subjects. Visitors do not see this section without one.",
     courses: "No published course yet. Visitors do not see this section until there is one.",
+    tour: "Add a picture. Visitors do not see this section without one.",
     notices: "No published notice yet. Visitors do not see this section until there is one.",
     about: "Write the about text. Visitors do not see this section without it.",
     contact: "Add an email, phone or address. Visitors do not see this section without it.",
@@ -517,7 +525,9 @@ export const websiteText = {
   background: "Background",
   backgrounds: { white: "White", light: "Light", dark: "Dark" } satisfies Record<Background, string>,
   layout: "Layout",
-  layouts: { drawing: "With drawing", centred: "Centred" },
+  layouts: { photo: "With photo", centred: "Centred" } satisfies Record<BannerLayout, string>,
+  pictures: { lesson: "Lesson page", progress: "Progress", payment: "Payment", phone: "Phone" } satisfies Record<TourPicture, string>,
+  badgeHint: "A few words above the title. May stay empty.",
   themes: { green: "Green", blue: "Blue", purple: "Purple", red: "Red", teal: "Teal" } satisfies Record<Theme, string>,
   icons: {
     book: "Book", video: "Video", clock: "Clock", star: "Star", shield: "Shield", chat: "Speech bubble", users: "People", award: "Medal",
@@ -553,7 +563,10 @@ export const websiteText = {
     seoTitle: "Title in search results",
     seoDescription: "Description in search results",
     title: "Title",
+    badge: "Small text above the title",
     subtitle: "Subtitle",
+    subjects: "Subjects, one on each line",
+    picture: "Picture",
     text: "Text",
     label: "Label",
     icon: "Icon",
@@ -569,7 +582,7 @@ export const websiteText = {
 
 type FieldName =
   | Exclude<keyof WebsiteContent, "sections">
-  | "title" | "subtitle" | "text" | "label" | "icon" | "value" | "quote" | "name" | "detail" | "question" | "answer";
+  | "title" | "badge" | "subtitle" | "subjects" | "picture" | "text" | "label" | "icon" | "value" | "quote" | "name" | "detail" | "question" | "answer";
 
 // Notices on the public website (REQ-ADM-031).
 export const noticeText = {

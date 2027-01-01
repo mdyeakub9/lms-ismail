@@ -11,7 +11,7 @@ import { HttpError } from "../../lib/errors.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import { writeAudit } from "../audit/index.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
-import { fromFirstVersion } from "./first-version.js";
+import { toCurrentVersion } from "./older-versions.js";
 import { countWrite } from "./write-limit.js";
 
 // The website's texts: one draft and one published version (REQ-API-030, 031, 033).
@@ -23,7 +23,7 @@ const changedMeanwhile = () => new HttpError(409, "version_conflict");
 
 /** Stored JSON back to typed content; anything unreadable counts as not there. */
 function read(json: unknown): WebsiteContent | null {
-  const parsed = WebsiteContentSchema.safeParse(fromFirstVersion(json));
+  const parsed = WebsiteContentSchema.safeParse(toCurrentVersion(json));
   return parsed.success ? parsed.data : null;
 }
 
