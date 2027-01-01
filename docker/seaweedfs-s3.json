@@ -1,9 +1,0 @@
-{
-  "identities": [
-    {
-      "name": "lms-local",
-      "credentials": [{ "accessKey": "lms_local", "secretKey": "lms_local_only" }],
-      "actions": ["Admin", "Read", "Write", "List"]
-    }
-  ]
-}

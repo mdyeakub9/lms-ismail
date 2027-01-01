@@ -5,7 +5,7 @@ import type { AuthContext } from "../auth/index.js";
 
 // The picture part of a course cover (REQ-API-071, 072).
 
-const COVER: PictureKind = { limits: COVER_LIMITS, width: 1280, height: 720, keep: "centre" };
+const COVER: PictureKind = { limits: COVER_LIMITS, width: 960, height: 540, keep: "centre" };
 
 /** Checks, scans, redraws and stores a cover. Returns its key; the caller has checked access. */
 export async function storeCover(ctx: AuthContext, bytes: Buffer): Promise<string> {

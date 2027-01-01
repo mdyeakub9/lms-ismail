@@ -11,10 +11,10 @@ describe("cover picture (REQ-ADM-070)", () => {
     expect(pictureProblem({ type: "image/png", size: 5 * 1024 * 1024 + 1 })).toBe(coverText.tooBig);
   });
 
-  it("allows pictures only from the portal and our own bucket", () => {
-    for (const bucket of ["https://files.example.com/lms", "https://files.example.com/lms/"]) {
-      const csp = securityHeaders("https://api.example.com", bucket)["Content-Security-Policy"];
-      expect(csp).toContain("img-src 'self' data: https://files.example.com/lms/;");
+  it("allows pictures only from the portal and our own uploaded pictures", () => {
+    for (const pictures of ["https://api.example.com/files", "https://api.example.com/files/"]) {
+      const csp = securityHeaders("https://api.example.com", pictures)["Content-Security-Policy"];
+      expect(csp).toContain("img-src 'self' data: https://api.example.com/files/;");
       expect(csp).toContain("script-src 'self';");
       expect(csp).toContain("connect-src 'self' https://api.example.com;");
     }

@@ -15,6 +15,7 @@ const t = setupTestApp(
       put: async (key, bytes) => void stored.set(key, bytes),
       delete: async (key) => void stored.delete(key),
       linkTo: (key) => `https://files.example.com/${key}`,
+      open: async () => null,
     },
     scanner: {
       isClean: async () => {

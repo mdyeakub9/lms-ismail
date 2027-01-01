@@ -30,18 +30,20 @@ Each name needs a DNS `A` record with the IP address of the server.
 |---|---|---|
 | `SMTP_URL` | required | Mail server |
 | `MAIL_FROM` | `no-reply@qawmiandakhil.com` | Sender; the mail provider has to know this domain |
-| `STORAGE_BUCKET_URL`, `STORAGE_REGION`, `STORAGE_KEY_ID`, `STORAGE_SECRET`, `CLAMAV_HOST` | empty | File storage and malware scanner (decision 0006): all five or none. While they are empty, picture uploads are refused |
+| `CLAMAV_HOST` | empty | Malware scanner ([decision 0006](decisions/0006-file-storage-and-malware-scan.md)). While it is empty, picture uploads are refused |
 | `LMS_DOMAIN` | `qawmiandakhil.com` | Changing it needs a new build and new domains in Coolify |
 | `TRUSTED_PROXIES` | `loopback,uniquelocal` | See Cloudflare below |
 | `JWT_KEY_ID`, `JWT_OLD_KEYS`, `DATA_KEY_ID`, `DATA_OLD_KEYS` | `k1`, empty | Only to rotate keys |
 
 Keep a copy of `SERVICE_REALBASE64_32_DATAKEY` in a password manager. Without it, every two-step login has to be set up again, also after restoring a backup.
 
+Uploaded pictures are in the volume `pictures` ([decision 0007](decisions/0007-pictures-on-our-own-server.md)). It stays when a new version is deployed; deleting the application together with its volumes deletes them too.
+
 ## Before real students
 
 These parts of the approved requirements are not done by the Compose file:
 
-- [ ] **Backup** (REQ-GLB-SEC-009): a daily encrypted backup to a place outside this server, and one tested restore.
+- [ ] **Backup** (REQ-GLB-SEC-009): a daily encrypted backup of the database and of the uploaded pictures (volume `pictures`) to a place outside this server, and one tested restore.
 - [ ] **Cloudflare** (REQ-GLB-SEC-001): the domain behind Cloudflare, with encryption mode Full (strict). First let Coolify's proxy and `TRUSTED_PROXIES` trust the [address ranges of Cloudflare](https://www.cloudflare.com/ips/). Otherwise all visitors look like a few addresses and share one rate limit. Then let the LMS addresses accept only Cloudflare.
 - [ ] **Server** (REQ-GLB-SEC-001): SSH with keys only, fail2ban, automatic security updates.
 - [ ] **Errors** (REQ-GLB-SEC-012): error reports and alerts.

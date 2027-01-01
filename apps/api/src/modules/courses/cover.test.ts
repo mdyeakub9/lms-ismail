@@ -20,6 +20,7 @@ const t = setupTestApp(
       },
       delete: async (key) => void stored.delete(key),
       linkTo: (key) => `https://files.example.com/${key}`,
+      open: async () => null,
     },
     scanner: {
       isClean: async () => {
@@ -51,7 +52,7 @@ async function newCourse(app = t, title = "Physics") {
 }
 
 describe("course cover (REQ-API-070 to 072)", () => {
-  it("stores a new 1280 x 720 WebP under a random name, without the extra data of the file", async () => {
+  it("stores a new 960 x 540 WebP under a random name, without the extra data of the file", async () => {
     const { token, id } = await newCourse();
     const file = await jpeg();
     expect(file.toString("latin1")).toContain("SecretName");
@@ -61,7 +62,7 @@ describe("course cover (REQ-API-070 to 072)", () => {
     expect(key).toMatch(/^covers\/[0-9a-f-]{36}\.webp$/);
     expect(key).not.toContain(id);
     expect(res.body.coverUrl).toBe(`https://files.example.com/${key}`);
-    expect(await sharp(bytes).metadata()).toMatchObject({ format: "webp", width: 1280, height: 720 });
+    expect(await sharp(bytes).metadata()).toMatchObject({ format: "webp", width: 960, height: 540 });
     expect((await sharp(bytes).metadata()).exif).toBeUndefined();
     expect(bytes.toString("latin1")).not.toContain("SecretName");
 

@@ -25,7 +25,7 @@ export const coverText = {
   remove: "Remove picture",
   confirmRemove: "Remove this picture? The course shows a photo picked by the portal again.",
   file: "Picture",
-  hint: "JPEG, PNG or WebP, up to 5 MB. Best size: 1280 x 720 pixels. Other shapes are cut from the middle.",
+  hint: "JPEG, PNG or WebP, up to 5 MB. Best size: 960 x 540 pixels. Other shapes are cut from the middle.",
   preview: "Preview",
   send: "Upload",
   saved: "Cover picture saved.",

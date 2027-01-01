@@ -7,7 +7,11 @@ import type { MalwareScanner } from "./malware-scan.js";
 // scanned first, opened second, and never stored: what is stored is a new
 // picture drawn from it, without any of its extra data.
 
-const TYPE = "image/webp";
+/** Pictures are about this big where they still look good, and never bigger than the second (REQ-API-070). */
+const GOOD_BYTES = 20_000;
+const MAX_BYTES = 50_000;
+/** Best first. Below 50 a photo starts to look blocky, so the good size is not worth more than that. */
+const GOOD_QUALITIES = [82, 74, 66, 58, 50];
 
 type Stores = { files?: FileStore | null; scanner?: MalwareScanner | null };
 
@@ -29,12 +33,28 @@ function isPicture(bytes: Buffer): boolean {
   return at(0, 3) === "\xff\xd8\xff" || at(0, 8) === "\x89PNG\r\n\x1a\n" || (at(0, 4) === "RIFF" && at(8, 12) === "WEBP");
 }
 
+/** The best-looking WebP of the good size, or else of the largest size allowed. */
+async function shrink(picture: Buffer, width: number): Promise<Buffer> {
+  const webp = (quality: number, pixels: number) => sharp(picture).resize(pixels).webp({ quality, effort: 5, smartSubsample: true }).toBuffer();
+  let result = Buffer.alloc(0) as Buffer;
+  for (const quality of GOOD_QUALITIES) {
+    result = await webp(quality, width);
+    if (result.length <= GOOD_BYTES) return result;
+  }
+  // Full of detail: fewer pixels look better than a lower quality.
+  for (let pixels = width; result.length > MAX_BYTES; ) {
+    pixels = Math.round(pixels * 0.85);
+    result = await webp(50, pixels);
+  }
+  return result;
+}
+
 async function redraw(bytes: Buffer, { limits, width, height, keep }: PictureKind): Promise<Buffer> {
   try {
     const picture = sharp(bytes, { limitInputPixels: limits.maxPixels, failOn: "error" }).autoOrient();
     const { autoOrient: size } = await picture.metadata();
     if (size.width < limits.minWidth || size.height < limits.minHeight) throw refused("picture_too_small");
-    return await picture.resize(width, height, { fit: "cover", position: keep }).webp({ quality: 82 }).toBuffer();
+    return await shrink(await picture.resize(width, height, { fit: "cover", position: keep }).png({ compressionLevel: 1 }).toBuffer(), width);
   } catch (error) {
     // Broken, too many pixels, or not really a picture.
     throw error instanceof HttpError ? error : refused("invalid_picture");
@@ -57,7 +77,7 @@ export async function storePicture(ctx: Stores, bytes: Buffer, kind: PictureKind
   if (!isPicture(bytes)) throw refused("invalid_picture");
   if (!(await orUnavailable(ctx.scanner.isClean(bytes)))) throw refused("malware_found");
   const picture = await redraw(bytes, kind);
-  await orUnavailable(ctx.files.put(key, picture, TYPE));
+  await orUnavailable(ctx.files.put(key, picture));
 }
 
 /** Deletes a file nothing points to any more. A failure leaves an unused private file and stops nothing. */

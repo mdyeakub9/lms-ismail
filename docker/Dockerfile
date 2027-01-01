@@ -40,6 +40,8 @@ COPY --from=api-build /repo/packages/shared/dist ./packages/shared/dist
 COPY --from=api-build /repo/apps/api/package.json /repo/apps/api/prisma.config.ts ./apps/api/
 COPY --from=api-build /repo/apps/api/prisma ./apps/api/prisma
 COPY --from=api-build /repo/apps/api/dist ./apps/api/dist
+# The folder of the uploaded pictures. A new volume takes over its owner.
+RUN mkdir -p /data/files && chown node:node /data/files && chmod 700 /data/files
 WORKDIR /app/apps/api
 USER node
 EXPOSE 4000
@@ -70,7 +72,7 @@ CMD ["node", "apps/landing/server.js"]
 # ---------- Portals: static files behind nginx ----------
 FROM workspace AS portal-build
 ARG VITE_API_URL
-# Address of the file storage bucket, for the pictures in the security headers; empty without uploads.
+# Address of the uploaded pictures, for the security headers; empty without uploads.
 ARG VITE_FILES_URL
 ENV VITE_API_URL=$VITE_API_URL VITE_FILES_URL=$VITE_FILES_URL
 RUN test -n "$VITE_API_URL" || { echo "VITE_API_URL is required"; exit 1; }

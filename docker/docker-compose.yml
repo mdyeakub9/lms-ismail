@@ -41,17 +41,6 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
-  # Private file storage with the S3 protocol, in place of Hetzner Object Storage (REQ-API-070).
-  # The key in seaweedfs-s3.json works only here. The bucket is created by the first upload.
-  storage:
-    image: chrislusf/seaweedfs:4.59
-    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-volume.max=20", "-master.volumeSizeLimitMB=128"]
-    ports:
-      - "127.0.0.1:8333:8333"
-    volumes:
-      - filedata:/data
-      - ./seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
-
   # Malware scanner for uploads (REQ-API-070). Needs about 1.5 GB of memory; the first start takes a few minutes.
   clamav:
     image: clamav/clamav:1.5.5
@@ -63,5 +52,4 @@ services:
 volumes:
   pgdata:
   redisdata:
-  filedata:
   clamdata:

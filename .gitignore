@@ -18,3 +18,6 @@ next-env.d.ts
 
 # Local Redis snapshot
 dump.rdb
+
+# Pictures uploaded locally (FILES_DIR)
+.local-files/
