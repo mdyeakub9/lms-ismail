@@ -259,9 +259,10 @@ describe("review videos (REQ-ADM-034, REQ-API-035)", () => {
 
   it("not allowed: the video of a lesson, when saving and when publishing (REQ-GLB-004)", async () => {
     const api = await admin();
-    const teacher = await loggedIn(t, "INSTRUCTOR");
-    const course = await t.db.course.create({ data: { title: "Algebra", instructorId: teacher.user.id } });
-    const section = await t.db.courseSection.create({ data: { courseId: course.id, title: "One", position: 1 } });
+    const { user } = await loggedIn(t, "ADMIN");
+    const course = await t.db.course.create({ data: { title: "Dakhil", createdById: user.id } });
+    const subject = await t.db.courseSubject.create({ data: { courseId: course.id, name: "Algebra", position: 0 } });
+    const section = await t.db.courseSection.create({ data: { courseId: course.id, subjectId: subject.id, title: "One", position: 1 } });
     const lesson = (youtubeVideoId: string) =>
       t.db.lesson.create({ data: { courseId: course.id, sectionId: section.id, title: "First", position: 1, youtubeVideoId } });
     const taken = newVideo();
