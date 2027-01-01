@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Logo } from "./art.js";
 import { IconButton } from "./Button.js";
 import { Avatar } from "./display.js";
@@ -40,25 +40,29 @@ export function AppShell({
   tabBar?: boolean;
   children: ReactNode;
 }) {
-  const nav = useRef<HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
   // The keyboard scrolls what has the focus, so the sheet gets it with every new page.
   useEffect(() => {
+    setMenuOpen(false);
     sheet.current?.scrollTo(0, 0);
     if (!document.querySelector("dialog[open]")) sheet.current?.focus({ preventScroll: true });
   }, [path]);
-  const active = items.find((item) => item.active)?.href;
-  // On a phone the menu is one row that scrolls sideways: keep the current page's link in view.
+  // On a phone a tap outside the open menu or the Escape key closes it.
   useEffect(() => {
-    const row = nav.current;
-    const link = row?.querySelector<HTMLElement>("[aria-current]");
-    if (row && link) row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
-  }, [active]);
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
+    const onPointer = (event: PointerEvent) => { if (!(event.target as Element).closest(".side")) setMenuOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onPointer); };
+  }, [menuOpen]);
   return (
     <div className={tabBar ? "shell shell-tabs" : "shell"}>
       <div className="side">
+        {tabBar ? null : <IconButton className="menu-button" icon={menuOpen ? "close" : "menu"} label={menuLabel} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} />}
         <Logo />
-        <nav ref={nav} aria-label={menuLabel}>
+        <nav aria-label={menuLabel} className={menuOpen ? "open" : undefined} onClick={(event) => { if ((event.target as Element).closest("a")) setMenuOpen(false); }}>
           <ul>
             {items.map((item) => (
               <li key={item.href}>

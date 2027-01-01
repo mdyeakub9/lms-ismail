@@ -208,6 +208,8 @@ input::file-selector-button { font: inherit; font-weight: 500; font-size: 0.875r
 .back a { display: inline-flex; align-items: center; gap: 0.3rem; min-height: var(--control); font-weight: 500; color: var(--muted); text-decoration: none; }
 .back a:hover { color: var(--ink); }
 
+.side .menu-button { display: none; }
+
 /* The pages of "Settings" above the page itself */
 .subnav { display: flex; gap: 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--line); }
 .subnav a { flex: none; display: inline-flex; align-items: center; gap: 0.45rem; min-height: var(--control); padding: 0 0.7rem 2px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 0.9rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
@@ -414,14 +416,16 @@ dialog.modal-full[open] { width: 100vw; height: 100dvh; max-height: none; border
 }
 @media (max-width: 820px), (max-width: 950px) and (max-height: 500px) {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
-  /* The logo and the menu stay at the top while the page scrolls. */
-  .side { position: sticky; top: 0; z-index: 20; background: var(--canvas); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.5rem; padding: 0.3rem 1rem 0.35rem; align-items: center; }
+  /* The bar with the menu button and the logo stays at the top while the page scrolls. */
+  .side { position: sticky; top: 0; z-index: 20; background: var(--canvas); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem; padding: 0.35rem 1rem 0.35rem 0.5rem; align-items: center; }
   .settings { grid-template-columns: minmax(0, 1fr); }
   .side .brand { padding: 0; }
-  .side nav { position: relative; grid-row: 2; grid-column: 1 / -1; overflow: auto hidden; margin: 0 -1rem; padding: 0 1rem; }
-  .side ul { flex-direction: row; }
+  .side .menu-button { display: inline-flex; }
+  .shell:not(.shell-tabs) .side nav { display: none; position: absolute; inset: 100% 0 auto; max-height: calc(100dvh - 5rem); padding: 0.5rem; background: var(--panel); border-block: 1px solid var(--line); border-radius: 0 0 16px 16px; box-shadow: 0 100vh 0 100vh rgb(16 24 20 / 0.35), var(--shadow); clip-path: inset(0 0 -100vh); }
+  .shell:not(.shell-tabs) .side nav.open { display: block; }
+  .shell:not(.shell-tabs) .side a.active { background: var(--brand-soft); border-color: transparent; box-shadow: none; }
   .side a { min-height: var(--control); white-space: nowrap; }
-  .who { grid-row: 1; grid-column: 2; padding: 0; }
+  .who { padding: 0; }
   .who > span:nth-child(2) { display: none; }
   .sheet { margin: 0; border-width: 1px 0 0; border-radius: 16px 16px 0 0; overflow: clip; scrollbar-gutter: auto; }
   :root:has(dialog.modal[open]) .sheet { overflow: clip; }
@@ -439,10 +443,10 @@ dialog.modal-full[open] { width: 100vw; height: 100dvh; max-height: none; border
 /* The menu as a bar at the bottom of a phone, like an app (REQ-STU-018) */
 @media (max-width: 820px), (max-width: 950px) and (max-height: 500px) {
   :root:has(.shell-tabs) { --tab-bar: calc(60px + env(safe-area-inset-bottom)); }
-  .shell-tabs .side { position: sticky; top: 0; z-index: 20; min-height: 56px; padding: calc(0.4rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.4rem max(1rem, env(safe-area-inset-left)); background: var(--canvas); }
+  .shell-tabs .side { grid-template-columns: minmax(0, 1fr) auto; position: sticky; top: 0; z-index: 20; min-height: 56px; padding: calc(0.4rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.4rem max(1rem, env(safe-area-inset-left)); background: var(--canvas); }
   .shell-tabs .who button { display: none; }
   .shell-tabs .side nav { position: fixed; z-index: 30; inset: auto 0 0; margin: 0; padding: 0 max(0.4rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0.4rem, env(safe-area-inset-left)); overflow: visible; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgb(12 15 14 / 5%); }
-  .shell-tabs .side ul { gap: 0; }
+  .shell-tabs .side ul { flex-direction: row; gap: 0; }
   .shell-tabs .side li { flex: 1 1 0; min-width: 0; }
   .shell-tabs .side a { flex-direction: column; justify-content: center; gap: 2px; height: 60px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 0.75rem; text-align: center; }
   .shell-tabs .side a svg { box-sizing: content-box; width: 21px; height: 21px; padding: 3px 14px; border-radius: 99px; color: inherit; }
