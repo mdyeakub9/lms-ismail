@@ -16,8 +16,13 @@ export const websiteLabels = {
   email: "Email",
   phone: "Phone",
   address: "Address",
+  playVideo: (name: string) => `Play the video of ${name}`,
+  videoOf: (name: string) => `Video of ${name}`,
+  close: "Close",
   photoOf: "Darul Uloom Deoband, with its white domes above the gardens",
   photos: "Photos:",
+  quickLinks: "Next steps",
+  plus: "and",
   /** Texts inside the small pictures of the Student portal. Examples, hidden from screen readers. */
   picture: {
     course: "Mathematics",

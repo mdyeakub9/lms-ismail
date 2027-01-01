@@ -292,6 +292,27 @@ Adds to the website builder of REQ-ADM-032.
 - [ ] The banner has a short text above its title that may stay empty. Its layouts are "with photo" and "centred"; the layout with a drawing is gone.
 - [ ] "Use the ready-made page" replaces the sections of the draft with the page of REQ-LND-017. It asks first, and visitors see nothing of it until the admin publishes.
 
+### REQ-ADM-034: Review videos in the website builder
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0016-review-videos.md](../features/0016-review-videos.md)
+
+**Acceptance criteria**
+- [ ] One more section type: review videos, up to 9. Each has a YouTube link and a name, and may have a detail such as the class or madrasa.
+- [ ] The preview shows the picture of the video. Videos do not play in the preview.
+- [ ] A link that is not a YouTube video, or a video that is used in a lesson, is refused with a clear message.
+
+### REQ-ADM-035: Services, photos and patterns in the website builder
+
+- **Status:** approved
+- **Source:** owner, 2026-12-31; [docs/features/0021-services-and-patterns.md](../features/0021-services-and-patterns.md)
+
+**Acceptance criteria**
+- [ ] One more section type, once per page: services. It has a text, up to 4 services (photo, small text, title, text, points, button) and a part for taking them together (title, text, button) that is left out while its title is empty.
+- [ ] Photos are chosen from a fixed list: for a service, for each of the three arches of the banner, and for the call to action, which may have none.
+- [ ] The banner has a third layout, "photos in arches". Every section has a choice of pattern, or none.
+- [ ] A button can lead to the services on the home page.
+
 ## Payments (REQ-ADM-040 to 044)
 
 `approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md). This is the first part of REQ-ADM-005.
@@ -342,6 +363,30 @@ Adds to the website builder of REQ-ADM-032.
 **Acceptance criteria**
 - [ ] The Super Admin can add, edit, order and switch off payment methods (name up to 60 characters, instructions up to 1,000, plain text). An Admin can only read them.
 - [ ] The dashboard shows payments waiting, income this month and total income. This replaces the "not shown yet" note about income in REQ-ADM-014.
+
+## Dakhil registration (REQ-ADM-080 to 081)
+
+`approved` together with REQ-API-080, 081 and 083. Details: [docs/features/0018-dakhil-registration.md](../features/0018-dakhil-registration.md).
+
+### REQ-ADM-080: Registration service and its payments
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("admin tar payment take accept korbe then se course e access pabe")
+
+**Acceptance criteria**
+- [ ] An Admin or Super Admin sets the price and description of the Dakhil registration and opens or closes it.
+- [ ] The payment list and the payment page show what was bought: the registration, the course, or both, with the amount of each.
+- [ ] Before confirming, the question names everything the student will get. Before refunding, it names everything the student will lose.
+
+### REQ-ADM-081: Registration requests
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("dhakil registration service", "kew chaile duita eksathew nite pare")
+
+**Acceptance criteria**
+- [ ] List of paid registrations, 25 per page: student, payment date, status. Those in progress come first, oldest first. Filter by status; search by the student's name or email.
+- [ ] A page for one registration with the student, the payment, the status and the details of REQ-API-082 once that is approved.
+- [ ] "Mark as done" and "Set back to in progress" ask for confirmation.
 
 ## Portal redesign (REQ-ADM-023)
 

@@ -11,6 +11,13 @@ describe("Content-Security-Policy (REQ-LND-015)", () => {
     expect(csp).not.toContain("unsafe");
     expect(csp).toContain("frame-ancestors 'none'");
   });
+
+  it("allows frames only from YouTube's privacy-enhanced player (REQ-LND-018)", () => {
+    const csp = contentSecurityPolicy("abc", false);
+    expect(csp).toContain("; frame-src https://www.youtube-nocookie.com;");
+    expect(csp).toContain("; img-src 'self' data:;");
+    expect(csp.match(/https:/g)).toHaveLength(1);
+  });
 });
 
 describe("course price (REQ-LND-010)", () => {

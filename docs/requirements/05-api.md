@@ -383,6 +383,72 @@ Read-only endpoints under `/public`, no login needed.
 - [ ] Texts saved or published before this change are kept. A banner with a drawing is read as a banner with the photo.
 - [ ] Until an admin publishes, visitors get the ready-made page of REQ-LND-017.
 
+## Dakhil registration (REQ-API-080 to 083)
+
+`approved` together with REQ-ADM-080 to 081 and REQ-STU-080, except REQ-API-082, which waits for the owner. Details and choices: [docs/features/0018-dakhil-registration.md](../features/0018-dakhil-registration.md). These build on the payments of REQ-API-040 to 045, whose rules stay as they are unless a line here says otherwise.
+
+### REQ-API-080: The registration service and what a payment holds
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("dhakil registration service", "kew chaile duita eksathew nite pare")
+
+**Acceptance criteria**
+- [ ] The registration service has a price (same rules as a course price, REQ-API-040), a short plain-text description, and is open or closed. It starts closed.
+- [ ] SUPER_ADMIN and ADMIN can change these; every change has an audit entry, with the old and new price.
+- [ ] A payment holds the registration, one published course, or both, and stores the amount of each part. Existing payments stay valid as payments for one course.
+- [ ] The database itself refuses a second PENDING payment of the same student for the registration, as it does for a course.
+
+### REQ-API-081: Buying the registration, alone or with a course
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("dhakil registration service", "kew chaile duita eksathew nite pare")
+
+**Acceptance criteria**
+- [ ] Reachable only with an access token from the `student` portal and the role STUDENT. Each endpoint has a "not allowed" test.
+- [ ] The amount is the sum of the current prices on the server. The total the student saw is only compared: if it changed, the answer says so and nothing is stored.
+- [ ] Refused when the service is closed or has no price above 0, the student already has a paid registration, a payment for one of the parts is already waiting, or the course part breaks a rule of REQ-API-041. Then nothing of the payment is stored.
+- [ ] The limit on sending payments (REQ-API-041) counts these payments too.
+
+### REQ-API-082: Registration details
+
+- **Status:** draft (waiting for owner: which details are asked)
+- **Source:** owner, 2026-12-30 ("dhakil registration service", "kew chaile duita eksathew nite pare")
+
+**Acceptance criteria**
+- [ ] The student gives the details before paying. The list of details: _to be decided by owner_.
+- [ ] The details are encrypted in the database (REQ-GLB-SEC-009) and never appear in logs, audit entries or error messages.
+- [ ] A student reads and changes only their own details, and cannot change them once the payment is confirmed. Admins can read them.
+
+### REQ-API-083: Accepting the payment gives everything that was bought
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("admin tar payment take accept korbe then se course e access pabe")
+
+**Acceptance criteria**
+- [ ] Confirming a payment opens its course and starts its registration in one database transaction. If one part fails, nothing is confirmed.
+- [ ] A PENDING, REJECTED or CANCELLED payment gives neither the course nor the registration.
+- [ ] Refunding ends both parts in one database transaction: the course as in REQ-API-043, and the registration becomes cancelled. The student can buy it again.
+- [ ] A paid registration is IN_PROGRESS until an admin marks it DONE; an admin can set it back to IN_PROGRESS. Each change has an audit entry.
+- [ ] List of paid registrations for SUPER_ADMIN and ADMIN only, paginated (at most 100 per page), filtered by status and searched by the student's name or email.
+### REQ-API-035: Review videos
+
+- **Status:** approved
+- **Source:** owner, 2026-12-25; [docs/features/0016-review-videos.md](../features/0016-review-videos.md)
+
+**Acceptance criteria**
+- [ ] The website content accepts the section of REQ-ADM-034. A YouTube link is stored as the video ID only; anything else is refused.
+- [ ] Saving or publishing a draft with a video that is used in a lesson is refused (REQ-GLB-004).
+- [ ] The picture of a review video is loaded by the API as in REQ-API-027. Without a login it is answered only for a video in a visible section of the published page; Admin and Super Admin can also load it for a draft. Everything else answers "not found".
+
+### REQ-API-036: Services, photos and patterns in the website content
+
+- **Status:** approved
+- **Source:** owner, 2026-12-31; [docs/features/0021-services-and-patterns.md](../features/0021-services-and-patterns.md)
+
+**Acceptance criteria**
+- [ ] The website content accepts what REQ-ADM-035 describes. A photo or pattern that is not on the list, a second services section and unknown fields are refused.
+- [ ] Texts saved or published before this change are kept and look as before: no pattern, and no photo in the call to action.
+
 ## Phase 4: enrollment and student course access (REQ-API-023 to 026)
 
 All of these are `approved` together with REQ-STU-010 to 015 and REQ-ADM-024 to 025. Details and choices: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). Numbers marked *(setting)* can be changed through configuration.

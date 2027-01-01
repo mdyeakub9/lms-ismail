@@ -63,8 +63,8 @@ export function parseYouTubeVideoId(input: string): string | null {
   return v && VIDEO_ID.test(v) ? v : null;
 }
 
-/** A pasted YouTube link or ID, turned into the video ID; null clears the video. */
-export const VideoInputSchema = z
+/** A pasted YouTube link or ID, turned into the video ID. */
+export const VideoLinkSchema = z
   .string()
   .max(300)
   .transform((value, ctx) => {
@@ -74,8 +74,9 @@ export const VideoInputSchema = z
       return z.NEVER;
     }
     return id;
-  })
-  .nullable();
+  });
+/** The video of a lesson; null clears it. */
+export const VideoInputSchema = VideoLinkSchema.nullable();
 
 // ---------------------------------------------------------------- requests
 

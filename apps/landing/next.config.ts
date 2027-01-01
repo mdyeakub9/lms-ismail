@@ -12,6 +12,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Only in the production image (docker/Dockerfile): a server with just the files it needs.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
   transpilePackages: ["@lms/ui"],
   // `next dev` would write an AGENTS.md here; the rules of this repo live in CLAUDE.md.

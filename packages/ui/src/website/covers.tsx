@@ -1,6 +1,6 @@
 import { PHOTOS } from "../photos/covers.ts";
 import { steadyIndex } from "../steady.ts";
-import { websiteLabels as t } from "./labels.ts";
+import { Credits } from "./photos.tsx";
 
 /**
  * A photo for each course of a list. A course gets the same one as in the
@@ -20,15 +20,8 @@ function pick(ids: readonly string[]): number[] {
 /** The photos for the courses of one list, and the names of the photographers, as the photos' licence asks. */
 export function coversFor(ids: readonly string[]) {
   const photos = pick(ids);
-  const credits = PHOTOS.filter((_, photo) => photos.includes(photo));
   return {
     covers: photos.map((photo, i) => <div key={i} className={`cover photo-${photo}`} aria-hidden="true" />),
-    credits: (
-      <p className="credits">
-        {t.photos}{" "}
-        {credits.map((credit) => <span key={credit.href}><a href={credit.href}>{credit.by}</a>, </span>)}
-        <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>
-      </p>
-    ),
+    credits: <Credits of={PHOTOS.filter((_, photo) => photos.includes(photo))} />,
   };
 }

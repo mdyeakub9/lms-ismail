@@ -11,12 +11,24 @@ import { HttpError } from "../../lib/errors.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import { writeAudit } from "../audit/index.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
+import { videoPicture } from "../enrollments/index.js";
 import { toCurrentVersion } from "./older-versions.js";
 import { countWrite } from "./write-limit.js";
 
-// The website's texts: one draft and one published version (REQ-API-030, 031, 033).
+// The website's texts: one draft and one published version (REQ-API-030, 031, 033), and its review videos (035).
 
 const KEY = "landing";
+
+const videosOf = (content: WebsiteContent | null) =>
+  (content?.sections ?? []).flatMap((section) => (section.type === "videos" ? section.items.map((item) => item.video) : []));
+
+/** A lesson's video stays private (REQ-GLB-004), also when someone pastes its link here. */
+async function refuseLessonVideos(ctx: AuthContext, content: WebsiteContent): Promise<void> {
+  const videos = videosOf(content);
+  if (videos.length === 0) return;
+  const lesson = await ctx.db.lesson.findFirst({ where: { youtubeVideoId: { in: videos }, deletedAt: null }, select: { id: true } });
+  if (lesson) throw new HttpError(409, "lesson_video");
+}
 
 /** Someone else saved or published since the caller loaded the page. */
 const changedMeanwhile = () => new HttpError(409, "version_conflict");
@@ -61,6 +73,22 @@ export async function getPublicWebsite(ctx: AuthContext): Promise<PublicWebsiteR
   return { content: content && { ...content, sections: content.sections.filter((section) => !section.hidden) } };
 }
 
+async function pictureOf(ctx: AuthContext, videoId: string): Promise<Buffer> {
+  const picture = await videoPicture(ctx.redis, videoId, "large");
+  if (!picture) throw new HttpError(404, "not_found");
+  return picture;
+}
+
+/** The picture of a review video, for the preview of a draft. */
+export const getDraftVideoPicture = pictureOf;
+
+/** For visitors: only a video that the published page shows. */
+export async function getPublicVideoPicture(ctx: AuthContext, videoId: string): Promise<Buffer> {
+  const { content } = await getPublicWebsite(ctx);
+  if (!videosOf(content).includes(videoId)) throw new HttpError(404, "not_found");
+  return pictureOf(ctx, videoId);
+}
+
 /** Creates the row for the first save or publish; two at once cannot both win. */
 async function createFirst(ctx: AuthContext, data: { draft: WebsiteContent; publish: boolean }): Promise<void> {
   const now = ctx.now();
@@ -84,6 +112,7 @@ export async function saveDraft(
   meta: RequestMeta,
 ): Promise<AdminWebsiteResponse> {
   await countWrite(ctx, actor);
+  await refuseLessonVideos(ctx, input.content);
   if (input.version === 0) {
     await createFirst(ctx, { draft: input.content, publish: false });
   } else {
@@ -111,6 +140,7 @@ export async function publishWebsite(
     const row = await load(ctx);
     if (!row || row.version !== version) throw changedMeanwhile();
     const draft = read(row.draft) ?? DEFAULT_WEBSITE_CONTENT;
+    await refuseLessonVideos(ctx, draft);
     const now = ctx.now();
     // Same version means the draft read above is still the current one.
     const done = await ctx.db.websiteContent.updateMany({
