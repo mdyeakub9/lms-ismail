@@ -19,8 +19,9 @@ describe("website builder (REQ-ADM-032)", () => {
     expect(one.id).not.toBe(two.id);
   });
 
-  it("allows a banner, courses, notices, about and contact only once, and 20 sections in all", () => {
+  it("allows a banner, services, courses, notices, about and contact only once, and 20 sections in all", () => {
     expect(canAdd(content.sections, "banner")).toBe(false);
+    expect(canAdd(content.sections, "services")).toBe(false);
     expect(canAdd([], "banner")).toBe(true);
     expect(canAdd(content.sections, "faq")).toBe(true);
     expect(canAdd(Array.from({ length: 20 }, () => newSection([], "faq")), "faq")).toBe(false);

@@ -1,7 +1,7 @@
 import type { WebsiteContent, WebsiteSection } from "@lms/shared";
 import { z } from "zod";
 
-// Website texts stored by an earlier version of the LMS (REQ-API-033, 034). They
+// Website texts stored by an earlier version of the LMS (REQ-API-033, 034, 036). They
 // are turned into the current form when they are read, and stored in it with the
 // next save or publish. Anything else is returned as it is.
 
@@ -23,7 +23,7 @@ function withoutSections(json: unknown): unknown {
   const old = FirstVersionSchema.safeParse(json);
   if (!old.success) return json;
   const { heroTitle, heroSubtitle, heroButton, ...rest } = old.data;
-  const base = { hidden: false, background: "white" } as const;
+  const base = { hidden: false, background: "white", pattern: "none" } as const;
   const sections: WebsiteSection[] = [
     {
       ...base,
@@ -33,6 +33,7 @@ function withoutSections(json: unknown): unknown {
       title: heroTitle,
       subtitle: heroSubtitle,
       layout: "photo",
+      photos: ["tiles", "deoband", "quran"],
       button: { label: heroButton, target: "register" },
       secondButton: { label: "Browse courses", target: "courses" },
     },
@@ -69,4 +70,21 @@ function withDrawing(json: unknown): unknown {
   };
 }
 
-export const toCurrentVersion = (json: unknown): unknown => withDrawing(withoutSections(json));
+const SectionsSchema = z.looseObject({ sections: z.array(z.looseObject({ type: z.string() })) });
+
+/** Before sections had patterns, and the banner and the call to action a choice of photos: they look as they did. */
+function withoutPatterns(json: unknown): unknown {
+  const old = SectionsSchema.safeParse(json);
+  if (!old.success) return json;
+  return {
+    ...old.data,
+    sections: old.data.sections.map((section) => ({
+      pattern: "none",
+      ...(section.type === "banner" ? { photos: ["tiles", "deoband", "quran"] } : {}),
+      ...(section.type === "cta" ? { photo: "none" } : {}),
+      ...section,
+    })),
+  };
+}
+
+export const toCurrentVersion = (json: unknown): unknown => withoutPatterns(withDrawing(withoutSections(json)));

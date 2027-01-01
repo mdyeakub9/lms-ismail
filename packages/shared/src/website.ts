@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { UuidSchema } from "./admin.ts";
+import { YouTubeVideoIdSchema } from "./courses.ts";
 import { multiLine, singleLine } from "./text.ts";
 import { WEBSITE_TEXT_LIMITS, WebsiteContentSchema, type WebsiteContent } from "./website-content.ts";
 
 // Request and response shapes for the public website and its management
-// (REQ-API-030 to 033, REQ-ADM-030 to 032, REQ-LND-008 to 016). Plain text
+// (REQ-API-030 to 035, REQ-ADM-030 to 034, REQ-LND-008 to 018). Plain text
 // only: it is never rendered as HTML.
 
 const L = WEBSITE_TEXT_LIMITS;
@@ -26,6 +27,7 @@ export const NoticeRequestSchema = z.strictObject({
 });
 export type NoticeRequest = z.infer<typeof NoticeRequestSchema>;
 
+export const VideoIdParamsSchema = z.strictObject({ videoId: YouTubeVideoIdSchema });
 export const NoticeIdParamsSchema = z.strictObject({ noticeId: UuidSchema });
 
 const page = z.coerce.number().int().min(1).max(100_000).default(1);
