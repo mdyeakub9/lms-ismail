@@ -116,7 +116,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: admin
-      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}" }
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "${STORAGE_BUCKET_URL:-}" }
     mem_limit: 64m
 
   instructor:
@@ -125,7 +125,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: instructor
-      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}" }
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "${STORAGE_BUCKET_URL:-}" }
     mem_limit: 64m
 
   student:
@@ -134,7 +134,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: student
-      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}" }
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "${STORAGE_BUCKET_URL:-}" }
     mem_limit: 64m
 
 volumes:

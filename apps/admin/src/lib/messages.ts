@@ -15,6 +15,24 @@ import type {
 } from "@lms/shared";
 import { ApiError } from "./api.js";
 
+/** Cover picture of a course (REQ-ADM-070). */
+export const coverText = {
+  own: "Students and visitors see this picture wherever the course appears.",
+  none: "This course shows a photo picked by the portal. Upload a picture to replace it.",
+  upload: "Upload picture",
+  change: "Change picture",
+  remove: "Remove picture",
+  confirmRemove: "Remove this picture? The course shows a photo picked by the portal again.",
+  file: "Picture",
+  hint: "JPEG, PNG or WebP, up to 5 MB. Best size: 1280 x 720 pixels. Other shapes are cut from the middle.",
+  preview: "Preview",
+  send: "Upload",
+  saved: "Cover picture saved.",
+  removed: "Cover picture removed.",
+  wrongType: "This file is not a picture we can use. Choose a JPEG, PNG or WebP picture.",
+  tooBig: "This picture is bigger than 5 MB. Choose a smaller one.",
+};
+
 // Short, user-facing texts for API error codes. The API's answers are generic
 // on purpose (REQ-API-009), so these never say more than the server did.
 const TEXTS: Record<string, string> = {
@@ -38,12 +56,17 @@ const TEXTS: Record<string, string> = {
   invalid_order: "The list changed in the meantime. Reload the page and try again.",
   version_conflict: "Another admin changed these texts in the meantime. Nothing was saved.",
   lesson_video: "One of the review videos is the video of a lesson. Lessons stay private, so use another video.",
+  invalid_picture: coverText.wrongType,
+  picture_too_small: "This picture is too small. It needs at least 640 x 360 pixels.",
+  malware_found: "The virus scan refused this file. Choose another picture.",
+  uploads_unavailable: "Pictures cannot be uploaded right now. Please try again later.",
   invalid_status: "The course's status changed in the meantime. The page was reloaded.",
 };
 
 export function errorText(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 429) return TEXTS.too_many_requests ?? "";
+    if (error.status === 413) return coverText.tooBig;
     return Object.hasOwn(TEXTS, error.code) ? (TEXTS[error.code] ?? "") : "Something went wrong. Please try again.";
   }
   return "Cannot reach the server. Check your connection and try again.";
@@ -256,6 +279,7 @@ export const courseText = {
     PUBLISHED: "Published",
     UNPUBLISHED: "Unpublished",
   } satisfies Record<CourseStatus, string>,
+  coverTitle: "Cover picture",
   colTitle: "Title",
   colInstructor: "Instructor",
   colStatus: "Status",
@@ -282,7 +306,7 @@ export const courseText = {
   noSections: "No sections.",
   noLessons: "No lessons in this section.",
   noVideo: "No video",
-  readOnly: "Admins can read a course but not change its content. Only the instructor can.",
+  readOnly: "Admins can read the sections and lessons but not change them. Only the instructor can.",
   approve: "Approve and publish",
   confirmApprove: "Publish this course? It will be marked ready for students.",
   approved: "Approved. The course is published.",

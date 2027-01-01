@@ -34,7 +34,7 @@ export function CoursePage({ id }: { id: string }) {
       </header>
       <aside className="course-side">
         <div className="course-buy">
-          <CoverPhoto seed={course.id} />
+          <CoverPhoto seed={course.id} url={course.coverUrl} />
           {course.enrolled ? (
             <div className="course-buy-body">
               <div className="progress-head">
@@ -52,7 +52,7 @@ export function CoursePage({ id }: { id: string }) {
             </div>
           )}
         </div>
-        <PhotoCredits label={text.common.photos} seeds={[course.id]} />
+        <PhotoCredits label={text.common.photos} seeds={course.coverUrl ? [] : [course.id]} />
       </aside>
       <div className="course-main">
         {course.description ? (

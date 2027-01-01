@@ -29,14 +29,14 @@ export function MyCoursesPage() {
         <>
           <ul className="course-grid">
             {data.items.map((c) => (
-              <CourseCard key={c.id} id={c.id} title={c.title} {...(c.available ? { href: `/courses/${c.id}` } : {})}>
+              <CourseCard key={c.id} id={c.id} title={c.title} coverUrl={c.coverUrl} {...(c.available ? { href: `/courses/${c.id}` } : {})}>
                 <p className="muted">{text.myCourses.by(c.instructorName)}</p>
                 {c.available ? null : <Badge tone="warn">{text.myCourses.unavailable}</Badge>}
                 <Progress done={c.completedCount} all={c.lessonCount} />
               </CourseCard>
             ))}
           </ul>
-          <PhotoCredits label={text.common.photos} seeds={data.items.map((c) => c.id)} />
+          <PhotoCredits label={text.common.photos} seeds={data.items.filter((c) => !c.coverUrl).map((c) => c.id)} />
           <ListPager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(p) => navigate(p > 1 ? `/?page=${p}` : "/")} />
         </>
       ) : null}
