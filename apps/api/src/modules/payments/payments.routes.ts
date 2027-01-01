@@ -31,7 +31,7 @@ const ctxOf = (req: Request) => ({ actor: authOf(req), meta: requestMeta(req) })
 type CourseParams = typeof CourseIdParamsSchema;
 type PaymentParams = typeof PaymentIdParamsSchema;
 
-// Student payment API (REQ-API-041). Mounted at /student. Every route needs an
+// Student payment API (REQ-API-041, 081). Mounted at /student. Every route needs an
 // access token of the Student portal with role STUDENT; the service binds every
 // query to the logged-in student.
 export function createStudentPaymentsRouter(ctx: AuthContext, requireRoles: RequireRoles): Router {
@@ -40,6 +40,10 @@ export function createStudentPaymentsRouter(ctx: AuthContext, requireRoles: Requ
 
   route(router, "get", "/courses/:courseId/payment", only, validate({ params: CourseIdParamsSchema }), handler(async (req, res) => {
     res.status(200).json(await student.coursePaymentInfo(ctx, authOf(req), params<CourseParams>(res).courseId));
+  }));
+
+  route(router, "get", "/registration", only, validate({}), handler(async (req, res) => {
+    res.status(200).json(await student.registrationInfo(ctx, authOf(req)));
   }));
 
   route(router, "get", "/payments", only, validate({ query: StudentPaymentListQuerySchema }), handler(async (req, res) => {
