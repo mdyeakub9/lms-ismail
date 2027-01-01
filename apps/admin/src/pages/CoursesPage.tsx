@@ -1,8 +1,9 @@
-import { CourseStatusSchema, type CourseListItem, type CourseStatus, type Page } from "@lms/shared";
-import { Alert, Button, Card, PageHeader, Pager, SearchInput, Tabs } from "@lms/ui";
-import type { FormEvent } from "react";
+import { CourseStatusSchema, type AdminCourse, type AdminCourseListItem, type CourseStatus, type Page } from "@lms/shared";
+import { Alert, Button, Card, CoverPhoto, FormModal, PageHeader, Pager, SearchInput, Tabs } from "@lms/ui";
+import { useState, type FormEvent } from "react";
+import { CourseFields } from "../components/CourseFields.js";
 import { CourseStatusBadge, formatDate } from "../components/ui.js";
-import { courseText as t, text } from "../lib/messages.js";
+import { courseText as t, errorText, text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
@@ -11,11 +12,11 @@ const PAGE_SIZE = 25;
 
 const STATUS_TABS: readonly { value: CourseStatus | ""; label: string }[] = [
   { value: "", label: text.people.all },
-  ...(["IN_REVIEW", "PUBLISHED", "DRAFT", "CHANGES_REQUESTED", "UNPUBLISHED"] as const).map((value) => ({ value, label: t.status[value] })),
+  ...(["PUBLISHED", "DRAFT", "UNPUBLISHED"] as const).map((value) => ({ value, label: t.status[value] })),
 ];
 
-// REQ-ADM-021, 023: every course, waiting-for-review first (the API sorts), with
-// title search, status filter and pages.
+// REQ-ADM-021, 023, 090: every course, newest change first, with title search,
+// status filter and pages, and "new course".
 export function CoursesPage() {
   const { api } = useSession();
   const { query } = useLocation();
@@ -28,7 +29,9 @@ export function CoursesPage() {
   if (q) params.set("q", q);
   if (status) params.set("status", status);
   const url = `/admin/courses?${params.toString()}`;
-  const { data, error } = useLoad(url, () => api.get<Page<CourseListItem>>(url));
+  const { data, error } = useLoad(url, () => api.get<Page<AdminCourseListItem>>(url));
+
+  const [adding, setAdding] = useState(false);
 
   const go = (next: { q?: string; status?: string; page?: number }) => {
     const p = new URLSearchParams();
@@ -51,7 +54,8 @@ export function CoursesPage() {
 
   return (
     <>
-      <PageHeader title={t.title} count={data?.total} help={t.help} />
+      <PageHeader title={t.title} count={data?.total} help={t.help} actions={<Button className="primary" icon="plus" onClick={() => setAdding(true)}>{t.add}</Button>} />
+      {adding ? <NewCourse onClose={() => setAdding(false)} /> : null}
       <Card flush>
         <div className="toolbar">
           <form className="search-form" onSubmit={onSearch} key={q}>
@@ -66,8 +70,9 @@ export function CoursesPage() {
             <thead>
               <tr>
                 <th scope="col">{t.colTitle}</th>
-                <th scope="col">{t.colInstructor}</th>
                 <th scope="col">{t.colStatus}</th>
+                <th scope="col">{t.colSubjects}</th>
+                <th scope="col">{t.colInstructors}</th>
                 <th scope="col">{t.colLessons}</th>
                 <th scope="col">{t.colChanged}</th>
               </tr>
@@ -75,15 +80,21 @@ export function CoursesPage() {
             <tbody>
               {data?.items.map((course) => (
                 <tr key={course.id}>
-                  <th scope="row"><Link href={`/courses/${course.id}`} className="row-link">{course.title}</Link></th>
-                  <td>{course.instructor?.name}</td>
+                  <th scope="row">
+                    <span className="course-name">
+                      {course.coverUrl ? <CoverPhoto seed={course.id} url={course.coverUrl} /> : null}
+                      <Link href={`/courses/${course.id}`} className="row-link">{course.title}</Link>
+                    </span>
+                  </th>
                   <td><CourseStatusBadge status={course.status} /></td>
+                  <td>{course.subjectCount}</td>
+                  <td>{course.instructorCount}</td>
                   <td>{course.lessonCount}</td>
                   <td className="nowrap muted">{formatDate(course.updatedAt)}</td>
                 </tr>
               ))}
               {data && data.items.length === 0 ? (
-                <tr><td colSpan={5} className="empty">{t.none}</td></tr>
+                <tr><td colSpan={6} className="empty">{t.none}</td></tr>
               ) : null}
             </tbody>
           </table>
@@ -98,5 +109,28 @@ export function CoursesPage() {
         />
       </Card>
     </>
+  );
+}
+
+/** A new course starts as a draft; its page opens next, to add the subjects. */
+function NewCourse({ onClose }: { onClose: () => void }) {
+  const { api } = useSession();
+  const onSubmit = (form: FormData) =>
+    api
+      .post<AdminCourse>("/admin/courses", { title: form.get("title"), summary: form.get("summary"), description: form.get("description") })
+      .then((course) => navigate(`/courses/${course.id}`));
+  return (
+    <FormModal
+      size="wide"
+      title={t.add}
+      closeLabel={text.common.close}
+      cancelLabel={t.cancel}
+      submitLabel={t.create}
+      errorText={errorText}
+      onSubmit={onSubmit}
+      onClose={onClose}
+    >
+      <CourseFields />
+    </FormModal>
   );
 }

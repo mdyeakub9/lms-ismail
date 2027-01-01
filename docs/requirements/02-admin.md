@@ -70,8 +70,8 @@ All of these are `approved` together. Details and choices: [docs/features/0002-a
 
 **Acceptance criteria**
 - [ ] Login page: email + password, always for the `admin` portal. Any failure shows one generic message.
-- [ ] Second step: 6-digit code from the authenticator app, or a recovery code.
-- [ ] First login of a staff member without 2FA: the page shows the QR code and the secret, asks for a code, then shows the 10 recovery codes once with a clear "save these now" message.
+- [ ] Second step, only if the user has 2FA on: 6-digit code from the authenticator app, or a recovery code. Without 2FA the password alone logs in.
+- [ ] Account page: switch 2FA on (shows the QR code and the secret, asks for a code, then shows the 10 recovery codes once with a clear "save these now" message) or off (needs password and a code).
 - [ ] The QR code is drawn in the browser; the secret is never sent to any other website.
 - [ ] "Forgot password" page and the `/reset-password` page that the reset email links to.
 - [ ] `/set-password` page that the invitation email (REQ-API-017) links to.

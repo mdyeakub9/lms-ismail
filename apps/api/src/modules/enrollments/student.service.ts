@@ -7,14 +7,16 @@ import type {
   Page,
   StudentCourseDetail,
   StudentLesson,
+  StudentSubject,
 } from "@lms/shared";
 import { MINUTE } from "../../lib/rate-limit.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AuthContext, AuthInfo } from "../auth/index.js";
+import { courseInstructorsSelect, coverUrl, instructorNames, instructorsSelect } from "../courses/index.js";
 import { notFound } from "./enrollment.service.js";
 import { videoPicture } from "./lesson-picture.js";
 
-// What a student may see (REQ-API-025, 026). The student always comes from the
+// What a student may see (REQ-API-025, 026, 092). The student always comes from the
 // access token. A lesson is only ever found through an ACTIVE enrollment in a
 // PUBLISHED course; every other case answers "not found".
 
@@ -29,7 +31,7 @@ const openLesson = (actor: AuthInfo, courseId: string, lessonId: string): Prisma
   id: lessonId,
   courseId,
   deletedAt: null,
-  section: { deletedAt: null },
+  section: { deletedAt: null, subject: { deletedAt: null } },
   course: { ...published, enrollments: { some: activeOf(actor) } },
 });
 
@@ -45,8 +47,9 @@ export async function listCatalog(ctx: AuthContext, actor: AuthInfo, query: Cata
       select: {
         id: true,
         title: true,
+        coverKey: true,
         summary: true,
-        instructor: { select: { name: true } },
+        subjects: courseInstructorsSelect,
         enrollments: { where: activeOf(actor), select: { id: true } },
         _count: liveLessons,
       },
@@ -58,8 +61,9 @@ export async function listCatalog(ctx: AuthContext, actor: AuthInfo, query: Cata
   const items = rows.map((c) => ({
     id: c.id,
     title: c.title,
+    coverUrl: coverUrl(ctx, c.coverKey),
     summary: c.summary,
-    instructorName: c.instructor.name,
+    instructorNames: instructorNames(c.subjects),
     lessonCount: c._count.lessons,
     enrolled: c.enrollments.length > 0,
   }));
@@ -75,7 +79,7 @@ export async function listMyCourses(ctx: AuthContext, actor: AuthInfo, query: My
       select: {
         enrolledAt: true,
         course: {
-          select: { id: true, title: true, status: true, instructor: { select: { name: true } }, _count: liveLessons },
+          select: { id: true, title: true, coverKey: true, status: true, subjects: courseInstructorsSelect, _count: liveLessons },
         },
       },
       orderBy: [{ enrolledAt: "desc" }, { id: "desc" }],
@@ -96,7 +100,8 @@ export async function listMyCourses(ctx: AuthContext, actor: AuthInfo, query: My
   const items = rows.map(({ enrolledAt, course }) => ({
     id: course.id,
     title: course.title,
-    instructorName: course.instructor.name,
+    coverUrl: coverUrl(ctx, course.coverKey),
+    instructorNames: instructorNames(course.subjects),
     lessonCount: course._count.lessons,
     completedCount: doneByCourse.get(course.id) ?? 0,
     enrolledAt: enrolledAt.toISOString(),
@@ -111,21 +116,30 @@ export async function getCourse(ctx: AuthContext, actor: AuthInfo, courseId: str
     select: {
       id: true,
       title: true,
+      coverKey: true,
       summary: true,
       description: true,
-      instructor: { select: { name: true } },
       enrollments: { where: activeOf(actor), select: { id: true } },
-      sections: {
+      subjects: {
         where: { deletedAt: null },
         orderBy: [...ordered],
         select: {
           id: true,
-          title: true,
-          // Names only: the video ID and notes are never loaded here (REQ-API-026).
-          lessons: {
+          name: true,
+          instructors: instructorsSelect,
+          sections: {
             where: { deletedAt: null },
             orderBy: [...ordered],
-            select: { id: true, title: true, progress: { where: { studentId: actor.userId }, select: { id: true } } },
+            select: {
+              id: true,
+              title: true,
+              // Names only: the video ID and notes are never loaded here (REQ-API-026).
+              lessons: {
+                where: { deletedAt: null },
+                orderBy: [...ordered],
+                select: { id: true, title: true, progress: { where: { studentId: actor.userId }, select: { id: true } } },
+              },
+            },
           },
         },
       },
@@ -133,23 +147,52 @@ export async function getCourse(ctx: AuthContext, actor: AuthInfo, courseId: str
   });
   if (!row) throw notFound();
   const enrolled = row.enrollments.length > 0;
-  const sections = row.sections.map((s) => ({
-    id: s.id,
-    title: s.title,
-    lessons: s.lessons.map((l) => ({ id: l.id, title: l.title, completed: enrolled && l.progress.length > 0 })),
-  }));
-  const lessons = sections.flatMap((s) => s.lessons);
+  const subjects = row.subjects.map((subject) => {
+    const sections = subject.sections.map((s) => ({
+      id: s.id,
+      title: s.title,
+      lessons: s.lessons.map((l) => ({ id: l.id, title: l.title, completed: enrolled && l.progress.length > 0 })),
+    }));
+    const lessons = sections.flatMap((s) => s.lessons);
+    return {
+      id: subject.id,
+      name: subject.name,
+      instructorNames: instructorNames([subject]),
+      lessonCount: lessons.length,
+      completedCount: lessons.filter((l) => l.completed).length,
+      sections,
+    };
+  });
   return {
     id: row.id,
     title: row.title,
+    coverUrl: coverUrl(ctx, row.coverKey),
     summary: row.summary,
     description: row.description,
-    instructorName: row.instructor.name,
+    instructorNames: instructorNames(row.subjects),
     enrolled,
-    lessonCount: lessons.length,
-    completedCount: lessons.filter((l) => l.completed).length,
-    sections,
+    lessonCount: subjects.reduce((n, s) => n + s.lessonCount, 0),
+    completedCount: subjects.reduce((n, s) => n + s.completedCount, 0),
+    continueLessonId: enrolled ? continueLesson(subjects, await lastSubject(ctx, actor, courseId)) : null,
+    subjects,
   };
+}
+
+/** The subject in which the student completed a lesson last, or null. */
+async function lastSubject(ctx: AuthContext, actor: AuthInfo, courseId: string): Promise<string | null> {
+  const last = await ctx.db.lessonProgress.findFirst({
+    where: { studentId: actor.userId, lesson: { courseId, deletedAt: null } },
+    orderBy: [{ completedAt: "desc" }, { id: "desc" }],
+    select: { lesson: { select: { section: { select: { subjectId: true } } } } },
+  });
+  return last?.lesson.section.subjectId ?? null;
+}
+
+/** The next open lesson of that subject, else of the first subject that has one (REQ-STU-090). */
+function continueLesson(subjects: StudentSubject[], lastId: string | null): string | null {
+  const inOrder = [...subjects.filter((s) => s.id === lastId), ...subjects];
+  const open = inOrder.flatMap((s) => s.sections.flatMap((x) => x.lessons)).find((l) => !l.completed);
+  return open?.id ?? null;
 }
 
 export async function getLesson(ctx: AuthContext, actor: AuthInfo, courseId: string, lessonId: string): Promise<StudentLesson> {

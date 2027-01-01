@@ -113,3 +113,16 @@ describe("API client (REQ-ADM-012)", () => {
     expect(readCookie("x=1", "lms_csrf_admin")).toBeUndefined();
   });
 });
+
+describe("sending a file (REQ-ADM-070)", () => {
+  it("sends the file itself with its type and the access token", async () => {
+    const server = fakeServer(() => ({ status: 200, body: { id: "1" } }));
+    const api = createApiClient({ baseUrl: "https://api.test", fetch: server.fetch, readCookies: () => "" });
+    api.setAccessToken("token-1");
+    const file = new Blob(["picture"], { type: "image/png" });
+    await api.putFile("/admin/courses/1/cover", file);
+    expect(server.calls[0]?.init).toMatchObject({ method: "PUT", body: file, credentials: "omit" });
+    expect(header(server.calls[0], "Content-Type")).toBe("image/png");
+    expect(header(server.calls[0], "Authorization")).toBe("Bearer token-1");
+  });
+});

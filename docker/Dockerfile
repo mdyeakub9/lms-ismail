@@ -70,7 +70,9 @@ CMD ["node", "apps/landing/server.js"]
 # ---------- Portals: static files behind nginx ----------
 FROM workspace AS portal-build
 ARG VITE_API_URL
-ENV VITE_API_URL=$VITE_API_URL
+# Address of the file storage bucket, for the pictures in the security headers; empty without uploads.
+ARG VITE_FILES_URL
+ENV VITE_API_URL=$VITE_API_URL VITE_FILES_URL=$VITE_FILES_URL
 RUN test -n "$VITE_API_URL" || { echo "VITE_API_URL is required"; exit 1; }
 
 FROM portal-build AS admin-build

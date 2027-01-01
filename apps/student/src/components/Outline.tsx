@@ -1,4 +1,4 @@
-import type { StudentCourseDetail } from "@lms/shared";
+import type { StudentCourseDetail, StudentSubject } from "@lms/shared";
 import { Icon } from "@lms/ui";
 import { nextLesson } from "../lib/course.js";
 import { text } from "../lib/messages.js";
@@ -7,10 +7,10 @@ import { LessonPicture } from "./LessonPicture.js";
 
 const t = text.course;
 
-/** Sections and lessons in order (REQ-STU-013, 014, 016); `current` marks the lesson being watched. */
-export function Outline({ course, current }: { course: StudentCourseDetail; current?: string }) {
-  const sections = course.sections.filter((s) => s.lessons.length > 0);
-  const upNext = course.enrolled && !current && course.completedCount < course.lessonCount ? nextLesson(course)?.id : undefined;
+/** Sections and lessons of one subject in order (REQ-STU-013, 014, 016, 090); `current` marks the lesson being watched. */
+export function Outline({ course, subject, current }: { course: StudentCourseDetail; subject: StudentSubject; current?: string }) {
+  const sections = subject.sections.filter((s) => s.lessons.length > 0);
+  const upNext = course.enrolled && !current && subject.completedCount < subject.lessonCount ? nextLesson(subject)?.id : undefined;
   const numbers = new Map(sections.flatMap((s) => s.lessons).map((lesson, index) => [lesson.id, index + 1]));
   return (
     <ol className="outline">

@@ -1,4 +1,4 @@
-import type { CourseListItem, EnrollmentView, Page } from "@lms/shared";
+import type { AdminCourseListItem, EnrollmentView, Page } from "@lms/shared";
 import { Alert, Button, Card, ConfirmButton, Modal, Pager, Person, SearchInput, useToast } from "@lms/ui";
 import { useState, type FormEvent } from "react";
 import { CourseStatusBadge, formatDate } from "../components/ui.js";
@@ -48,7 +48,7 @@ export function StudentEnrollments({ studentId, studentName }: { studentId: stri
       setBusy(false);
     }
   };
-  const enroll = (course: CourseListItem) =>
+  const enroll = (course: AdminCourseListItem) =>
     run(api.post("/admin/enrollments", { studentId, courseId: course.id }), t.enrolled(studentName, course.title)).then(() => setAdding(false));
   const remove = (e: EnrollmentView) => {
     toast.clear();
@@ -91,21 +91,21 @@ export function StudentEnrollments({ studentId, studentName }: { studentId: stri
 }
 
 /** Finds a published course by title; the API refuses any other course. */
-function CoursePicker({ busy, onPick, onClose }: { busy: boolean; onPick: (course: CourseListItem) => Promise<void>; onClose: () => void }) {
+function CoursePicker({ busy, onPick, onClose }: { busy: boolean; onPick: (course: AdminCourseListItem) => Promise<void>; onClose: () => void }) {
   const { api } = useSession();
   const [q, setQ] = useState("");
   const [pickError, setPickError] = useState("");
   const params = new URLSearchParams({ status: "PUBLISHED", pageSize: "10" });
   if (q) params.set("q", q);
   const url = `/admin/courses?${params}`;
-  const { data, error } = useLoad(url, () => api.get<Page<CourseListItem>>(url));
+  const { data, error } = useLoad(url, () => api.get<Page<AdminCourseListItem>>(url));
 
   const onSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setQ(String(new FormData(event.currentTarget).get("q") ?? "").trim());
   };
 
-  const pick = (course: CourseListItem) => {
+  const pick = (course: AdminCourseListItem) => {
     setPickError("");
     onPick(course).catch((e: unknown) => setPickError(errorText(e)));
   };
@@ -122,7 +122,7 @@ function CoursePicker({ busy, onPick, onClose }: { busy: boolean; onPick: (cours
         <ul>
           {data?.items.map((c) => (
             <li key={c.id}>
-              <span className="grow"><strong>{c.title}</strong><small className="muted">{c.instructor?.name}</small></span>
+              <span className="grow"><strong>{c.title}</strong></span>
               <Button disabled={busy} aria-label={t.enrollIn(c.title)} onClick={() => pick(c)}>{t.pick}</Button>
             </li>
           ))}

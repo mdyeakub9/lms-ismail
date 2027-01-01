@@ -2,17 +2,19 @@ import type { Env } from "../../config/env.js";
 import { decrypt, encrypt, randomToken, sha256 } from "../../lib/crypto.js";
 import type { Db } from "../../lib/db.js";
 import { HttpError, badRequest, invalidCredentials, unauthorized } from "../../lib/errors.js";
+import type { FileStore } from "../../lib/file-store.js";
 import type { Mail, Mailer } from "../../lib/mailer.js";
+import type { MalwareScanner } from "../../lib/malware-scan.js";
 import { HOUR, MINUTE, type RateLimiter } from "../../lib/rate-limit.js";
 import type { Redis } from "../../lib/redis.js";
 import type { RequestMeta } from "../../lib/request-meta.js";
 import type { OneTimeTokenPurpose, Portal } from "../../generated/prisma/enums.js";
-import type { User } from "../../generated/prisma/client.js";
+import type { Prisma, User } from "../../generated/prisma/client.js";
 import { writeAudit, type AuditEntry } from "../audit/index.js";
 import * as mails from "./emails.js";
 import { burnPasswordCheck, hashPassword, isPasswordAllowed, verifyPassword } from "./password.js";
-import { portalForRole, portalUrl, roleAllowedInPortal, twoFactorRequired } from "./portals.js";
-import { ACCESS_TOKEN_SECONDS, TICKET_SECONDS, signAccessToken, signTicket, verifyTicket, type TicketPurpose } from "./tokens.js";
+import { portalForRole, portalUrl, roleAllowedInPortal } from "./portals.js";
+import { ACCESS_TOKEN_SECONDS, TICKET_SECONDS, signAccessToken, signTicket, verifyTicket } from "./tokens.js";
 import { generateTotpSecret, otpauthUri, verifyTotp } from "./totp.js";
 
 export interface AuthContext {
@@ -21,6 +23,9 @@ export interface AuthContext {
   redis: Redis;
   limiter: RateLimiter;
   mailer: Mailer;
+  /** Missing when uploads are not set up (REQ-API-070). */
+  files?: FileStore | null;
+  scanner?: MalwareScanner | null;
   now: () => Date;
 }
 
@@ -34,7 +39,7 @@ export interface IssuedSession {
 
 export type LoginResult =
   | { kind: "session"; session: IssuedSession }
-  | { kind: "ticket"; purpose: TicketPurpose; ticket: string };
+  | { kind: "ticket"; ticket: string };
 
 const RECOVERY_CODE_COUNT = 10;
 const IP_LIMIT_TOKEN_USE = { name: "token-use:ip", max: 30, windowMs: HOUR };
@@ -62,22 +67,26 @@ function canUseAccount(user: User | null): user is User {
   return user !== null && user.deletedAt === null && user.status === "ACTIVE";
 }
 
-async function createOneTimeToken(
+/** Saves a one-time token inside the caller's transaction and returns it. */
+async function saveOneTimeToken(
   ctx: AuthContext,
+  tx: Prisma.TransactionClient,
   userId: string,
   purpose: OneTimeTokenPurpose,
   ttlMs: number,
 ): Promise<string> {
   const token = randomToken(32);
   const now = ctx.now();
-  await ctx.db.$transaction([
-    // Asking again cancels any older unused token of the same kind.
-    ctx.db.oneTimeToken.updateMany({ where: { userId, purpose, usedAt: null }, data: { usedAt: now } }),
-    ctx.db.oneTimeToken.create({
-      data: { userId, purpose, tokenHash: sha256(token), expiresAt: new Date(now.getTime() + ttlMs) },
-    }),
-  ]);
+  // Asking again cancels any older unused token of the same kind.
+  await tx.oneTimeToken.updateMany({ where: { userId, purpose, usedAt: null }, data: { usedAt: now } });
+  await tx.oneTimeToken.create({
+    data: { userId, purpose, tokenHash: sha256(token), expiresAt: new Date(now.getTime() + ttlMs) },
+  });
   return token;
+}
+
+function createOneTimeToken(ctx: AuthContext, userId: string, purpose: OneTimeTokenPurpose, ttlMs: number): Promise<string> {
+  return ctx.db.$transaction((tx) => saveOneTimeToken(ctx, tx, userId, purpose, ttlMs));
 }
 
 /** Marks a one-time token used, exactly once. Returns its user, or null if invalid. */
@@ -137,15 +146,15 @@ async function issueSession(ctx: AuthContext, user: User, portal: Portal, meta: 
   return { accessToken, refreshToken, sessionId: session.id, portal };
 }
 
-async function newTicket(ctx: AuthContext, user: User, portal: Portal, purpose: TicketPurpose): Promise<LoginResult> {
-  const { ticket } = await signTicket(ctx.env.JWT_KEYS, { userId: user.id, portal, purpose }, ctx.now());
-  return { kind: "ticket", purpose, ticket };
+async function newTicket(ctx: AuthContext, user: User, portal: Portal): Promise<LoginResult> {
+  const { ticket } = await signTicket(ctx.env.JWT_KEYS, { userId: user.id, portal }, ctx.now());
+  return { kind: "ticket", ticket };
 }
 
 /** Checks a 2FA ticket and counts one try against it and its user (REQ-API-012). */
-async function useTicket(ctx: AuthContext, ticket: string, purpose: TicketPurpose) {
+async function useTicket(ctx: AuthContext, ticket: string) {
   const claims = await verifyTicket(ctx.env.JWT_KEYS, ticket, ctx.now());
-  if (!claims || claims.purpose !== purpose) throw unauthorized();
+  if (!claims) throw unauthorized();
   if (await ctx.redis.exists(`ticket-used:${claims.ticketId}`)) throw unauthorized();
   await ctx.limiter.hit({ name: "2fa:ticket", max: ctx.env.TWO_FACTOR_TRIES_PER_TICKET, windowMs: TICKET_SECONDS * 1000 }, claims.ticketId);
   await ctx.limiter.hit({ name: "2fa:user", max: ctx.env.TWO_FACTOR_TRIES_PER_15MIN, windowMs: 15 * MINUTE }, claims.userId);
@@ -320,8 +329,7 @@ export async function login(
   if (!user.emailVerifiedAt) throw await fail("email_not_verified", user.id);
   if (!roleAllowedInPortal(user.role, input.portal)) throw await fail("wrong_portal", user.id);
 
-  if (user.totpEnabledAt) return newTicket(ctx, user, input.portal, "two_factor");
-  if (twoFactorRequired(user.role)) return newTicket(ctx, user, input.portal, "two_factor_setup");
+  if (user.totpEnabledAt) return newTicket(ctx, user, input.portal);
 
   const session = await issueSession(ctx, user, input.portal, meta);
   await audit(ctx, { action: "LOGIN_SUCCESS", actorId: user.id, meta, details: { portal: input.portal } });
@@ -334,7 +342,7 @@ export async function loginTwoFactor(
   input: { ticket: string; code?: string; recoveryCode?: string },
   meta: RequestMeta,
 ): Promise<IssuedSession> {
-  const { claims, user } = await useTicket(ctx, input.ticket, "two_factor");
+  const { claims, user } = await useTicket(ctx, input.ticket);
   if (!user.totpSecretEnc) throw unauthorized();
 
   let ok = false;
@@ -357,26 +365,6 @@ export async function loginTwoFactor(
   const session = await issueSession(ctx, user, claims.portal, meta);
   await audit(ctx, { action: "LOGIN_SUCCESS", actorId: user.id, meta, details: { portal: claims.portal } });
   return session;
-}
-
-/** Staff without 2FA: after the password step they can only set up 2FA (REQ-API-012). */
-export async function loginTwoFactorSetup(ctx: AuthContext, ticket: string) {
-  const { user } = await useTicket(ctx, ticket, "two_factor_setup");
-  if (user.totpEnabledAt) throw new HttpError(409, "conflict");
-  return startTwoFactorSetup(ctx, user);
-}
-
-export async function loginTwoFactorSetupConfirm(
-  ctx: AuthContext,
-  input: { ticket: string; code: string },
-  meta: RequestMeta,
-): Promise<{ session: IssuedSession; recoveryCodes: string[] }> {
-  const { claims, user } = await useTicket(ctx, input.ticket, "two_factor_setup");
-  const recoveryCodes = await confirmTwoFactorSetup(ctx, user, input.code, meta);
-  await finishTicket(ctx, claims.ticketId);
-  const session = await issueSession(ctx, user, claims.portal, meta);
-  await audit(ctx, { action: "LOGIN_SUCCESS", actorId: user.id, meta, details: { portal: claims.portal } });
-  return { session, recoveryCodes };
 }
 
 // ---------------------------------------------------------------- sessions (REQ-API-010)
@@ -518,11 +506,28 @@ export async function changePassword(
 // ---------------------------------------------------------------- invitations (REQ-API-017)
 
 /** Emails a new "set your password" link to an invited account; older links stop working. */
-export async function sendInvitation(ctx: AuthContext, user: { id: string; email: string; name: string; role: User["role"] }): Promise<void> {
+type Invited = { id: string; email: string; name: string; role: User["role"] };
+
+/**
+ * Saves an invitation inside the caller's transaction. Returns the function
+ * that sends the email: call it only after the transaction is committed.
+ */
+export async function saveInvitation(ctx: AuthContext, tx: Prisma.TransactionClient, user: Invited): Promise<() => Promise<void>> {
   const hours = ctx.env.INVITE_HOURS;
-  const token = await createOneTimeToken(ctx, user.id, "ACCOUNT_SETUP", hours * HOUR);
+  const token = await saveOneTimeToken(ctx, tx, user.id, "ACCOUNT_SETUP", hours * HOUR);
   const link = `${portalUrl(ctx.env, portalForRole(user.role))}/set-password#token=${token}`;
-  await sendMail(ctx, mails.invitationMail(user.email, user.name, link, hours));
+  return () => sendMail(ctx, mails.invitationMail(user.email, user.name, link, hours));
+}
+
+export async function sendInvitation(ctx: AuthContext, user: Invited): Promise<void> {
+  const send = await ctx.db.$transaction((tx) => saveInvitation(ctx, tx, user));
+  await send();
+}
+
+/** Tells an instructor with an account about new subjects (REQ-ADM-092). */
+export async function sendSubjectsAdded(ctx: AuthContext, user: Invited, courseTitle: string, subjects: string[]): Promise<void> {
+  const link = portalUrl(ctx.env, portalForRole(user.role));
+  await sendMail(ctx, mails.subjectsAddedMail(user.email, user.name, courseTitle, subjects, link));
 }
 
 export async function setPassword(
@@ -552,7 +557,7 @@ export async function setPassword(
   await audit(ctx, { action: "PASSWORD_SET", actorId: user.id, meta });
 }
 
-// ---------------------------------------------------------------- 2FA for logged-in students (REQ-API-012)
+// ---------------------------------------------------------------- 2FA on and off for the own account (REQ-API-012)
 
 async function loadUser(ctx: AuthContext, userId: string): Promise<User> {
   const user = await ctx.db.user.findUnique({ where: { id: userId } });
@@ -579,8 +584,6 @@ export async function disableTwoFactor(
 ): Promise<void> {
   await ctx.limiter.hit({ name: "2fa:user", max: ctx.env.TWO_FACTOR_TRIES_PER_15MIN, windowMs: 15 * MINUTE }, userId);
   const user = await loadUser(ctx, userId);
-  // Staff can never switch 2FA off (also blocked by the route's role check).
-  if (twoFactorRequired(user.role)) throw new HttpError(403, "forbidden");
   if (!user.totpSecretEnc) throw new HttpError(409, "conflict");
   const passwordOk = await verifyPassword(user.passwordHash, input.password);
   const codeOk = passwordOk && (await checkTotp(ctx, user, user.totpSecretEnc, input.code));

@@ -7,10 +7,8 @@ import { text } from "../lib/messages.js";
 
 const COURSE_TONE = {
   DRAFT: "neutral",
-  IN_REVIEW: "info",
   PUBLISHED: "ok",
-  CHANGES_REQUESTED: "bad",
-  UNPUBLISHED: "neutral",
+  UNPUBLISHED: "warn",
 } as const satisfies Record<CourseStatus, Tone>;
 
 export function StatusBadge({ status }: { status: CourseStatus }) {

@@ -1,8 +1,7 @@
-import { CourseStatusSchema, COURSE_TEXT_LIMITS, type CourseDetail, type CourseListItem, type CourseStatus, type Page } from "@lms/shared";
-import { Alert, Button, Card, CoverPhoto, Field, FormModal, PageHeader, Pager, PhotoCredits, Tabs, TextArea } from "@lms/ui";
-import { useState } from "react";
+import { CourseStatusSchema, type CourseStatus, type InstructorCourseListItem, type Page } from "@lms/shared";
+import { Alert, Card, CoverPhoto, PageHeader, Pager, PhotoCredits, Tabs } from "@lms/ui";
 import { formatDate, StatusBadge } from "../components/ui.js";
-import { errorText, text } from "../lib/messages.js";
+import { text } from "../lib/messages.js";
 import { Link, navigate, useLocation } from "../lib/router.js";
 import { useSession } from "../lib/session.js";
 import { useLoad } from "../lib/useLoad.js";
@@ -11,11 +10,11 @@ const PAGE_SIZE = 24;
 
 const STATUS_TABS: readonly { value: CourseStatus | ""; label: string }[] = [
   { value: "", label: text.courses.filterAll },
-  ...(["PUBLISHED", "DRAFT", "IN_REVIEW", "CHANGES_REQUESTED", "UNPUBLISHED"] as const).map((value) => ({ value, label: text.status[value] })),
+  ...(["PUBLISHED", "DRAFT", "UNPUBLISHED"] as const).map((value) => ({ value, label: text.status[value] })),
 ];
 
-// REQ-INS-010, 015: the instructor's own courses (the API returns only those),
-// newest change first, as cards with status tabs and a "new course" form.
+// REQ-INS-010, 015, 090: the courses in which the instructor has a subject (the
+// API returns only those), newest change first, as cards with status tabs.
 export function CoursesPage() {
   const { api } = useSession();
   const { query } = useLocation();
@@ -25,7 +24,7 @@ export function CoursesPage() {
 
   const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
   if (status) params.set("status", status);
-  const { data, error } = useLoad(params.toString(), () => api.get<Page<CourseListItem>>(`/instructor/courses?${params}`));
+  const { data, error } = useLoad(params.toString(), () => api.get<Page<InstructorCourseListItem>>(`/instructor/courses?${params}`));
 
   const go = (next: { status?: CourseStatus | undefined; page?: number }) => {
     const q = new URLSearchParams();
@@ -36,7 +35,6 @@ export function CoursesPage() {
   };
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
-  const [showForm, setShowForm] = useState(false);
 
   return (
     <>
@@ -44,9 +42,7 @@ export function CoursesPage() {
         title={text.courses.title}
         count={data?.total}
         help={text.courses.help}
-        actions={<Button className="primary" icon="plus" onClick={() => setShowForm(true)}>{text.courses.newCourse}</Button>}
       />
-      {showForm ? <NewCourseForm onClose={() => setShowForm(false)} /> : null}
       <Tabs label={text.courses.filterLabel} value={status ?? ""} options={STATUS_TABS} onChange={(next) => go({ status: next || undefined })} />
       <Alert>{error}</Alert>
       {data && data.items.length === 0 ? (
@@ -57,10 +53,11 @@ export function CoursesPage() {
           {data.items.map((course) => (
             <li key={course.id}>
               <Link href={`/courses/${course.id}`} className="course-card">
-                <CoverPhoto seed={course.id} />
+                <CoverPhoto seed={course.id} url={course.coverUrl} />
                 <span className="course-card-body">
                   <StatusBadge status={course.status} />
                   <strong>{course.title}</strong>
+                  <small>{text.courses.yourSubjects(course.subjects)}</small>
                   <small>{text.common.lessons(course.lessonCount)}</small>
                   <small>{text.courses.changed(formatDate(course.updatedAt))}</small>
                 </span>
@@ -69,7 +66,7 @@ export function CoursesPage() {
           ))}
         </ul>
       ) : null}
-      <PhotoCredits label={text.common.photos} seeds={data?.items.map((course) => course.id) ?? []} />
+      <PhotoCredits label={text.common.photos} seeds={data?.items.filter((course) => !course.coverUrl).map((course) => course.id) ?? []} />
       <Pager
         page={page}
         pages={pages}
@@ -77,65 +74,6 @@ export function CoursesPage() {
         previousLabel={text.common.previous}
         nextLabel={text.common.next}
         onPage={(next) => go({ page: next })}
-      />
-    </>
-  );
-}
-
-function NewCourseForm({ onClose }: { onClose: () => void }) {
-  const { api } = useSession();
-
-  const onSubmit = (form: FormData) =>
-    api
-      .post<CourseDetail>("/instructor/courses", {
-        title: String(form.get("title") ?? ""),
-        summary: String(form.get("summary") ?? ""),
-        description: String(form.get("description") ?? ""),
-      })
-      .then((course) => navigate(`/courses/${course.id}`));
-
-  return (
-    <FormModal
-      size="wide"
-      title={text.courses.newCourse}
-      closeLabel={text.common.close}
-      cancelLabel={text.common.cancel}
-      submitLabel={text.courses.create}
-      errorText={errorText}
-      onSubmit={onSubmit}
-      onClose={onClose}
-    >
-      <CourseFields />
-    </FormModal>
-  );
-}
-
-/** Title, summary and description inputs, shared by "new course" and "edit details". */
-export function CourseFields({ course }: { course?: Pick<CourseDetail, "title" | "summary" | "description"> }) {
-  return (
-    <>
-      <Field
-        label={text.courses.courseTitle}
-        name="title"
-        required
-        minLength={COURSE_TEXT_LIMITS.courseTitle.min}
-        maxLength={COURSE_TEXT_LIMITS.courseTitle.max}
-        defaultValue={course?.title}
-        hint={text.courses.courseTitleHint}
-      />
-      <Field
-        label={text.courses.summary}
-        name="summary"
-        maxLength={COURSE_TEXT_LIMITS.summary}
-        defaultValue={course?.summary}
-        hint={text.courses.summaryHint}
-      />
-      <TextArea
-        label={text.courses.description}
-        name="description"
-        maxLength={COURSE_TEXT_LIMITS.description}
-        defaultValue={course?.description}
-        hint={text.courses.descriptionHint}
       />
     </>
   );

@@ -21,7 +21,7 @@ packages/
   ui/           common UI components only
   config/       shared tsconfig
 docs/           requirements, features, decisions
-docker/         local Postgres + Redis, production images and Compose file (docs/deployment.md)
+docker/         local services (Postgres, Redis, mail inbox, file storage, malware scanner), production images and Compose file (docs/deployment.md)
 ```
 
 Each app builds and deploys on its own. CI blocks any import from one app into another.
@@ -32,7 +32,7 @@ Needs Node.js 22, pnpm 10 and Docker.
 
 ```bash
 cp .env.example .env
-docker compose -f docker/docker-compose.yml up -d   # Postgres, Redis, Mailpit on 127.0.0.1 only
+docker compose -f docker/docker-compose.yml up -d   # Postgres, Redis, Mailpit, file storage, malware scanner on 127.0.0.1 only
 pnpm install                                        # also generates the Prisma client
 pnpm --filter @lms/api db:migrate                   # create/update database tables
 pnpm dev                                            # all apps
@@ -42,6 +42,8 @@ pnpm --filter @lms/api create-super-admin           # first Super Admin (asks fo
 ```
 
 Fill `JWT_KEYS` and `DATA_ENCRYPTION_KEYS` in `.env` first (see the comments in `.env.example`). Emails sent locally appear at http://127.0.0.1:8025.
+
+The local file storage needs about half a minute after every start, and the malware scanner a few minutes after its first one. Until both are ready, an upload answers "try again later".
 
 | App | URL |
 |---|---|

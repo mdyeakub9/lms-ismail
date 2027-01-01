@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Requirements: two-factor authentication is optional for every role, in all portals; staff switch it on or off on their account page (REQ-GLB-SEC-004, REQ-ADM-012, REQ-INS-008, REQ-API-012, 015, 017); feature discussion 0022.
+- A course holds subjects, for example Dakhil-2027 with Arabic, Bangla and ICT. Admins create the course and its subjects, invite one or more instructors to each subject, and publish; the review step is gone. Instructors add sections, lessons and videos only in their own subjects. Students and visitors see the lessons by subject. Every course from before keeps its lessons, enrollments and payments, and gets one subject with its own title (REQ-API-090 to 093, REQ-ADM-090 to 092, REQ-INS-090, 091, REQ-STU-090).
+- Public website: course cards and the course page show the course's own cover picture, otherwise a photo; pictures are allowed only from the website itself and our own bucket (REQ-LND-070).
+- Portals: an admin uploads, changes and removes the cover picture of a course, with a preview; the Instructor and Student portals show it in place of the portal's photo (REQ-ADM-070, REQ-INS-070, REQ-STU-070).
+- API: an admin uploads or removes the cover picture of a course. It is scanned for malware, redrawn as a new picture and kept in a private bucket; course answers hold a short-lived link. New services in docker compose and new settings in `.env.example` (REQ-API-070 to 072).
+- Requirements: instructors upload a cover picture for a course, with private file storage and a malware scan (REQ-API-070 to 072, REQ-INS-070, REQ-STU-070, REQ-ADM-070, REQ-LND-070); feature discussion 0015, decision 0005.
 - Requirements: admins upload a cover picture for a course, with private file storage and a malware scan (REQ-API-070 to 072, REQ-INS-070, REQ-STU-070, REQ-ADM-070, REQ-LND-070); feature discussion 0015, decision 0006.
 - Production on Coolify: one image per app, a Compose file with a private database and Redis, migrations on every deployment, and a database user for the API that can only read and change rows (REQ-GLB-002, REQ-GLB-SEC-002, 009, 010); decision 0005 and docs/deployment.md.
 - Fix: the API starts under `pnpm dev` on Windows; its dev script now uses the Node.js watch mode instead of `tsx watch` (REQ-API-001).
@@ -11,6 +17,7 @@
 - Admin portal: every form and question opens in a modal and every result is a toast: people, course review, prices, enrollments, payments, payment methods, CSV import, login and password pages (REQ-GLB-011).
 - Instructor portal: new course, course details, sections, lessons, video preview and change password open in a modal; every question is a modal and every result a toast (REQ-GLB-011).
 - Student portal: change password, two-step login on and off and every question open in a modal; results of payments, lessons, login and registration are toasts (REQ-GLB-011).
+- Two-step login is optional for everyone: admins and instructors log in with their password, and switch two-step login on or off on their account page. Who has it on keeps it on (REQ-GLB-SEC-004, REQ-API-012, 015, 017, REQ-ADM-012, REQ-INS-008).
 - Requirements: lesson pictures and a clear difference between completed and open lessons (REQ-API-027, REQ-STU-016).
 - API: an enrolled student gets the picture of a lesson's video from the API itself; the video ID and YouTube's address stay hidden (REQ-API-027).
 - Student portal: new course and lesson pages with a picture for every lesson, a clear difference between completed and open lessons, progress in percent, and the video in the whole window. Course covers are photos (REQ-STU-016).

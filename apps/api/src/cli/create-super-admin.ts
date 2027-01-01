@@ -63,7 +63,7 @@ async function main() {
       },
       { name, email, password, allowAdditional },
     );
-    console.log("Super Admin created. They must set up 2FA at first login.");
+    console.log("Super Admin created. Two-step login is optional: switch it on under My account.");
   } finally {
     await db.$disconnect();
     redis.disconnect();

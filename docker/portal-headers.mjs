@@ -5,11 +5,13 @@
 const PORTALS = ["admin", "instructor", "student"];
 const app = process.argv[2];
 const apiUrl = process.env.VITE_API_URL;
+// Empty until the file storage is set up (REQ-API-070).
+const filesUrl = process.env.VITE_FILES_URL;
 if (!PORTALS.includes(app)) throw new Error(`Portal must be one of: ${PORTALS.join(", ")}`);
 if (!apiUrl) throw new Error("VITE_API_URL is required");
 
 const { securityHeaders } = await import(`../apps/${app}/security-headers.ts`);
-for (const [name, value] of Object.entries(securityHeaders(apiUrl))) {
+for (const [name, value] of Object.entries(securityHeaders(apiUrl, filesUrl))) {
   if (/["$\\\n]/.test(value)) throw new Error(`Header ${name} has a character nginx would change`);
   console.log(`add_header ${name} "${value}" always;`);
 }

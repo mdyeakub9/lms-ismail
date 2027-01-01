@@ -91,6 +91,12 @@ services:
       STUDENT_PORTAL_URL: https://app.${LMS_DOMAIN:-qawmiandakhil.com}
       SMTP_URL: ${SMTP_URL:?}
       MAIL_FROM: ${MAIL_FROM:-no-reply@qawmiandakhil.com}
+      # Uploads (REQ-API-070): fill in all five or none. Without them every upload is refused.
+      STORAGE_BUCKET_URL: ${STORAGE_BUCKET_URL:-}
+      STORAGE_REGION: ${STORAGE_REGION:-}
+      STORAGE_KEY_ID: ${STORAGE_KEY_ID:-}
+      STORAGE_SECRET: ${STORAGE_SECRET:-}
+      CLAMAV_HOST: ${CLAMAV_HOST:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -103,6 +109,8 @@ services:
       API_URL: http://api:4000
       SITE_URL: https://${LMS_DOMAIN:-qawmiandakhil.com}
       STUDENT_PORTAL_URL: https://app.${LMS_DOMAIN:-qawmiandakhil.com}
+      # Only the address, so that pages may show course covers from there (REQ-LND-070).
+      STORAGE_BUCKET_URL: ${STORAGE_BUCKET_URL:-}
 
   admin:
     <<: *hardening
@@ -110,7 +118,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: admin
-      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}" }
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "${STORAGE_BUCKET_URL:-}" }
     mem_limit: 64m
 
   instructor:
@@ -119,7 +127,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: instructor
-      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}" }
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "${STORAGE_BUCKET_URL:-}" }
     mem_limit: 64m
 
   student:
@@ -128,7 +136,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: student
-      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}" }
+      args: { VITE_API_URL: "https://api.${LMS_DOMAIN:-qawmiandakhil.com}", VITE_FILES_URL: "${STORAGE_BUCKET_URL:-}" }
     mem_limit: 64m
 
 volumes:
