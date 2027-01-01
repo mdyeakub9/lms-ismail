@@ -413,9 +413,9 @@ All Admin portal screens use the look of REQ-GLB-010. Every rule in REQ-ADM-012 
 Brings the numbers of REQ-ADM-014, 021 and 044 together on one page. The page adds two things: a chart and a short list of recent payments.
 
 **Acceptance criteria**
-- [ ] At the top: number of students, income this month (with the total), published courses (with the number waiting for review) and number of instructors. Each opens its list. Buttons to add a student and to import from CSV.
+- [ ] At the top: number of students, income this month (with the total), published courses (with the number not published yet) and number of instructors. Each opens its list. Buttons to add a student and to import from CSV.
 - [ ] A chart of the last 30 days that switches between income and new students, with the sum of the period (REQ-API-028). Pointing at a day shows its value; a screen reader gets the same numbers as a table.
-- [ ] "Needs your attention": payments to check, courses to review and students who have not used their invitation yet, each with its number and a link to the filtered list.
+- [ ] "Needs your attention": payments to check, courses not published yet and students who have not used their invitation yet, each with its number and a link to the filtered list.
 - [ ] The first five payments of the payments list (REQ-ADM-041: waiting ones first) with student, course, amount, status and date.
 - [ ] Students and instructors by status, as a bar and as numbers, each status linking to the filtered list.
 
