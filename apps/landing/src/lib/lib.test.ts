@@ -18,6 +18,16 @@ describe("Content-Security-Policy (REQ-LND-015)", () => {
     expect(csp).toContain("; img-src 'self' data:;");
     expect(csp.match(/https:/g)).toHaveLength(1);
   });
+
+  it("adds only our own bucket for pictures, and nothing else changes (REQ-LND-070)", () => {
+    const without = contentSecurityPolicy("abc", false);
+    for (const bucket of ["https://files.example.com/lms", "https://files.example.com/lms/"]) {
+      const csp = contentSecurityPolicy("abc", false, bucket);
+      expect(csp).toContain("; img-src 'self' data: https://files.example.com/lms/;");
+      expect(csp.replace(" https://files.example.com/lms/", "")).toBe(without);
+    }
+    expect(contentSecurityPolicy("abc", false, "")).toBe(without);
+  });
 });
 
 describe("course price (REQ-LND-010)", () => {

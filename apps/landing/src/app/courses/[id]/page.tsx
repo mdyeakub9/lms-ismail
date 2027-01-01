@@ -1,6 +1,6 @@
 import { shortNames, type PublicCourse } from "@lms/shared";
 import type { Metadata } from "next";
-import { Icon } from "@lms/ui/website";
+import { Icon, coversFor } from "@lms/ui/website";
 import { notFound } from "next/navigation";
 import { Unavailable } from "../../../components/site";
 import { getCourse } from "../../../lib/api";
@@ -24,6 +24,7 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
   const course = answer.data;
   // A course with one subject shows its sections directly.
   const only = course.subjects.length === 1 ? course.subjects[0] : undefined;
+  const { covers, credits } = coversFor([course]);
   const price = priceText(course.priceMinor, course.currency);
   return (
     <div className="wrap page course-page">
@@ -42,13 +43,17 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
           {only ? <Sections sections={only.sections} /> : course.subjects.map((subject, i) => <Subject key={i} subject={subject} open={i === 0} />)}
         </section>
       </div>
-      <aside className="card enroll">
-        {course.instructorNames.length > 0 ? (
-          <p><span className="muted small">{t.instructor(course.instructorNames.length)}</span><strong>{shortNames(course.instructorNames, t.moreNames)}</strong></p>
-        ) : null}
-        {price ? <p className="price"><span className="muted small">{t.price}</span><strong>{price}</strong></p> : null}
-        <a className="btn btn-primary" href={enrollUrl(course.id)}>{t.enroll}</a>
-        <p className="locked small"><Icon name="lock" /><span>{t.locked}</span></p>
+      <aside className="course-side">
+        <div className="card enroll">
+          {covers}
+          {course.instructorNames.length > 0 ? (
+            <p><span className="muted small">{t.instructor(course.instructorNames.length)}</span><strong>{shortNames(course.instructorNames, t.moreNames)}</strong></p>
+          ) : null}
+          {price ? <p className="price"><span className="muted small">{t.price}</span><strong>{price}</strong></p> : null}
+          <a className="btn btn-primary" href={enrollUrl(course.id)}>{t.enroll}</a>
+          <p className="locked small"><Icon name="lock" /><span>{t.locked}</span></p>
+        </div>
+        {credits}
       </aside>
     </div>
   );
