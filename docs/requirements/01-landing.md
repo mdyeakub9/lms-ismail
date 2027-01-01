@@ -179,6 +179,7 @@ For now the website addresses only students of the Dakhil exam 2027. Where this 
 - [ ] Team page: an optional text and a card for each member with name, role and text. A card shows the photo of the member, or the first letters of the name when there is none (owner, 2027-01-01: "team member der image dewa jabe").
 - [ ] Contact us page: the contact page of REQ-LND-012 under this name.
 - [ ] The banner of the ready-made page has two buttons: "Buy our course" leads to the courses, and "Register for Dakhil with us" leads to the services page. A button that leads to the services opens that page.
+- [ ] On a phone the page links and "Log in" are behind a menu button (hamburger) in the header; "Register" stays visible. The menu closes after a choice and with Esc, and works with a keyboard and a screen reader (owner, 2027-01-01: "mobile view te hamber ger use koro navigation er jonno").
 - [ ] No person, phone number or address is made up. All pages work at 360 px width and are in `sitemap.xml`.
 
 ### REQ-LND-070: Own cover pictures on the website
