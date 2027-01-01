@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Requirements: uploaded pictures are made about 20 KB, at most 50 KB, and kept in a private folder on our own server instead of a storage bucket (REQ-GLB-003, REQ-GLB-SEC-007, REQ-API-037, 070, 071, REQ-LND-070, REQ-ADM-070, REQ-INS-070, REQ-STU-070).
+- Requirements: Services, Team and Contact us pages on the public website, and two banner buttons for the course and the registration (REQ-LND-020, REQ-ADM-036, REQ-API-037); feature discussion 0023.
 - Requirements: two-factor authentication is optional for every role, in all portals; staff switch it on or off on their account page (REQ-GLB-SEC-004, REQ-ADM-012, REQ-INS-008, REQ-API-012, 015, 017); feature discussion 0022.
 - A course holds subjects, for example Dakhil-2027 with Arabic, Bangla and ICT. Admins create the course and its subjects, invite one or more instructors to each subject, and publish; the review step is gone. Instructors add sections, lessons and videos only in their own subjects. Students and visitors see the lessons by subject. Every course from before keeps its lessons, enrollments and payments, and gets one subject with its own title (REQ-API-090 to 093, REQ-ADM-090 to 092, REQ-INS-090, 091, REQ-STU-090).
 - Public website: course cards and the course page show the course's own cover picture, otherwise a photo; pictures are allowed only from the website itself and our own bucket (REQ-LND-070).

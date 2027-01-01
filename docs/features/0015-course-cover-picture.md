@@ -40,3 +40,12 @@ The first draft let the instructor upload it. Since [0019](0019-subjects-in-a-co
 Option 1 for both; see [decision 0006](../decisions/0006-file-storage-and-malware-scan.md). The same storage and scan can later serve PDF files and assignments.
 
 Not part of this: cropping by hand, more than one picture per course, pictures for lessons, uploads by students or instructors.
+
+## Change on 2027-01-01: small pictures on our own server
+
+Owner: "picuture size komaiya amar server e upload kore daw / doro ekta picute 20kb heigst 50kb".
+
+- Pictures no longer go to a paid storage bucket. They are kept in a private folder on our own server and shown through short-lived signed links of the API, so nobody can list them or guess an address. This replaces option 1 for the storage; REQ-GLB-003 and REQ-GLB-SEC-007 are changed for pictures only. PDF files and assignments still belong in Object Storage.
+- Every picture is made about 20 KB, at most 50 KB. Covers are therefore stored as 960 x 540 instead of 1280 x 720. At 50 KB, 1,000 pictures need about 50 MB of disk.
+- The folder has to be part of the server's backup.
+- With more than one API server, all of them need the same folder, or the pictures move to Object Storage then.

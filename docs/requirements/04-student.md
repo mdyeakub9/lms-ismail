@@ -230,4 +230,4 @@ Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-co
 **Acceptance criteria**
 - [ ] "My courses", the catalog and the course page show the course's own picture when it has one, otherwise the photo of REQ-STU-016.
 - [ ] Photographers are named only for the portal's own photos. When a picture cannot be loaded, a plain cover is shown.
-- [ ] The Content-Security-Policy allows pictures only from the portal itself and from our own bucket (REQ-GLB-SEC-002).
+- [ ] The Content-Security-Policy allows pictures only from the portal itself and from the address of our own pictures (REQ-API-070) (REQ-GLB-SEC-002).
