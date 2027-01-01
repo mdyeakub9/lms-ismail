@@ -55,7 +55,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["*.{js,cjs}", "scripts/**/*.{js,mjs}"],
+    files: ["*.{js,cjs}", "scripts/**/*.{js,mjs}", "docker/**/*.mjs"],
     languageOptions: { globals: globals.node },
   },
   {

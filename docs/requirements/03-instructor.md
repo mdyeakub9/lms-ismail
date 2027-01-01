@@ -76,10 +76,9 @@ The same screens and rules as the Admin portal (REQ-ADM-012), for the `instructo
 - **Source:** REQ-INS-001
 
 **Acceptance criteria**
-- [ ] Home page lists only the instructor's own courses, newest change first, 25 per page, with title, status (draft, waiting for review, published, sent back, unpublished), number of lessons and last change date.
+- [ ] Home page lists only the courses in which the instructor has a subject (REQ-ADM-092), newest change first, 25 per page, with title, status (draft, published, unpublished), own subjects, number of lessons and last change date.
 - [ ] Filter by status.
-- [ ] "New course" form: title (3 to 150 characters), short summary (up to 300), description (plain text, up to 5,000). A new course starts as **draft**.
-- [ ] An instructor can have at most 50 courses *(setting)*.
+- [ ] An instructor cannot create a course; admins do (REQ-ADM-090).
 
 ### REQ-INS-011: Course builder: sections and lessons (Phase 3 part of REQ-INS-001)
 
@@ -87,12 +86,12 @@ The same screens and rules as the Admin portal (REQ-ADM-012), for the `instructo
 - **Source:** REQ-INS-001 ("course builder (sections, lessons, drag-and-drop order)")
 
 **Acceptance criteria**
-- [ ] Course page shows the course details (editable) and its sections in order, each with its lessons in order.
+- [ ] Course page shows the course details (read only) and, for each own subject, its sections in order, each with its lessons in order.
 - [ ] Add, rename and delete a section (title 1 to 150 characters). Deleting a section that still has lessons asks for confirmation and deletes its lessons too.
 - [ ] Add, edit and delete a lesson: title (1 to 150 characters), YouTube video, notes (plain text, up to 5,000).
 - [ ] Change the order of sections, and of lessons inside a section, by drag-and-drop. Up/down buttons do the same for keyboard users.
-- [ ] A lesson can be moved to another section of the same course.
-- [ ] At most 30 sections and 300 lessons per course *(setting)*.
+- [ ] A lesson can be moved to another section of the same subject.
+- [ ] At most 30 sections and 300 lessons per subject *(setting)*.
 - [ ] Text the instructor typed is always shown as plain text (line breaks kept), never as HTML.
 
 ### REQ-INS-012: YouTube video on a lesson (Phase 3 part of REQ-INS-002)
@@ -109,7 +108,7 @@ The same screens and rules as the Admin portal (REQ-ADM-012), for the `instructo
 
 ### REQ-INS-013: Submit a course for review
 
-- **Status:** approved
+- **Status:** dropped (owner, 2026-12-30; replaced by REQ-ADM-091 as soon as those are built)
 - **Source:** plan doc phase 3 ("publish/approve"), REQ-ADM-004
 
 **Acceptance criteria**
@@ -120,12 +119,36 @@ The same screens and rules as the Admin portal (REQ-ADM-012), for the `instructo
 
 ### REQ-INS-014: Delete a course
 
-- **Status:** approved
+- **Status:** dropped (owner, 2026-12-30; replaced by REQ-ADM-091 as soon as those are built)
 - **Source:** REQ-INS-001, REQ-GLB-SEC-009 (soft delete)
 
 **Acceptance criteria**
 - [ ] An instructor can delete a course only if it was never published. It asks for confirmation.
 - [ ] Delete is a soft delete (`deleted_at`); a deleted course is gone from every list and cannot be opened.
+
+## Subjects of an instructor (REQ-INS-090 to 091)
+
+`approved` together with REQ-API-090 to 093, REQ-ADM-090 to 092 and REQ-STU-090. Details: [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md).
+
+### REQ-INS-090: Work in the own subjects
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("admin course create korbe and subject create korbe shekhane instructor ke invite korbe tokhon instructor sey course e video dite parbe", "ekadhik instructor o thakte pare"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+**Acceptance criteria**
+- [ ] An instructor adds and changes sections, lessons, videos and notes (REQ-INS-011, 012) only in the subjects an admin added them to. Other subjects of the course are shown by name only.
+- [ ] The instructor cannot change the course details, the subjects, the price or the status, and cannot invite anyone.
+- [ ] Changes in a published course are live at once; the page says so.
+- [ ] With no subject yet, the home page says that an admin has to add one.
+
+### REQ-INS-091: Several instructors in one subject
+
+- **Status:** approved
+- **Source:** owner, 2026-12-30 ("admin course create korbe and subject create korbe shekhane instructor ke invite korbe tokhon instructor sey course e video dite parbe", "ekadhik instructor o thakte pare"); [docs/features/0019-subjects-in-a-course.md](../features/0019-subjects-in-a-course.md)
+
+**Acceptance criteria**
+- [ ] All instructors of a subject have the same rights in it and see each other's names, never the email.
+- [ ] When someone else changed the order or deleted something in between, the change is refused with a clear message and the page loads the newest state. Nothing is overwritten silently in the order of sections and lessons.
 
 ## Portal redesign (REQ-INS-015)
 
@@ -139,26 +162,23 @@ All Instructor portal screens use the look of REQ-GLB-010. Every rule in REQ-INS
 **Acceptance criteria**
 - [ ] The same side menu and login layout as the Admin portal (REQ-ADM-023).
 - [ ] "My courses" shows cards with a cover photo, title, status, number of lessons and last change date, with the status filter as tabs. The cover is picked by the portal; nothing is uploaded or stored.
-- [ ] The course page opens with the cover photo, title, status, number of sections and lessons, last change date and the submit button. Every page with cover photos names the photographers.
+- [ ] The course page opens with the cover photo, title, status, number of sections and lessons, and last change date. Every page with cover photos names the photographers.
 - [ ] The course builder uses icon buttons on sections and lessons. Drag-and-drop and the up/down buttons both stay.
-- [ ] The course builder lists what is still missing before the course can be submitted (the same checks as today).
+- [ ] The course builder lists the lessons that have no video yet.
 - [ ] Every action that asks for confirmation today still does.
 
 ## Course cover picture (REQ-INS-070)
 
 Details: [docs/features/0015-course-cover-picture.md](../features/0015-course-cover-picture.md).
 
-### REQ-INS-070: Own cover picture for a course
+### REQ-INS-070: Own cover pictures in the Instructor portal
 
 - **Status:** approved
 - **Source:** owner, 2026-12-25 ("course er tumbnail upload ta missing lagtece")
 
-This replaces "nothing is uploaded or stored" in REQ-INS-015. A course without an own picture keeps the photo of REQ-INS-015.
+This replaces "nothing is uploaded or stored" in REQ-INS-015.
 
 **Acceptance criteria**
-- [ ] The course page has a "Cover picture" part. The instructor picks a picture in a modal, sees a preview in the shape of the cover, and uploads it. The result is a toast.
-- [ ] The modal names the allowed types, the size limit and the best size. A wrong type or a file that is too big is refused before it is sent.
-- [ ] The picture can be changed and removed (after a confirmation), but not while the course waits for review. On a published course the change is live at once.
-- [ ] "My courses" and the course page show the own picture. Photographers are named only for the portal's own photos.
-- [ ] When a picture cannot be loaded, a plain cover is shown.
+- [ ] "My courses" and the course page show the course's own picture when it has one, otherwise the photo of REQ-INS-015. Instructors cannot change it.
+- [ ] Photographers are named only for the portal's own photos. When a picture cannot be loaded, a plain cover is shown.
 - [ ] The Content-Security-Policy allows pictures only from the portal itself and from our own bucket (REQ-GLB-SEC-002).
