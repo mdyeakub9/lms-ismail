@@ -313,6 +313,16 @@ Adds to the website builder of REQ-ADM-032.
 - [ ] The banner has a third layout, "photos in arches". Every section has a choice of pattern, or none.
 - [ ] A button can lead to the services on the home page.
 
+### REQ-ADM-036: Team and page links in the website builder
+
+- **Status:** approved
+- **Source:** owner, 2027-01-01; [docs/features/0023-website-pages.md](../features/0023-website-pages.md)
+
+**Acceptance criteria**
+- [ ] One more part of the whole website: the team, with a text and up to 24 members (name, role, text). Members can be added, removed and moved. While it is open, the preview shows the team page.
+- [ ] The menu links can be switched on and off for services, team, courses, notices, about and contact.
+- [ ] "Use the ready-made page" also sets the menu links of REQ-LND-020. Team, contact details and all other settings stay.
+
 ## Payments (REQ-ADM-040 to 044)
 
 `approved` together with REQ-API-040 to 045. Details: [docs/features/0007-payments.md](../features/0007-payments.md). This is the first part of REQ-ADM-005.

@@ -449,6 +449,15 @@ Read-only endpoints under `/public`, no login needed.
 - [ ] The website content accepts what REQ-ADM-035 describes. A photo or pattern that is not on the list, a second services section and unknown fields are refused.
 - [ ] Texts saved or published before this change are kept and look as before: no pattern, and no photo in the call to action.
 
+### REQ-API-037: Team and page links in the website content
+
+- **Status:** approved
+- **Source:** owner, 2027-01-01; [docs/features/0023-website-pages.md](../features/0023-website-pages.md)
+
+**Acceptance criteria**
+- [ ] The website content accepts what REQ-ADM-036 describes, with a fixed length limit for every field. More than 24 members, a member without a name, and unknown fields are refused.
+- [ ] Texts saved or published before this change are kept, with an empty team, and the links to services and team switched on.
+
 ## Phase 4: enrollment and student course access (REQ-API-023 to 026)
 
 All of these are `approved` together with REQ-STU-010 to 015 and REQ-ADM-024 to 025. Details and choices: [docs/features/0005-enrollment-student-portal-phase-4.md](../features/0005-enrollment-student-portal-phase-4.md). Numbers marked *(setting)* can be changed through configuration.

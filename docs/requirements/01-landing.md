@@ -168,6 +168,19 @@ For now the website addresses only students of the Dakhil exam 2027. Where this 
 - [ ] On a phone the buttons of the banner stay at the bottom of the screen once the banner is scrolled away.
 - [ ] The page shows no price, payment number, number of students, result or opinion that the owner has not given.
 
+### REQ-LND-020: Home, Services, Team and Contact us
+
+- **Status:** approved
+- **Source:** owner, 2027-01-01; [docs/features/0023-website-pages.md](../features/0023-website-pages.md)
+
+**Acceptance criteria**
+- [ ] The menu of a new website shows Home, Services, Team and Contact us, in this order. The other page links (courses, notices, about) can still be switched on by the admin. Home is always in the menu; the other links follow REQ-LND-016: a page without content has no link and answers "not found".
+- [ ] Services page: the services section of the published home page, followed by its sections with subjects, steps, questions and call to action, in the admin's order. Nothing has to be written twice.
+- [ ] Team page: an optional text and a card for each member with name, role and text. Until photos can be uploaded, a card shows the first letters of the name.
+- [ ] Contact us page: the contact page of REQ-LND-012 under this name.
+- [ ] The banner of the ready-made page has two buttons: "Buy our course" leads to the courses, and "Register for Dakhil with us" leads to the services page. A button that leads to the services opens that page.
+- [ ] No person, phone number or address is made up. All pages work at 360 px width and are in `sitemap.xml`.
+
 ### REQ-LND-070: Own cover pictures on the website
 
 - **Status:** approved
