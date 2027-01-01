@@ -456,6 +456,10 @@ Read-only endpoints under `/public`, no login needed.
 
 **Acceptance criteria**
 - [ ] The website content accepts what REQ-ADM-036 describes, with a fixed length limit for every field. More than 24 members, a member without a name, and unknown fields are refused.
+- [ ] Photos of team members are uploaded by SUPER_ADMIN and ADMIN only, with the file rules of REQ-API-070 and 071: content check, malware scan, at most 5 MB and 40 million pixels, the same hourly limit, nothing of the file's extra data kept. At least 200 x 200 pixels. The API stores a new square WebP picture of 480 x 480 under a random name.
+- [ ] Visitors get signed links only to the photos of the published team, admins also to those of the draft. A photo ID that the API did not give out is refused.
+- [ ] A photo that neither the draft nor the published team uses any more is deleted when that change is saved or published. An uploaded photo that was never saved is deleted after a day, with the next upload, save or publish.
+- [ ] Uploading is in the audit log with the ID only.
 - [ ] Texts saved or published before this change are kept, with an empty team, and the links to services and team switched on.
 
 ## Phase 4: enrollment and student course access (REQ-API-023 to 026)
