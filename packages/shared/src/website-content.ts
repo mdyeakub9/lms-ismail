@@ -235,7 +235,7 @@ export type WebsiteContent = z.infer<typeof WebsiteContentSchema>;
  */
 export const DEFAULT_WEBSITE_CONTENT: WebsiteContent = {
   theme: "green",
-  siteName: "LMS",
+  siteName: "QawmianDakhil",
   menu: { services: true, team: true, courses: false, notices: false, about: false, contact: true },
   footerText: "Dakhil registration and online courses for Dakhil 2027 students.",
   about: "",
