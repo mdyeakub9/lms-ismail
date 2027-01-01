@@ -1,6 +1,7 @@
 import { DEFAULT_WEBSITE_CONTENT, type WebsiteSection } from "@lms/shared";
+import { randomBytes } from "node:crypto";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { as, loggedIn } from "../../test/accounts.js";
 import { setupTestApp } from "../../test/helpers.js";
 
@@ -100,8 +101,17 @@ describe("website texts (REQ-ADM-030, REQ-API-031, 032)", () => {
 
 describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
   const faq = (id: string, answer = "Yes."): WebsiteSection => ({
-    id, type: "faq", hidden: false, background: "light", title: "Questions", items: [{ question: "Is it easy?", answer }],
+    id, type: "faq", hidden: false, background: "light", pattern: "none", title: "Questions", items: [{ question: "Is it easy?", answer }],
   });
+  const base = { hidden: false, background: "white", pattern: "none", title: "Title", text: "" };
+  const SUBJECTS = { ...base, id: "s", type: "subjects", items: [{ title: "Science", subjects: "Physics\nChemistry" }] };
+  const TOUR = { ...base, id: "t", type: "tour", items: [{ picture: "lesson", title: "Lessons", text: "" }] };
+  const button = { label: "Start", target: "register" };
+  const SERVICE = { photo: "pen", label: "", title: "Dakhil registration", text: "", points: "One\nTwo", button };
+  const SERVICES = {
+    ...base, id: "o", type: "services", pattern: "arches", items: [SERVICE],
+    together: { title: "Both", text: "", button: { label: "Go", target: "services" } },
+  };
   const put = async (sections: unknown[]) =>
     (await admin()).put("/admin/website/draft", { version: 0, content: { ...TEXT, sections } });
 
@@ -115,18 +125,69 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
   });
 
   it("not allowed: unknown types or fields, repeats, typed-in addresses and too much text", async () => {
-    const cta = { id: "c", type: "cta", hidden: false, background: "dark", title: "Start", text: "" };
+    const cta = { id: "c", type: "cta", hidden: false, background: "dark", pattern: "stars", title: "Start", text: "", photo: "iwan" };
     const bad: unknown[][] = [
       [{ ...faq("a"), type: "html" }],
       [{ ...faq("a"), html: "<script>" }],
       [faq("a"), faq("a")],
       [...TEXT.sections, { ...TEXT.sections[0], id: "second" }],
+      [{ ...TOUR, items: [{ ...TOUR.items[0], picture: "https://example.com/a.png" }] }],
+      [{ ...TOUR, items: Array(5).fill(TOUR.items[0]) }],
+      [{ ...SUBJECTS, items: Array(5).fill(SUBJECTS.items[0]) }],
+      [{ ...SUBJECTS, items: [{ title: "Science", subjects: "x".repeat(801) }] }],
       [{ ...cta, button: { label: "Go", target: "https://example.com" } }],
+      [{ ...faq("a"), pattern: "https://example.com/a.svg" }],
+      [{ ...cta, button, photo: "../secret.jpg" }],
+      [{ ...TEXT.sections[0], photos: ["quran", "pen"] }],
+      [SERVICES, { ...SERVICES, id: "o2" }],
+      [{ ...SERVICES, items: [{ ...SERVICE, photo: "https://example.com/a.jpg" }] }],
+      [{ ...SERVICES, items: [{ ...SERVICE, price: 500 }] }],
+      [{ ...SERVICES, items: Array(5).fill(SERVICE) }],
       Array.from({ length: 21 }, (_, i) => faq(`f${i}`)),
       Array.from({ length: 4 }, (_, i) => ({ ...faq(`f${i}`), items: Array(12).fill({ question: "Q", answer: "x".repeat(900) }) })),
     ];
     for (const sections of bad) expect((await put(sections)).status, JSON.stringify(sections).slice(0, 90)).toBe(400);
     expect((await put([{ ...cta, button: { label: "Go", target: "register" } }])).status).toBe(200);
+  });
+
+  it("publishes subjects and pictures of the Student portal (REQ-API-034)", async () => {
+    const api = await admin();
+    expect((await put([SUBJECTS, TOUR])).status).toBe(200);
+    expect((await api.post("/admin/website/publish", { version: 1 })).status).toBe(200);
+    expect((await visitor("/public/website")).body.content.sections).toEqual([SUBJECTS, TOUR]);
+  });
+
+  it("publishes services with their photos and pattern (REQ-API-036)", async () => {
+    const api = await admin();
+    expect((await put([SERVICES])).status).toBe(200);
+    expect((await api.post("/admin/website/publish", { version: 1 })).status).toBe(200);
+    expect((await visitor("/public/website")).body.content.sections).toEqual([SERVICES]);
+  });
+
+  it("keeps texts stored before there were patterns and photos to choose (REQ-API-036)", async () => {
+    const without = (section: object, ...fields: string[]) => Object.fromEntries(Object.entries(section).filter(([field]) => !fields.includes(field)));
+    const [banner, cta] = [TEXT.sections.find((s) => s.type === "banner"), TEXT.sections.find((s) => s.type === "cta")];
+    const old = {
+      ...TEXT,
+      sections: [{ ...without(banner ?? {}, "pattern", "photos"), layout: "photo" }, without(faq("a"), "pattern"), without(cta ?? {}, "pattern", "photo")],
+    };
+    await t.db.websiteContent.create({
+      data: { key: "landing", draft: old, published: old, version: 1, publishedVersion: 1, updatedAt: new Date(), publishedAt: new Date() },
+    });
+    const { sections } = (await visitor("/public/website")).body.content;
+    expect(sections[0]).toMatchObject({ layout: "photo", pattern: "none" });
+    expect(sections[1]).toEqual(faq("a"));
+    expect(sections[2]).toEqual({ ...cta, pattern: "none", photo: "none" });
+  });
+
+  it("reads a banner stored when it had a drawing (REQ-API-034)", async () => {
+    const banner = Object.fromEntries(Object.entries(TEXT.sections[0] ?? {}).filter(([field]) => field !== "badge"));
+    const old = { ...TEXT, sections: [{ ...banner, title: "Our headline", layout: "drawing" }, faq("a")] };
+    await t.db.websiteContent.create({
+      data: { key: "landing", draft: old, published: old, version: 3, publishedVersion: 3, updatedAt: new Date(), publishedAt: new Date() },
+    });
+    expect((await visitor("/public/website")).body.content.sections).toEqual([{ ...banner, badge: "", title: "Our headline", layout: "photo" }, faq("a")]);
+    expect((await (await admin()).get("/admin/website")).body).toMatchObject({ version: 3, unpublishedChanges: false });
   });
 
   it("reads texts stored before there were sections", async () => {
@@ -142,6 +203,75 @@ describe("website sections (REQ-ADM-032, REQ-API-033)", () => {
     expect(content.sections.map((s: WebsiteSection) => s.type)).toEqual(["banner", "courses", "notices", "about", "contact"]);
     expect(content.sections[0]).toMatchObject({ title: "Old headline", subtitle: "Old subtitle", button: { label: "Join" } });
     expect((await (await admin()).get("/admin/website")).body).toMatchObject({ version: 2, unpublishedChanges: false });
+  });
+});
+
+describe("review videos (REQ-ADM-034, REQ-API-035)", () => {
+  // New IDs for every run: lessons of an earlier run are still in the test database.
+  const newVideo = () => randomBytes(8).toString("base64url");
+  const VIDEO = newVideo();
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const picture = (id: string, area = "public") => `/${area}/website/videos/${id}/picture`;
+  const videos = (video: string, hidden = false) => ({
+    ...TEXT,
+    sections: [{ id: "v", type: "videos", hidden, background: "white", pattern: "none", title: "Reviews", text: "", items: [{ video, name: "Karim", detail: "" }] }],
+  });
+  const youtube = () => {
+    const fake = vi.fn(async (_url: string) => new Response(JPEG));
+    vi.stubGlobal("fetch", fake);
+    return fake;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stores a pasted link as the video ID and gives visitors the picture once it is published", async () => {
+    const fake = youtube();
+    const api = await admin();
+    const saved = await api.put("/admin/website/draft", { version: 0, content: videos(`https://youtu.be/${VIDEO}?si=abc`) });
+    expect(saved.body.draft.sections[0].items[0].video).toBe(VIDEO);
+    expect((await visitor(picture(VIDEO))).status).toBe(404);
+    expect(fake).not.toHaveBeenCalled();
+    expect((await api.get(picture(VIDEO, "admin"))).status).toBe(200);
+    await api.post("/admin/website/publish", { version: 1 });
+    const res = await visitor(picture(VIDEO));
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toBe("image/jpeg");
+    expect(Buffer.compare(res.body as Buffer, JPEG)).toBe(0);
+    expect(fake).toHaveBeenCalledTimes(1);
+    expect(fake.mock.calls[0]?.[0]).toBe(`https://i.ytimg.com/vi/${VIDEO}/hqdefault.jpg`);
+  });
+
+  it("not allowed: other links, other pictures, a hidden section, no admin login", async () => {
+    const fake = youtube();
+    const api = await admin();
+    for (const link of ["", "https://example.com/watch?v=aBcDeFgHiJ1", "javascript:alert(1)", "https://vimeo.com/12345678901"]) {
+      expect((await api.put("/admin/website/draft", { version: 0, content: videos(link) })).status, link).toBe(400);
+    }
+    await api.put("/admin/website/draft", { version: 0, content: videos(VIDEO, true) });
+    await api.post("/admin/website/publish", { version: 1 });
+    expect((await visitor(picture(VIDEO))).status).toBe(404);
+    expect((await visitor(picture("zzzzzzzzzzz"))).status).toBe(404);
+    expect((await visitor(picture("not-an-id"))).status).toBe(400);
+    expect((await visitor(picture(VIDEO, "admin"))).status).toBe(401);
+    const student = as(t, (await loggedIn(t, "STUDENT")).token);
+    expect((await student.get(picture(VIDEO, "admin"))).status).toBe(403);
+    expect(fake).not.toHaveBeenCalled();
+  });
+
+  it("not allowed: the video of a lesson, when saving and when publishing (REQ-GLB-004)", async () => {
+    const api = await admin();
+    const teacher = await loggedIn(t, "INSTRUCTOR");
+    const course = await t.db.course.create({ data: { title: "Algebra", instructorId: teacher.user.id } });
+    const section = await t.db.courseSection.create({ data: { courseId: course.id, title: "One", position: 1 } });
+    const lesson = (youtubeVideoId: string) =>
+      t.db.lesson.create({ data: { courseId: course.id, sectionId: section.id, title: "First", position: 1, youtubeVideoId } });
+    const taken = newVideo();
+    await lesson(taken);
+    const refused = await api.put("/admin/website/draft", { version: 0, content: videos(taken) });
+    expect([refused.status, refused.body.error]).toEqual([409, "lesson_video"]);
+    expect((await api.put("/admin/website/draft", { version: 0, content: videos(VIDEO) })).status).toBe(200);
+    await lesson(VIDEO);
+    expect((await api.post("/admin/website/publish", { version: 1 })).status).toBe(409);
+    expect((await visitor("/public/website")).body.content).toBeNull();
   });
 });
 

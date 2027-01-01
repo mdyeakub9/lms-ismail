@@ -1,6 +1,7 @@
 import type { PublicCourseListItem, PublicNotice, WebsiteContent } from "@lms/shared";
 import type { ComponentType, ReactNode } from "react";
-import { Cover, Icon, Mark } from "./art.tsx";
+import { Icon, Mark } from "./art.tsx";
+import { coversFor } from "./covers.tsx";
 import { formatDay, websiteLabels as t } from "./labels.ts";
 
 // The parts of the public website that the Admin portal also shows in the
@@ -11,7 +12,14 @@ import { formatDay, websiteLabels as t } from "./labels.ts";
 export type WebsiteLink = ComponentType<{ href: string; className?: string; children: ReactNode }>;
 
 /** What differs between the website and the preview. */
-export type WebsiteFrame = { content: WebsiteContent; Link: WebsiteLink; loginUrl: string; registerUrl: string };
+export type WebsiteFrame = {
+  /** The picture of a review video, from the website's own address. */
+  VideoPicture: ComponentType<{ videoId: string }>;
+  content: WebsiteContent;
+  Link: WebsiteLink;
+  loginUrl: string;
+  registerUrl: string;
+};
 
 export const hasContact = (c: WebsiteContent) => Boolean(c.contactEmail || c.contactPhone || c.contactAddress);
 
@@ -35,7 +43,7 @@ function PageLinks({ content, Link, label }: { content: WebsiteContent; Link: We
   );
 }
 
-export function Header({ content, Link, loginUrl, registerUrl }: WebsiteFrame) {
+export function Header({ content, Link, loginUrl, registerUrl }: Omit<WebsiteFrame, "VideoPicture">) {
   return (
     <header className="site-header" data-part="header">
       <div className="wrap bar">
@@ -65,19 +73,23 @@ export function Footer({ content, Link }: Pick<WebsiteFrame, "content" | "Link">
 }
 
 export function CourseGrid({ courses, Link }: { courses: PublicCourseListItem[]; Link: WebsiteLink }) {
+  const { covers, credits } = coversFor(courses.map((course) => course.id));
   return (
-    <ul className="grid">
-      {courses.map((course) => (
-        <li key={course.id} className="card course">
-          <Cover id={course.id} />
-          <div className="course-text">
-            <h3><Link href={`/courses/${course.id}`}>{course.title}</Link></h3>
-            {course.summary ? <p className="clamp">{course.summary}</p> : null}
-            <p className="muted small">{t.by(course.instructorName)} · {t.lessons(course.lessonCount)}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="grid">
+        {courses.map((course, i) => (
+          <li key={course.id} className="card course">
+            {covers.at(i)}
+            <div className="course-text">
+              <h3><Link href={`/courses/${course.id}`}>{course.title}</Link></h3>
+              {course.summary ? <p className="clamp muted">{course.summary}</p> : null}
+              <p className="course-facts"><span>{course.instructorName}</span><span>{t.lessons(course.lessonCount)}</span></p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {credits}
+    </>
   );
 }
 

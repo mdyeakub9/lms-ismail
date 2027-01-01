@@ -19,15 +19,16 @@ describe("website builder (REQ-ADM-032)", () => {
     expect(one.id).not.toBe(two.id);
   });
 
-  it("allows a banner, courses, notices, about and contact only once, and 20 sections in all", () => {
+  it("allows a banner, services, courses, notices, about and contact only once, and 20 sections in all", () => {
     expect(canAdd(content.sections, "banner")).toBe(false);
+    expect(canAdd(content.sections, "services")).toBe(false);
     expect(canAdd([], "banner")).toBe(true);
     expect(canAdd(content.sections, "faq")).toBe(true);
     expect(canAdd(Array.from({ length: 20 }, () => newSection([], "faq")), "faq")).toBe(false);
   });
 
   it("moves and inserts sections", () => {
-    const s = content.sections;
+    const s = content.sections.filter((section) => ["banner", "courses", "notices", "about", "contact"].includes(section.type));
     expect(ids(moveTo(s, "contact", 0))).toEqual(["contact", "banner", "courses", "notices", "about"]);
     expect(ids(moveTo(s, "banner", 2))).toEqual(["courses", "notices", "banner", "about", "contact"]);
     expect(ids(moveTo(s, "banner", -1))).toEqual(ids(s));
@@ -40,7 +41,7 @@ describe("website builder (REQ-ADM-032)", () => {
     expect(firstProblem({ ...content, siteName: " " })).toEqual({ part: "header", field: "siteName" });
     expect(firstProblem({ ...content, contactEmail: "nope" })).toEqual({ part: "info", field: "contactEmail" });
     const faq = { ...newSection([], "faq"), items: [{ question: "", answer: "x" }] } as (typeof content.sections)[number];
-    expect(firstProblem({ ...content, sections: [...content.sections, faq] })).toEqual({ part: "faq-1", field: "question" });
+    expect(firstProblem({ ...content, sections: [faq] })).toEqual({ part: "faq-1", field: "question" });
     const about = Array.from({ length: 8 }, (_, i) => ({ ...newSection([], "text"), id: `t${i}`, text: "x".repeat(2900) }) as (typeof content.sections)[number]);
     expect(firstProblem({ ...content, about: "x".repeat(4900), sections: [...about, ...about.map((s) => ({ ...s, id: `${s.id}b` }))] })).toEqual({
       part: null,

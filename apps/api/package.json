@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "prisma migrate deploy",
+    "db:deploy": "prisma migrate deploy && node dist/cli/prepare-database.js",
     "db:migrate:dev": "prisma migrate dev",
     "create-super-admin": "tsx --conditions=development --env-file-if-exists=../../.env src/cli/create-super-admin.ts"
   },
@@ -27,6 +28,7 @@
     "jose": "^6.3.1",
     "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
+    "prisma": "7.10.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -38,7 +40,6 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
-    "prisma": "7.10.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",

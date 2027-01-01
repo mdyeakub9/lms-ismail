@@ -2,6 +2,7 @@ import "server-only";
 import {
   DEFAULT_WEBSITE_CONTENT,
   UuidSchema,
+  YouTubeVideoIdSchema,
   type Page,
   type PublicCourse,
   type PublicCourseListItem,
@@ -27,22 +28,26 @@ export const NOTICES_PER_PAGE = 10;
 
 class NotFoundError extends Error {}
 
-async function get<T>(path: string, visitor?: Record<string, string>): Promise<T> {
+async function ask(path: string, visitor?: Record<string, string>): Promise<Response> {
   const res = await fetch(`${apiUrl()}${path}`, {
-    headers: { Accept: "application/json", ...visitor },
+    headers: { ...visitor },
     cache: "no-store",
     redirect: "error",
     signal: AbortSignal.timeout(5000),
   });
   if (res.status === 404 || res.status === 400) throw new NotFoundError();
   if (!res.ok) throw new Error(`API answered ${res.status}`);
-  return (await res.json()) as T;
+  return res;
 }
 
-async function getForVisitor<T>(path: string): Promise<T> {
+const get = async <T>(path: string, visitor?: Record<string, string>): Promise<T> => (await (await ask(path, visitor)).json()) as T;
+
+async function visitorAddress(): Promise<Record<string, string>> {
   const forwarded = (await headers()).get("x-forwarded-for");
-  return get<T>(path, forwarded ? { "X-Forwarded-For": forwarded } : {});
+  return forwarded ? { "X-Forwarded-For": forwarded } : {};
 }
+
+const getForVisitor = async <T>(path: string): Promise<T> => get<T>(path, await visitorAddress());
 
 /** The data, or "missing" (not found) or "unavailable" (the API cannot be reached). */
 export type Result<T> = { ok: true; data: T } | { ok: false; reason: "missing" | "unavailable" };
@@ -88,6 +93,13 @@ async function one<T>(kind: "courses" | "notices", id: string): Promise<Result<T
 // `cache`: the page and its metadata ask once per visit.
 export const getCourse = cache((id: string) => one<PublicCourse>("courses", id));
 export const getNotice = cache((id: string) => one<PublicNotice>("notices", id));
+
+/** The picture of a review video on the published page, or null (REQ-LND-018). */
+export async function getVideoPicture(id: string): Promise<ArrayBuffer | null> {
+  if (!YouTubeVideoIdSchema.safeParse(id).success) return null;
+  const answer = await result(async () => (await ask(`/public/website/videos/${id}/picture`, await visitorAddress())).arrayBuffer());
+  return answer.ok ? answer.data : null;
+}
 
 /** Every published course or notice for the sitemap, 100 at a time, at most `MAX_PAGES` pages. */
 const MAX_PAGES = 50;

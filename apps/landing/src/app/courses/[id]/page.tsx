@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cover, Icon } from "@lms/ui/website";
+import { Icon } from "@lms/ui/website";
 import { notFound } from "next/navigation";
 import { Unavailable } from "../../../components/site";
 import { getCourse } from "../../../lib/api";
@@ -49,13 +49,10 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
         </section>
       </div>
       <aside className="card enroll">
-        <Cover id={course.id} />
-        <div className="enroll-text">
-          <p><span className="muted small">{t.instructor}</span><strong>{course.instructorName}</strong></p>
-          {price ? <p className="price"><span className="muted small">{t.price}</span><strong>{price}</strong></p> : null}
-          <a className="btn btn-primary" href={enrollUrl(course.id)}>{t.enroll}</a>
-          <p className="locked small"><Icon name="lock" /><span>{t.locked}</span></p>
-        </div>
+        <p><span className="muted small">{t.instructor}</span><strong>{course.instructorName}</strong></p>
+        {price ? <p className="price"><span className="muted small">{t.price}</span><strong>{price}</strong></p> : null}
+        <a className="btn btn-primary" href={enrollUrl(course.id)}>{t.enroll}</a>
+        <p className="locked small"><Icon name="lock" /><span>{t.locked}</span></p>
       </aside>
     </div>
   );

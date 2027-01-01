@@ -46,7 +46,7 @@ Course videos are uploaded to YouTube as **unlisted**. Our servers never host or
 **Acceptance criteria**
 - [ ] A lesson stores only the YouTube video ID.
 - [ ] Videos play through the `youtube-nocookie.com` embed player.
-- [ ] The video ID is never shown in public pages, page source or API responses to anyone except a logged-in student enrolled in that course (and the course's instructor / admins).
+- [ ] The video ID is never shown in public pages, page source or API responses to anyone except a logged-in student enrolled in that course (and the instructors of its subject / admins).
 
 ### REQ-GLB-005: Technology
 
@@ -168,7 +168,7 @@ No system can be guaranteed unhackable forever; these layers together make an at
 ### REQ-GLB-SEC-005: Authorization
 
 - **Status:** approved
-- [ ] Every API route checks role (RBAC) **and** ownership of the record (no IDOR): an instructor only touches their own courses, a student only sees their own data.
+- [ ] Every API route checks role (RBAC) **and** ownership of the record (no IDOR): an instructor only touches the subjects an admin added them to, a student only sees their own data.
 - [ ] Record IDs are UUIDs, never sequential numbers.
 - [ ] Deny by default: a route without an explicit permission rule is rejected.
 

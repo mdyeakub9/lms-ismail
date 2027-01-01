@@ -1,14 +1,19 @@
 import type { ButtonTarget, PublicCourseListItem, PublicNotice, SectionOf, WebsiteSection } from "@lms/shared";
 import type { ReactNode } from "react";
-import { HeroArt, Icon } from "./art.tsx";
+import { Icon } from "./art.tsx";
 import { websiteLabels as t } from "./labels.ts";
 import { ContactList, CourseGrid, NoticeList, hasContact, type WebsiteFrame } from "./parts.tsx";
+import { TourPictureView } from "./pictures.tsx";
+import { Credits, Photo, creditsFor } from "./photos.tsx";
+import { ReviewVideo } from "./ReviewVideo.tsx";
 
 // The home page, section by section (REQ-LND-016).
 
 export type SectionsProps = WebsiteFrame & {
   courses: PublicCourseListItem[];
   notices: PublicNotice[];
+  /** Preview only: videos do not play. */
+  still?: boolean;
   /** Preview only: shown instead of leaving out a section that has nothing to show yet. */
   emptyText?: (section: WebsiteSection) => string;
 };
@@ -21,30 +26,96 @@ function SectionButton({ button, frame, className }: { button: ButtonData; frame
     return <a className={className} href={button.target === "login" ? frame.loginUrl : frame.registerUrl}>{button.label}</a>;
   }
   const { Link } = frame;
-  return <Link className={className} href={`/${button.target}`}>{button.label}</Link>;
+  return <Link className={className} href={button.target === "services" ? "/#services" : `/${button.target}`}>{button.label}</Link>;
 }
 
+const patternClass = (section: WebsiteSection) => (section.pattern === "none" ? "" : ` pattern pattern-${section.pattern}`);
+
 function Banner({ section, frame }: { section: SectionOf<"banner">; frame: WebsiteFrame }) {
+  const { layout } = section;
+  const look = layout === "photo" ? "hero-photo" : `bg-${section.background}${layout === "arches" ? " hero-arches" : ""}`;
   return (
-    <section className={`hero bg-${section.background} hero-${section.layout}`} data-part={section.id}>
-      <div className="wrap hero-in">
+    <section className={`hero ${look}${patternClass(section)}`} data-part={section.id}>
+      <div className="wrap">
         <div className="hero-text">
+          {section.badge ? <p className="hero-badge">{section.badge}</p> : null}
           <h1>{section.title}</h1>
-          {section.subtitle ? <p>{section.subtitle}</p> : null}
+          {section.subtitle ? <p className="lead">{section.subtitle}</p> : null}
           <div className="actions">
-            <SectionButton button={section.button} frame={frame} className="btn btn-accent" />
-            <SectionButton button={section.secondButton} frame={frame} className="btn btn-line" />
+            <SectionButton button={section.button} frame={frame} className="btn btn-primary" />
+            <SectionButton button={section.secondButton} frame={frame} className="btn" />
           </div>
         </div>
-        {section.layout === "drawing" ? <HeroArt /> : null}
+        {layout === "arches" ? (
+          <div className="arches">
+            {section.photos.map((photo, i) => <div key={i} className="arch"><Photo name={photo} className="photo" /></div>)}
+            <Credits of={creditsFor(section.photos)} />
+          </div>
+        ) : null}
       </div>
+      {layout === "photo" ? <div className="hero-picture is-deoband" role="img" aria-label={t.photoOf} /> : null}
     </section>
   );
 }
 
+/** On a phone, the buttons of the banner once it is scrolled away (REQ-LND-019). */
+function QuickButtons({ section, frame }: { section: SectionOf<"banner">; frame: WebsiteFrame }) {
+  if (!section.button.label && !section.secondButton.label) return null;
+  return (
+    <nav className="quick" aria-label={t.quickLinks}>
+      <SectionButton button={section.secondButton} frame={frame} className="btn" />
+      <SectionButton button={section.button} frame={frame} className="btn btn-primary" />
+    </nav>
+  );
+}
+
+function Services({ section, frame }: { section: SectionOf<"services">; frame: WebsiteFrame }) {
+  const { items, together } = section;
+  const photos = items.map((item) => item.photo);
+  return (
+    <>
+      <ul className={items.length === 2 ? "services is-pair" : "services"}>
+        {items.map((item, i) => (
+          <li key={i} className="card">
+            <Photo name={item.photo} className="photo" />
+            <div className="service-text">
+              {item.label ? <p className="hero-badge">{item.label}</p> : null}
+              <h3>{item.title}</h3>
+              {item.text ? <p className="muted">{item.text}</p> : null}
+              {lines(item.points).length > 0 ? (
+                <ul>{lines(item.points).map((point, n) => <li key={n}><Icon name="check" /><span>{point}</span></li>)}</ul>
+              ) : null}
+              <SectionButton button={item.button} frame={frame} className="btn btn-primary" />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {together.title ? (
+        <div className="together bg-dark pattern pattern-stars">
+          <div className="together-photos" aria-hidden="true">
+            {photos.slice(0, 2).map((photo, i) => <div key={i} className="arch"><Photo name={photo} className="photo" /></div>)}
+            <span className="plus"><Icon name="plus" /></span>
+          </div>
+          <div>
+            <h3>{together.title}</h3>
+            {together.text ? <p className="lead">{together.text}</p> : null}
+          </div>
+          <SectionButton button={together.button} frame={frame} className="btn btn-primary" />
+        </div>
+      ) : null}
+      <Credits of={creditsFor(photos)} />
+    </>
+  );
+}
+
+const lines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+
+/** The line under the title. */
+const intro = (section: WebsiteSection) => (section.type === "services" || section.type === "subjects" || section.type === "tour" || section.type === "videos" || section.type === "cta" ? section.text : "");
+
 /** The inside of every section but the banner; null when there is nothing to show. */
 function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: SectionsProps): ReactNode {
-  const { content, courses, notices, Link } = props;
+  const { content, courses, notices, Link, VideoPicture, still = false } = props;
   switch (section.type) {
     case "courses":
       return courses.length > 0 ? <CourseGrid courses={courses.slice(0, section.count)} Link={Link} /> : null;
@@ -65,6 +136,35 @@ function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: Secti
           {section.text ? <p className="plain">{section.text}</p> : null}
           <SectionButton button={section.button} frame={props} className="btn btn-primary" />
         </div>
+      ) : null;
+    case "subjects":
+      return section.items.length > 0 ? (
+        <ul className="subjects">
+          {section.items.map((group, i) => (
+            <li key={i} className="card">
+              <h3>{group.title}</h3>
+              <ul>
+                {lines(group.subjects).map((subject, n) => <li key={n}><Icon name="check" /><span>{subject}</span></li>)}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      ) : null;
+    case "services":
+      return section.items.length > 0 ? <Services section={section} frame={props} /> : null;
+    case "tour":
+      return section.items.length > 0 ? (
+        <ul className="tour">
+          {section.items.map((item, i) => (
+            <li key={i} className="card">
+              <div className="tour-text">
+                <h3>{item.title}</h3>
+                {item.text ? <p className="muted">{item.text}</p> : null}
+              </div>
+              <TourPictureView name={item.picture} />
+            </li>
+          ))}
+        </ul>
       ) : null;
     case "features":
       return section.items.length > 0 ? (
@@ -108,11 +208,22 @@ function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: Secti
           ))}
         </ul>
       ) : null;
+    case "videos":
+      return section.items.length > 0 ? (
+        <ul className="videos">
+          {section.items.map((item, i) => (
+            <li key={i} className="card">
+              <ReviewVideo videoId={item.video} name={item.name} still={still}><VideoPicture videoId={item.video} /></ReviewVideo>
+              <p><strong>{item.name}</strong>{item.detail ? <span className="muted">{item.detail}</span> : null}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null;
     case "faq":
       return section.items.length > 0 ? (
         <div className="faq">
           {section.items.map((item, i) => (
-            <details key={i} className="card">
+            <details key={i}>
               <summary>{item.question}</summary>
               <p className="plain">{item.answer}</p>
             </details>
@@ -122,8 +233,13 @@ function body(section: Exclude<WebsiteSection, { type: "banner" }>, props: Secti
     case "cta":
       return (
         <>
-          {section.text ? <p className="lead">{section.text}</p> : null}
-          <SectionButton button={section.button} frame={props} className="btn btn-accent" />
+          <SectionButton button={section.button} frame={props} className="btn btn-primary" />
+          {section.photo === "none" ? null : (
+            <div className="cta-photo">
+              <div className="arch"><Photo name={section.photo} className="photo" /></div>
+              <Credits of={creditsFor([section.photo])} />
+            </div>
+          )}
         </>
       );
   }
@@ -134,12 +250,17 @@ function Block({ section, props }: { section: Exclude<WebsiteSection, { type: "b
   if (!inside) return null;
   const { Link } = props;
   return (
-    <section className={`block bg-${section.background} is-${section.type}`} data-part={section.id}>
+    <section
+      id={section.type === "services" ? "services" : undefined}
+      className={`block bg-${section.background} is-${section.type}${section.type === "cta" && section.photo !== "none" ? " has-photo" : ""}${patternClass(section)}`}
+      data-part={section.id}
+    >
       <div className="wrap">
         <div className="block-head">
           <h2>{section.title}</h2>
-          {section.type === "courses" ? <Link href="/courses">{t.allCourses}</Link> : null}
-          {section.type === "notices" ? <Link href="/notices">{t.allNotices}</Link> : null}
+          {intro(section) ? <p className="lead">{intro(section)}</p> : null}
+          {section.type === "courses" ? <Link href="/courses" className="more">{t.allCourses}</Link> : null}
+          {section.type === "notices" ? <Link href="/notices" className="more">{t.allNotices}</Link> : null}
         </div>
         {inside}
       </div>
@@ -149,10 +270,11 @@ function Block({ section, props }: { section: Exclude<WebsiteSection, { type: "b
 
 export function HomeSections(props: SectionsProps) {
   const shown = props.content.sections.filter((section) => !section.hidden);
+  const banner = shown.find((section) => section.type === "banner");
   return (
     <>
       {/* Every page has one main heading, also without a banner. */}
-      {shown.some((section) => section.type === "banner") ? null : <h1 className="sr-only">{props.content.siteName}</h1>}
+      {banner ? null : <h1 className="sr-only">{props.content.siteName}</h1>}
       {shown.map((section) =>
         section.type === "banner" ? (
           <Banner key={section.id} section={section} frame={props} />
@@ -160,6 +282,7 @@ export function HomeSections(props: SectionsProps) {
           <Block key={section.id} section={section} props={props} />
         ),
       )}
+      {banner ? <QuickButtons section={banner} frame={props} /> : null}
     </>
   );
 }
