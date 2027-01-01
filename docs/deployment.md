@@ -30,6 +30,7 @@ Each name needs a DNS `A` record with the IP address of the server.
 |---|---|---|
 | `SMTP_URL` | required | Mail server |
 | `MAIL_FROM` | `no-reply@qawmiandakhil.com` | Sender; the mail provider has to know this domain |
+| `STORAGE_BUCKET_URL`, `STORAGE_REGION`, `STORAGE_KEY_ID`, `STORAGE_SECRET`, `CLAMAV_HOST` | empty | File storage and malware scanner (decision 0006): all five or none. While they are empty, picture uploads are refused |
 | `LMS_DOMAIN` | `qawmiandakhil.com` | Changing it needs a new build and new domains in Coolify |
 | `TRUSTED_PROXIES` | `loopback,uniquelocal` | See Cloudflare below |
 | `JWT_KEY_ID`, `JWT_OLD_KEYS`, `DATA_KEY_ID`, `DATA_OLD_KEYS` | `k1`, empty | Only to rotate keys |

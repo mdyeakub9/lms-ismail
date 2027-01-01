@@ -146,7 +146,7 @@ describe("courses, sections and lessons (REQ-INS-010, 011, 012)", () => {
     const list = await api.get("/instructor/courses");
     expect(list.status).toBe(200);
     expect(list.body.items.map((c: { id: string }) => c.id)).toEqual([second, id]);
-    expect(list.body.items[1]).toEqual({ id, title: "Algebra basics", status: "DRAFT", lessonCount: 2, updatedAt: expect.any(String) });
+    expect(list.body.items[1]).toEqual({ id, title: "Algebra basics", coverUrl: null, status: "DRAFT", lessonCount: 2, updatedAt: expect.any(String) });
     expect((await api.get("/instructor/courses?status=IN_REVIEW")).body.total).toBe(0);
   });
 

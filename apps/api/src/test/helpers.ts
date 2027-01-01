@@ -5,7 +5,9 @@ import { afterAll, beforeEach } from "vitest";
 import { createApp } from "../app.js";
 import { loadEnv, type Env } from "../config/env.js";
 import { createDb, type Db } from "../lib/db.js";
+import type { FileStore } from "../lib/file-store.js";
 import type { Mail } from "../lib/mailer.js";
+import type { MalwareScanner } from "../lib/malware-scan.js";
 import { createRedis, type Redis } from "../lib/redis.js";
 import { TEST_DATABASE_URL, TEST_REDIS_URL } from "./urls.js";
 
@@ -48,7 +50,10 @@ export interface TestApp {
 }
 
 /** A real app on the test database and Redis, with a captured mailbox and a movable clock. */
-export function setupTestApp(overrides: Record<string, string> = {}): TestApp {
+export function setupTestApp(
+  overrides: Record<string, string> = {},
+  uploads: { files?: FileStore; scanner?: MalwareScanner } = {},
+): TestApp {
   const env = testEnv(overrides);
   const db = createDb(env.DATABASE_URL);
   const redis = createRedis(env.REDIS_URL);
@@ -59,6 +64,7 @@ export function setupTestApp(overrides: Record<string, string> = {}): TestApp {
     db,
     redis,
     mailer: { send: async (mail) => void mails.push(mail) },
+    ...uploads,
     now: () => clock.now,
   });
   beforeEach(async () => {

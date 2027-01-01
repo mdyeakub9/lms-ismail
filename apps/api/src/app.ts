@@ -5,7 +5,9 @@ import helmet from "helmet";
 import type { Env } from "./config/env.js";
 import type { Db } from "./lib/db.js";
 import { HttpError } from "./lib/errors.js";
+import type { FileStore } from "./lib/file-store.js";
 import type { Mailer } from "./lib/mailer.js";
+import type { MalwareScanner } from "./lib/malware-scan.js";
 import { MINUTE, RateLimiter } from "./lib/rate-limit.js";
 import type { Redis } from "./lib/redis.js";
 import { createAuthRouter, createRequireRoles, type AuthContext } from "./modules/auth/index.js";
@@ -21,6 +23,9 @@ export interface AppDeps {
   db: Db;
   redis: Redis;
   mailer: Mailer;
+  /** Without both of these, uploads are refused (REQ-API-070). */
+  files?: FileStore | null;
+  scanner?: MalwareScanner | null;
   now?: () => Date;
 }
 

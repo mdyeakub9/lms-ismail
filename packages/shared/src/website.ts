@@ -80,6 +80,8 @@ export interface PublicCourseListItem {
   id: string;
   title: string;
   summary: string;
+  /** Short-lived link to the own cover picture; null when there is none (REQ-API-072). */
+  coverUrl: string | null;
   instructorName: string;
   lessonCount: number;
 }
